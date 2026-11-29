@@ -63,7 +63,7 @@ rete Wi-Fi, ora, file, LED, pin, shell e tante altre cose, tutto protetto da una
 </p>
 
 
-> **Stato:** versione 1.8.30k, per ESP32-S3, ESP32-C3 ed ESP32-C6. Il progetto cresce a fasi: guarda "Dove stiamo andando".
+> **Stato:** versione 1.8.38, per ESP32-S3, ESP32-C3 ed ESP32-C6 (la H2 e in prova). Il progetto cresce a fasi: guarda "Dove stiamo andando".
 
 ## Perché si chiama VesevOS
 

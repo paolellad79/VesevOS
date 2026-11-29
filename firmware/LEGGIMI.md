@@ -6,6 +6,7 @@ Valutazione e avvisi: questo testo NON e consulenza legale; le norme citate potr
 ## Cosa c'e
 | Cartella | Contenuto |
 |---|---|
+| `1.8.38/` | firmware VesevOS 1.8.38 per ESP32-S3, ESP32-C3 e ESP32-C6 (`.bin` + `.sha256`) |
 | `1.8.30k/` | firmware VesevOS 1.8.30k per ESP32-S3, ESP32-C3 e ESP32-C6 (`.bin` + `.sha256`) |
 | `risorse/1.8.30k/` | immagine dei file di VesevOS (pagina, manuale, lingue, licenze) |
 | `1.8.24c/` | firmware VesevOS 1.8.24c per ESP32-S3 e ESP32-C6 (`.bin` + `.sha256`) |
@@ -33,8 +34,8 @@ NON dice chi lo ha fatto. Scarica solo da questo repository, controlla l'indiriz
 
 ## Controllare lo SHA-256 prima di usare un file
 Dalla cartella del file:
-- macOS: `shasum -a 256 VesevOS-S3-1.8.30k.bin`
-- Altri sistemi: `sha256sum VesevOS-S3-1.8.30k.bin`
+- macOS: `shasum -a 256 VesevOS-S3-1.8.38.bin`
+- Altri sistemi: `sha256sum VesevOS-S3-1.8.38.bin`
 - Controllo automatico: `sha256sum -c VesevOS-S3-1.8.24c.bin.sha256` (su macOS: `shasum -a 256 -c VesevOS-S3-1.8.24c.bin.sha256`)
 Il numero deve essere uguale a quello del file `.sha256` e a quello di `indice.json`. Se e diverso, NON usare il file.
 

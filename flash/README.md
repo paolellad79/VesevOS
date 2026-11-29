@@ -1,7 +1,7 @@
 # VesevOS - pagina per la prima installazione
 
 Pagina statica (solo HTML, CSS, JavaScript) da pubblicare con GitHub Pages: sta nella cartella `flash/` del repository VesevOS.
-Scrive il firmware VesevOS su una scheda ESP32-S3 dal browser, con la porta seriale del browser (Web Serial) e `esptool-js`.
+Scrive il firmware VesevOS su una scheda ESP32-S3, ESP32-C3, ESP32-C6 o ESP32-H2 dal browser, con la porta seriale del browser (Web Serial) e `esptool-js`.
 Licenza: GPL-3.0-or-later (licenza commerciale alternativa: vedi `COMMERCIAL.md` del repo). Copyright 2026 Domenico Paolella.
 
 **STATO:** provata con una scheda reale (Firefox, 29/10/2026). Le parti da scrivere si scelgono una per una: di serie si conservano impostazioni, contatore dei riavvii e tempo di vita.
@@ -47,13 +47,15 @@ Preimpostazioni (le caselle si possono cambiare una per una):
   | 0x9000 | `bin/nvs-vuoto.bin` | 20 KiB di 0xFF: NIENTE dati di nessuna scheda |
   | 0xe000 | `bin/otadata-app0.bin` | primo avvio direttamente su `app0` (stesso contenuto che ha una scheda in uso, solo numero di sequenza e CRC) |
   | 0x10000 | `../firmware/recovery/0.5.4f/VesevOS-Recovery-S3-0.5.4f.bin` | recovery |
-  | 0x110000 | `../firmware/1.8.30k/VesevOS-S3-1.8.30k.bin` | firmware |
-  | 0x360000 | `../firmware/risorse/1.8.30k/VesevOS-Risorse-1.8.30k.bin` | immagine corta dei file di VesevOS (LittleFS, 67 blocchi = 268 KiB; la scheda la estende al primo avvio) |
+  | 0x110000 | `../firmware/1.8.38/VesevOS-S3-1.8.38.bin` | firmware |
+  | 0x360000 | `../firmware/risorse/1.8.38/VesevOS-Risorse-1.8.38.bin` | immagine corta dei file di VesevOS (LittleFS, 67 blocchi = 268 KiB; la scheda la estende al primo avvio) |
 - **Solo firmware** (0x110000) e **Solo recovery** (0x10000): per recuperare una scheda con tabella e avvio gia buoni.
 - Scelta fatta: file separati, uno per parte, ognuno con il suo SHA-256 e i suoi controlli, al posto di una immagine unica da 4 MB.
   Motivi: si riusano i binari ufficiali senza copie "fuse"; ogni controllo (marchio, slot) e chiaro; niente 4 MB quasi tutti vuoti; il file con i dati di una scheda non esiste.
 - Lo spazio file (0x360000, LittleFS) si scrive SOLO con l'installazione completa (immagine dei file di VesevOS, senza configurazione, utenti o segreti). Gli aggiornamenti e le preimpostazioni "Solo firmware" e "Solo recovery" non lo toccano: una scheda usata tiene `/vesevos.conf`, utenti, lingue e programmi. Se spunti a mano l'immagine su una scheda usata la pagina avvisa che si perde tutto lo spazio dei file.
-- Questa pagina installa solo l'ESP32-S3 (il controllo del chip e in `scrittura.js`); le altre schede si installano da USB con gli strumenti del progetto.
+- Questa pagina installa ESP32-S3, ESP32-C3, ESP32-C6 e ESP32-H2. Ogni pacchetto dichiara la sua scheda (campo `scheda` in `firmware.json`): `scrittura.js` controlla che il chip collegato sia quello, altrimenti non scrive nulla.
+- La H2 non ha il recovery di ripristino: il suo pacchetto installa solo il firmware. Su C3 e C6 il recovery c'e (0.5.4f).
+- Gli indirizzi sono gli stessi per tutte le schede (bootloader, tabella, recovery a 0x10000, firmware a 0x110000, file di sistema a 0x360000); cambiano il bootloader e il firmware.
   La memoria `nvs` si cancella solo se scegli quella voce o l'installazione completa.
 - Mai usare un backup (`backup-*.bin`) come origine: contiene dati personali (Wi-Fi, utenti, chiavi, certificati).
 
@@ -88,7 +90,7 @@ Script rapido per rigenerare dimensioni e SHA: vedi il comando in fondo a questo
 ## Controlli consigliati
 Se vuoi rifare le prove, usa prima una scheda di prova e tieni il backup a portata di mano:
 1. Collegamento e reset automatico su tutti i sistemi operativi, con un browser che supporta la porta seriale: scheda in uso, scheda spenta e scheda che non parte.
-2. Installazione completa su scheda nuova, poi avvio: la scheda deve partire su VesevOS 1.8.30k; recovery raggiungibile.
+2. Installazione completa su scheda nuova, poi avvio: la scheda deve partire su VesevOS 1.8.38; recovery raggiungibile (dove c'e).
 3. "Aggiorna e conserva i dati" su una scheda gia usata: impostazioni, contatore dei riavvii e tempo di vita devono restare. Poi solo firmware e solo recovery.
 3b. Installazione completa su una scheda NUOVA (solo con una scheda di prova e il via del proprietario): dopo il primo avvio `ls /usr/share/vesevos` deve mostrare gli 8 file e il controllo SHA256SUMS dell'avvio non deve dare avvisi; la prima apertura della pagina deve funzionare senza pagina di emergenza. NON ancora provato su scheda.
 4. Rifiuti: file modificato di 1 byte, elenco con SHA sbagliato, firmware messo come recovery, sito non raggiungibile, pagina aperta da disco.

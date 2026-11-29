@@ -26,7 +26,7 @@ const hex = (n) => n.toString(16);
 
 // parti: [{ nome, indirizzo, byte }] in ordine di indirizzo.
 // ui: { registra(testo, errore), stato(testo, percento) }
-export async function scriviParti(parti, ui) {
+export async function scriviParti(parti, ui, schedaAttesa) {
   const { ESPLoader, Transport } = await import(LIBRERIA);
 
   ui.registra(t('f_inizio'));
@@ -53,7 +53,7 @@ export async function scriviParti(parti, ui) {
       transport: trasporto, baudrate: BAUD_SCRITTURA, romBaudrate: BAUD_ROM, terminal: terminale
     });
     await caricatore.main();
-    if (!caricatore.chip || caricatore.chip.CHIP_NAME !== 'ESP32-S3') {
+    if (!schedaAttesa || !caricatore.chip || caricatore.chip.CHIP_NAME !== schedaAttesa) {
       ui.registra(t('f_chip_ko'), true);
       ui.stato(t('f_chip_ko'), 0);
       return;

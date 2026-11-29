@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "aggiornato": "2026-11-29",
-  "note": "Elenco dei file ufficiali. La pagina scrive SOLO i file elencati qui, dopo aver controllato lo SHA-256. Recovery e firmware sono gli stessi file di ../firmware/ (stessi SHA-256 di ../firmware/indice.json). 'channel' e 'publisher' sono scritte non firmate. 'risorse' e l'immagine corta del file system (file di /usr/share/vesevos): solo nel pacchetto 'completa' (scheda nuova), mai negli aggiornamenti.",
+  "note": "Elenco dei file ufficiali. La pagina scrive SOLO i file elencati qui, dopo aver controllato lo SHA-256. Ogni pacchetto dichiara la scheda (scheda): il flasher controlla che il chip collegato sia quello. La H2 non ha un recovery in questo elenco: si installa solo il firmware.",
   "parti": {
     "bootloader-1.8.16": {
       "tipo": "bootloader",
@@ -45,63 +45,254 @@
       "dimensione": 1978336,
       "sha256": "944678a392649ad7b51bfdef6ec203bded09cf383eef167c275f0801fe470338"
     },
-    "firmware-1.8.38": {
-      "tipo": "firmware",
-      "file": "../firmware/1.8.38/VesevOS-S3-1.8.38.bin",
-      "indirizzo": 1114112,
-      "dimensione": 2002048,
-      "sha256": "194baa43128ffbefa7bcbb113c8b4b941022ce385653a1fb2483c4630a46d823"
-    },
     "risorse-1.8.38": {
       "tipo": "risorse",
       "file": "../firmware/risorse/1.8.38/VesevOS-Risorse-1.8.38.bin",
       "indirizzo": 3538944,
       "dimensione": 278528,
       "sha256": "07e478330c2080c7e43fde0b5c9501e8989a0f96479c1a55663490363eb915ea"
+    },
+    "firmware-S3-1.8.38": {
+      "tipo": "firmware",
+      "file": "../firmware/1.8.38/VesevOS-S3-1.8.38.bin",
+      "indirizzo": 1114112,
+      "dimensione": 2002048,
+      "sha256": "194baa43128ffbefa7bcbb113c8b4b941022ce385653a1fb2483c4630a46d823"
+    },
+    "bootloader-C3": {
+      "tipo": "bootloader",
+      "file": "bin/bootloader-C3.bin",
+      "indirizzo": 0,
+      "dimensione": 18448,
+      "sha256": "8d77a787d396c791beb55b97eed187ec858e78eb1cfee1909ffe7dbb87f7b222"
+    },
+    "firmware-C3-1.8.38": {
+      "tipo": "firmware",
+      "file": "../firmware/1.8.38/VesevOS-C3-1.8.38.bin",
+      "indirizzo": 1114112,
+      "dimensione": 2099328,
+      "sha256": "cc16cff3cd6772e61ff451cf7f35c66d4add64606c43839acd204310bc71b7f0"
+    },
+    "bootloader-C6": {
+      "tipo": "bootloader",
+      "file": "bin/bootloader-C6.bin",
+      "indirizzo": 0,
+      "dimensione": 19104,
+      "sha256": "0b81f3807d7cb47b47b51ceb94e35a865206e4fe7e86cde1bf6fbadf55e2ebf5"
+    },
+    "firmware-C6-1.8.38": {
+      "tipo": "firmware",
+      "file": "../firmware/1.8.38/VesevOS-C6-1.8.38.bin",
+      "indirizzo": 1114112,
+      "dimensione": 2424016,
+      "sha256": "21e4fae8b100daa02d9fc2c0ed56d61c475af3cf9e1b7e33907f856a34775518"
+    },
+    "bootloader-H2": {
+      "tipo": "bootloader",
+      "file": "bin/bootloader-H2.bin",
+      "indirizzo": 0,
+      "dimensione": 18720,
+      "sha256": "deac9df64eb7a0717207095348cf65ef10cac6f86c3ea6ffd89bd8b0c59f0608"
+    },
+    "firmware-H2-1.8.38": {
+      "tipo": "firmware",
+      "file": "../firmware/1.8.38/VesevOS-H2-1.8.38.bin",
+      "indirizzo": 1114112,
+      "dimensione": 1775360,
+      "sha256": "64f7ef02d7ee6b1eca480895d9300bf55b72ef6774fef1d1066a58ac136be0e3"
+    },
+    "recovery-C3-0.5.4f": {
+      "tipo": "recovery",
+      "file": "../firmware/recovery/0.5.4f/VesevOS-Recovery-C3-0.5.4f.bin",
+      "indirizzo": 65536,
+      "dimensione": 978992,
+      "sha256": "39870460185a0c639fea9e77db67cfe2849f6368dd96efe7361c30b699726939"
+    },
+    "recovery-C6-0.5.4f": {
+      "tipo": "recovery",
+      "file": "../firmware/recovery/0.5.4f/VesevOS-Recovery-C6-0.5.4f.bin",
+      "indirizzo": 65536,
+      "dimensione": 1031376,
+      "sha256": "6ca1d93899b6b70dcf30abe7b3bbbf9b58c9af138a9c4c2cc2fa900036effc1b"
     }
   },
   "pacchetti": [
     {
-      "id": "solo-recovery-0.5.4f",
-      "tipo": "solo-recovery",
-      "versione": "0.5.4f",
-      "parti": [
-        "recovery-0.5.4f"
-      ]
-    },
-    {
-      "id": "aggiorna-1.8.38",
+      "id": "aggiorna-S3-1.8.38",
       "tipo": "aggiorna",
       "versione": "1.8.38",
-      "recovery": "0.5.4f",
+      "scheda": "ESP32-S3",
       "parti": [
         "bootloader-1.8.16",
         "tabella-1.8.16",
         "recovery-0.5.4f",
-        "firmware-1.8.38"
-      ]
+        "firmware-S3-1.8.38"
+      ],
+      "recovery": "0.5.4f"
     },
     {
-      "id": "completa-1.8.38",
+      "id": "completa-S3-1.8.38",
       "tipo": "completa",
       "versione": "1.8.38",
-      "recovery": "0.5.4f",
+      "scheda": "ESP32-S3",
       "parti": [
         "bootloader-1.8.16",
         "tabella-1.8.16",
         "nvs-vuoto",
         "otadata-app0",
         "recovery-0.5.4f",
-        "firmware-1.8.38",
+        "firmware-S3-1.8.38",
+        "risorse-1.8.38"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "solo-recovery-S3-0.5.4f",
+      "tipo": "solo-recovery",
+      "versione": "0.5.4f",
+      "scheda": "ESP32-S3",
+      "parti": [
+        "recovery-0.5.4f"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "solo-firmware-S3-1.8.38",
+      "tipo": "solo-firmware",
+      "versione": "1.8.38",
+      "scheda": "ESP32-S3",
+      "parti": [
+        "firmware-S3-1.8.38"
+      ]
+    },
+    {
+      "id": "aggiorna-C3-1.8.38",
+      "tipo": "aggiorna",
+      "versione": "1.8.38",
+      "scheda": "ESP32-C3",
+      "parti": [
+        "bootloader-C3",
+        "tabella-1.8.16",
+        "recovery-C3-0.5.4f",
+        "firmware-C3-1.8.38"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "completa-C3-1.8.38",
+      "tipo": "completa",
+      "versione": "1.8.38",
+      "scheda": "ESP32-C3",
+      "parti": [
+        "bootloader-C3",
+        "tabella-1.8.16",
+        "nvs-vuoto",
+        "otadata-app0",
+        "recovery-C3-0.5.4f",
+        "firmware-C3-1.8.38",
+        "risorse-1.8.38"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "solo-recovery-C3-0.5.4f",
+      "tipo": "solo-recovery",
+      "versione": "0.5.4f",
+      "scheda": "ESP32-C3",
+      "parti": [
+        "recovery-C3-0.5.4f"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "solo-firmware-C3-1.8.38",
+      "tipo": "solo-firmware",
+      "versione": "1.8.38",
+      "scheda": "ESP32-C3",
+      "parti": [
+        "firmware-C3-1.8.38"
+      ]
+    },
+    {
+      "id": "aggiorna-C6-1.8.38",
+      "tipo": "aggiorna",
+      "versione": "1.8.38",
+      "scheda": "ESP32-C6",
+      "parti": [
+        "bootloader-C6",
+        "tabella-1.8.16",
+        "recovery-C6-0.5.4f",
+        "firmware-C6-1.8.38"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "completa-C6-1.8.38",
+      "tipo": "completa",
+      "versione": "1.8.38",
+      "scheda": "ESP32-C6",
+      "parti": [
+        "bootloader-C6",
+        "tabella-1.8.16",
+        "nvs-vuoto",
+        "otadata-app0",
+        "recovery-C6-0.5.4f",
+        "firmware-C6-1.8.38",
+        "risorse-1.8.38"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "solo-recovery-C6-0.5.4f",
+      "tipo": "solo-recovery",
+      "versione": "0.5.4f",
+      "scheda": "ESP32-C6",
+      "parti": [
+        "recovery-C6-0.5.4f"
+      ],
+      "recovery": "0.5.4f"
+    },
+    {
+      "id": "solo-firmware-C6-1.8.38",
+      "tipo": "solo-firmware",
+      "versione": "1.8.38",
+      "scheda": "ESP32-C6",
+      "parti": [
+        "firmware-C6-1.8.38"
+      ]
+    },
+    {
+      "id": "aggiorna-H2-1.8.38",
+      "tipo": "aggiorna",
+      "versione": "1.8.38",
+      "scheda": "ESP32-H2",
+      "parti": [
+        "bootloader-H2",
+        "tabella-1.8.16",
+        "firmware-H2-1.8.38"
+      ]
+    },
+    {
+      "id": "completa-H2-1.8.38",
+      "tipo": "completa",
+      "versione": "1.8.38",
+      "scheda": "ESP32-H2",
+      "parti": [
+        "bootloader-H2",
+        "tabella-1.8.16",
+        "nvs-vuoto",
+        "otadata-app0",
+        "firmware-H2-1.8.38",
         "risorse-1.8.38"
       ]
     },
     {
-      "id": "solo-firmware-1.8.38",
+      "id": "solo-firmware-H2-1.8.38",
       "tipo": "solo-firmware",
       "versione": "1.8.38",
+      "scheda": "ESP32-H2",
       "parti": [
-        "firmware-1.8.38"
+        "firmware-H2-1.8.38"
       ]
     }
   ]

@@ -63,7 +63,9 @@ function stato(testo, percento) {
 
 function nomePacchetto(p) {
   const tipo = t('tipo_' + p.tipo.replace('-', '_'));
-  return tipo + ' - ' + tf('versione', p.versione);
+  const scheda = (p.scheda || '').replace('ESP32-', '');
+  const avviso = p.scheda === 'ESP32-H2' && p.tipo !== 'solo-recovery' ? ' - ' + t('senza_recovery') : '';
+  return tipo + ' ' + scheda + ' - ' + tf('versione', p.versione) + avviso;
 }
 
 function disegnaPacchetti() {
@@ -240,7 +242,7 @@ async function scrivi() {
     .map((id) => ({ nome: elenco.parti[id].file.split('/').pop(), indirizzo: elenco.parti[id].indirizzo, byte: risultati[id].byte }))
     .sort((a, b) => a.indirizzo - b.indirizzo);
   try {
-    await scriviParti(parti, { registra, stato });
+    await scriviParti(parti, { registra, stato }, pacchettoAttuale.scheda);
   } catch (e) {
     const testo = e && e.message ? e.message : String(e);
     registra(tf('f_errore', testo), true);
