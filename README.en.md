@@ -63,7 +63,7 @@ Wi-Fi, clock, files, LEDs, pins, a shell and much more, all protected by a passw
 </p>
 
 
-> **Status:** version 1.8.38, for ESP32-S3, ESP32-C3 and ESP32-C6 (the H2 is under test). The project grows in stages: see "Where we are going".
+> **Status:** version 1.8.38, for ESP32-S3, ESP32-C3, ESP32-C6 and ESP32-H2. The project grows in stages: see "Where we are going".
 
 ## Why "VesevOS"?
 

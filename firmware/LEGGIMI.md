@@ -6,7 +6,7 @@ Valutazione e avvisi: questo testo NON e consulenza legale; le norme citate potr
 ## Cosa c'e
 | Cartella | Contenuto |
 |---|---|
-| `1.8.38/` | firmware VesevOS 1.8.38 per ESP32-S3, ESP32-C3 e ESP32-C6 (`.bin` + `.sha256`) |
+| `1.8.38/` | firmware VesevOS 1.8.38 per ESP32-S3, ESP32-C3, ESP32-C6 e ESP32-H2 (`.bin` + `.sha256`) |
 | `1.8.30k/` | firmware VesevOS 1.8.30k per ESP32-S3, ESP32-C3 e ESP32-C6 (`.bin` + `.sha256`) |
 | `risorse/1.8.30k/` | immagine dei file di VesevOS (pagina, manuale, lingue, licenze) |
 | `1.8.24c/` | firmware VesevOS 1.8.24c per ESP32-S3 e ESP32-C6 (`.bin` + `.sha256`) |
