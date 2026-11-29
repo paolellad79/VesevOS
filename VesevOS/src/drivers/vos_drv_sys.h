@@ -20,6 +20,11 @@ inline void drvRandomFill(void* buf, size_t len) { esp_fill_random(buf, len); }
 const char* drvChipModel();        // per esempio "ESP32-S3"
 uint32_t    drvChipRevision();     // 100 * maggiore + minore (come esp_chip_info)
 uint32_t    drvChipCores();
+// Radio che il CHIP ha davvero (esp_chip_info, campo features: CHIP_FEATURE_WIFI_BGN, _BLE, _IEEE802154). Bit nostri:
+#define DRV_RADIO_WIFI 0x01
+#define DRV_RADIO_BLE  0x02
+#define DRV_RADIO_154  0x04
+uint32_t    drvChipRadio();
 const char* drvSdkVersion();       // versione di ESP-IDF
 uint32_t    drvFlashSize();        // dimensione fisica della flash in byte (0 se non si legge)
 void        drvBuildDateTo(char* out, size_t n);   // data e ora in cui il programma e stato compilato ("Oct 23 2026 10:15:00"; "" se non si legge)

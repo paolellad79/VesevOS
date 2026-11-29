@@ -35,6 +35,40 @@
 #define VOS_HAS_BLE          1
 #define VOS_HAS_WIFI         1
 #define VOS_HAS_TEMP_SENSOR  1
+#define VOS_HAS_802154       1          // radio IEEE 802.15.4 (serve alla rete Thread): primitiva nel firmware, SPENTA di fabbrica (core/vos_radio154.h)
+
+// ---- memoria del motore delle funzioni (1.8.34b): stack del task "funzioni" ridotto, la RAM interna serve alle app e al Thread.
+//      Con meno di 20480 byte il TLS non ci sta: scarica() (HTTPS) da script e app risponde con un errore chiaro ----
+#define VOS_PILA_FUNZIONI    12288
+
+// ---- funzioni di fabbrica di questa scheda (regola del 26/11/2026: ogni funzione ha il suo valore qui, mai calcolato da altre;
+//      prerequisiti in vos_dipendenze.h). PWM, contatore e LED a colori a mano hanno le loro righe piu sotto ----
+#define VOS_BOARD_BLE            1   // Bluetooth dei programmi
+#define VOS_BOARD_BLE_SERIALE    1   // shell via Bluetooth
+#define VOS_BOARD_MQTT           1   // client MQTT
+#define VOS_BOARD_MESH           0   // ESP-NOW tra schede: spenta su tutte le schede (decisione dell utente del 26/11/2026, "inutile")
+#define VOS_BOARD_SD             0   // microSD spenta sulla C6 per lo spazio in flash (decisione dell utente del 26/11/2026)
+#define VOS_BOARD_RFKILL         1   // rfkill: Wi-Fi di casa, hotspot, Bluetooth e Thread si bloccano uno per uno
+#define VOS_BOARD_WPS            0   // WPS spento sulla C6 per lo spazio in flash del ponte Thread (decisione dell utente del 27/11/2026; codice non tolto)
+#define VOS_BOARD_WEB            1   // server web
+#define VOS_BOARD_CLIENT_HTTPS   1   // client HTTPS
+#define VOS_BOARD_802154         1   // radio 802.15.4 grezza, spenta di fabbrica
+#define VOS_BOARD_THREAD         1   // rete Thread, spenta di fabbrica
+#define VOS_BOARD_THREAD_INGRESSO 1  // ingresso in una rete Thread con il codice di ingresso (joiner dello standard)
+#define VOS_BOARD_THREAD_FINESTRA 0  // finestra di ingresso lato rete (commissioner): spenta sulla C6, che fa da ponte tra Thread e LAN e non
+                                     // apre la rete ad altri (decisione dell utente del 27/11/2026; codice non tolto; con CONFIG_OPENTHREAD_COMMISSIONER=n)
+#define VOS_BOARD_THREAD_RETE 1  // primitive della rete Thread per le app (elenco dispositivi, nomi locali, ping, finestra)
+#define VOS_BOARD_THREAD_RETE_NUOVA 0  // rete Thread nuova: spenta di nuovo il 28/11/2026 dopo la prova inversa (C6 solo ponte, senza rete nuova)
+#define VOS_BOARD_THREAD_PONTE   1   // ponte tra la rete Thread e il Wi-Fi di casa (border router con NAT64), spento di fabbrica: lo usa l app thread-nat
+#define VOS_BOARD_MODO_THREAD    1   // modalita Thread client e ponte (app thread-client e thread-nat, vesevos-thread, 2 click): riavvio con Thread acceso e senza pagina
+#define VOS_THREAD_MODO_TETTO_MS 60000u  // modalita Thread: al massimo 1 minuto per entrare nella rete la prima volta (valore di prova)
+#define VOS_BOARD_THREAD_MAPPA   0   // primitiva della mappa della rete Thread (la mostrera un'app): spenta finche la C6 non fa da border router (la diagnostica viene con il border routing)
+#define VOS_BOARD_THREAD_CERCA   1   // ricerca delle reti Thread vicine (thread_cerca_reti, circa 1,5 KB di flash)
+#define VOS_BOARD_ULP_SOGLIE     0   // niente coprocessore ULP (la C6 ha la CPU LP)
+#define VOS_BOARD_ELF            0   // moduli ELF: caricatore non ancora pronto per il C6
+#define VOS_BOARD_RISERVA_APP    1   // stack del task "funzioni" e primo pool d'app presi all'avvio, prima della rete (senza PSRAM la RAM si spezza)
+#define VOS_BTN_FABBRICA_2       5   // tasto BOOT, 2 click: entra o esce dalla modalita Thread (BA_MODO_THREAD di packages/vos_btn.h)
+#define VOS_BTN_FABBRICA_4       4   // tasto BOOT, 4 click: ingresso nella rete Thread (BA_THREAD di packages/vos_btn.h)
 
 // ---- LED e tasto ----
 #define VOS_PIN_LED_RGB    8            // LED WS2812 integrato (strapping: lo usa anche l'avvio)

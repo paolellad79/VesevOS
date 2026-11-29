@@ -52,7 +52,8 @@ unsigned long g_pendSince = 0;
 bool       g_needHeader = true;
 unsigned long g_nextSlot[REC_SLOTS];                 // quando scade ogni fonte (0 = subito)
 char       g_err[96] = "";
-bool       g_started = false;
+bool       g_started = false;                  // blocco e ascolto delle azioni pronti (recBegin)
+bool       g_taskVivo = false;                 // il task gira (si cambia solo con g_mx preso)
 
 bool slotOn(const RecSettings& s, int i) {
   if (i < REC_DEV_MAX) return s.dev[i][0] != 0;
@@ -154,33 +155,51 @@ void sampleLocked(const RecSettings& s, unsigned due) {
   if (g_pendRows >= REC_FLUSH_ROWS) flushLocked(s);
 }
 
+// Un giro del task (con il blocco preso). false = registratore spento: il task finisce.
+bool giro() {
+  RecSettings s;
+  recSettingsGet(s);
+  VosLock L(g_mx);
+  recEvTick(s);                                             // azioni: svuota la coda e scrive a blocchi
+  if (!cfg.recOn) {                                         // spento: le righe e le azioni rimaste vanno scritte, poi il task finisce
+    if (g_pendRows) flushLocked(s);
+    recEvFlush(s, 1000);
+    for (int i = 0; i < REC_SLOTS; i++) g_nextSlot[i] = 0;
+    g_taskVivo = false;                                     // con il blocco preso: recAccendi ne crea uno nuovo se serve
+    return false;
+  }
+  unsigned long now = drvMillis();
+  unsigned due = 0;
+  for (int i = 0; i < REC_SLOTS; i++) {
+    if (!slotOn(s, i)) continue;
+    if (g_nextSlot[i] == 0 || (long)(now - g_nextSlot[i]) >= 0) {
+      g_nextSlot[i] = now + slotSec(s, i) * 1000UL;
+      if (!g_nextSlot[i]) g_nextSlot[i] = 1;
+      due |= 1u << i;
+    }
+  }
+  if (due) sampleLocked(s, due);
+  if (g_pendRows && now - g_pendSince >= REC_FLUSH_MS) flushLocked(s);
+  return true;
+}
+
+// Il task gira solo con il registratore acceso (lo crea avviaTaskLocked); da spento scrive cio che resta e finisce.
 void task(void*) {
   for (;;) {
     drvDelayMs(1000);
     azioniImposta(cfg.recOn ? cfg.recAzioni : 0);             // anche nei primi 20 secondi: le azioni dell'avvio restano in coda
     if (drvMillis() < REC_BOOT_WAIT_MS) continue;
-    RecSettings s;
-    recSettingsGet(s);
-    VosLock L(g_mx);
-    recEvTick(s);                                             // azioni: svuota la coda e scrive a blocchi (anche da spento: scrive cio che e rimasto)
-    if (!cfg.recOn) {                                         // spento: le righe rimaste in attesa vanno scritte, poi si aspetta
-      if (g_pendRows) flushLocked(s);
-      for (int i = 0; i < REC_SLOTS; i++) g_nextSlot[i] = 0;
-      continue;
-    }
-    unsigned long now = drvMillis();
-    unsigned due = 0;
-    for (int i = 0; i < REC_SLOTS; i++) {
-      if (!slotOn(s, i)) continue;
-      if (g_nextSlot[i] == 0 || (long)(now - g_nextSlot[i]) >= 0) {
-        g_nextSlot[i] = now + slotSec(s, i) * 1000UL;
-        if (!g_nextSlot[i]) g_nextSlot[i] = 1;
-        due |= 1u << i;
-      }
-    }
-    if (due) sampleLocked(s, due);
-    if (g_pendRows && now - g_pendSince >= REC_FLUSH_MS) flushLocked(s);
+    if (!giro()) break;
   }
+  vlog("REGISTRATORE: spento, il task finisce");
+  drvTaskFine();
+}
+
+// Il task gira solo con il registratore acceso: chiamata con g_mx preso.
+void avviaTaskLocked() {
+  if (g_taskVivo || !cfg.recOn) return;
+  g_taskVivo = drvTaskCreate(task, "rec", REC_STACK, nullptr, 1, nullptr, DRV_CORE_ANY);
+  if (!g_taskVivo) vlog("REGISTRATORE: ERRORE, il task non parte (memoria)");
 }
 
 }  // namespace
@@ -190,8 +209,16 @@ void recBegin() {
   g_mx.init();
   recEvBegin();
   azioniImposta(cfg.recOn ? cfg.recAzioni : 0);
-  g_started = drvTaskCreate(task, "rec", REC_STACK, nullptr, 1, nullptr, DRV_CORE_ANY);
-  if (!g_started) vlog("REGISTRATORE: ERRORE, il task non parte (memoria)");
+  g_started = true;
+  VosLock L(g_mx);
+  avviaTaskLocked();
+}
+
+void recAccendi() {
+  if (!g_started) return;
+  azioniImposta(cfg.recOn ? cfg.recAzioni : 0);
+  VosLock L(g_mx);
+  avviaTaskLocked();
 }
 
 void recSettingsGet(RecSettings& s) {
@@ -258,6 +285,7 @@ void recSet(const RecSettings& s, ErrBuf& err) {
   cfg.recT = s.t;
   cfg.recR = s.r;
   for (int i = 0; i < REC_DEV_MAX; i++) cfg.recDev[i] = s.dev[i];
+  avviaTaskLocked();                                          // acceso: il task parte (spento: finisce da solo al prossimo giro)
   g_n = 0;
   g_head = 0;
   g_needHeader = true;

@@ -101,7 +101,7 @@ function whoShow(){
       L.map(function(u){
         return'<tr><td><b>'+esc(u.user)+'</b>'+
           (u.user==USER?' <span class="pill">'+esc(t("tu"))+'</span>':"")+'<br><small>'+
-          esc(t(RNAME[u.role]||""))+'</small></td><td>'+esc(u.via.toUpperCase())+'</td><td>'+
+          esc(t(RNAME[u.role]||""))+'</small></td><td>'+esc(u.via)+'</td><td>'+
           esc(u.ip)+'</td><td>'+esc(fmtDur(u.age))+
           (u.live?"":'<br><small>'+esc(tf("ferma da {0}",fmtDur(u.idle)))+'</small>')+
           '</td><td><code>'+esc(u.act)+'</code><br><small>'+esc(tf("{0} fa",fmtDur(u.actAge)))+

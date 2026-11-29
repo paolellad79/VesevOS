@@ -42,6 +42,9 @@ void   authIpOk(uint32_t ip);                     // accesso riuscito da quell'o
 // Origine fissa della seriale nella tabella dei blocchi (la seriale non ha un IP): stesso meccanismo, stesso tetto di errori e stessa
 // durata del web, ma una riga a parte, cosi un cavo USB non si confonde con un indirizzo di rete. Nell'elenco si legge "seriale".
 #define AUTH_IP_SERIAL 0xFFFFFFFEu
+// Origine fissa del terminale ble (Bluetooth): stesso meccanismo, riga a parte (chi sbaglia dalla radio non blocca il cavo USB). Si legge "ble".
+// Una sessione aperta dal terminale ble sta nella tabella delle sessioni (authNewSession) con questo indirizzo: "who" la mostra con via "ble".
+#define AUTH_IP_BLE    0xFFFFFFFDu
 bool   authUserCanLogin(int idx);                 // utente esistente, con password, attivo (e, finche non c'e un amministratore, solo lui)
 void   authSaltFor(const char* name, char salt[33]);   // sale dell'utente; per un nome che non esiste un sale finto ma stabile
 void   authNoteDenied(uint32_t ip);               // richiesta senza sessione valida (limite richieste)

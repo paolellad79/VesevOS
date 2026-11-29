@@ -4,13 +4,11 @@
 #include <math.h>
 #include "../drivers/vos_drv_task.h"
 #include "vos_funzioni.h"
-#include "../devices/vos_io.h"
 #include "../core/vos_common.h"
 #include "../core/vos_azioni.h"
 #if VOS_WITH_FUNZIONI
 #include "../third_party/funzioni/src/funzioni.h"
 #include <time.h>
-#include <ctype.h>
 #include "esp_heap_caps.h"
 #include "vos_rules.h"
 #include "vos_app_rt.h"
@@ -20,19 +18,14 @@
 #include "../core/vos_time.h"
 #include "../core/vos_sys.h"
 #include "../core/vos_i18n.h"
-#include "../core/vos_files.h"
-#include "../core/vos_util.h"
-#include "../core/vos_parse.h"
 #include "vos_funzioni_int.h"
 #include "vos_func.h"
 #include "../core/vos_config.h"
 #include "../devices/vos_led.h"
-#include "../devices/vos_led2.h"
 #include "vos_btn.h"
 #include "vos_mqtt.h"
-#include "../drivers/vos_drv_time.h"
 
-// ---------- stato dell'esecuzione (una sola alla volta) ----------
+// ---------- stato dell'esecuzione: uno script (o un comando) alla volta, oppure le app tutte insieme a turno ----------
 namespace vosfunzioni {
 portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool g_busy = false;       // un'esecuzione e in corso
@@ -40,8 +33,6 @@ static volatile bool g_done = false;       // il task ha finito (risultati pront
 static volatile bool g_abandoned = false;  // il chiamante non aspetta piu: il task libera lui il "busy"
 volatile bool g_toErr = false;             // dove va l'uscita: false = out, true = err
 static char*    g_code = NULL;             // testo dello script (copia, liberato dal task dopo la lettura)
-char     g_obuf[FUNZIONI_USCITA_MAX + 1]; size_t g_olen = 0; bool g_otrunc = false;
-char     g_ebuf[FUNZIONI_ERR_BUF];     size_t g_elen = 0;
 static char     g_msg[100];                // messaggio d'errore delle nostre funzioni (letto dopo la fine dello script)
 static uint32_t g_deadline = 0;            // millis() oltre il quale lo script e fermato (comando "vsh <codice>")
 volatile bool g_bg = false;         // script di /sbin in sottofondo (senza scadenza, ma con le pause obbligatorie)
@@ -56,9 +47,9 @@ volatile bool g_admin = false;      // lanciato dall'Admin
 volatile bool g_app = false;        // in corso c'e un'APP (file .vab): dopo il codice resta viva e riceve i comandi della pagina
 volatile bool g_appAdmin = false;   // l'app in corso ha who=admin (la avvia solo l'Admin); serve alle funzioni della microSD, non cambia g_admin
 volatile bool g_cmd = false;        // in corso c'e un COMANDO di un driver (vos_funzioni_cmd.cpp): sincrono, con args(), senza il ciclo dell'app
-static char     g_use[80] = "";           // permessi dell'app (use= del manifest)
-// memoria
-size_t   g_used = 0, g_peak = 0;
+char     g_use[80] = "";           // permessi dell'app del turno (use= del manifest)
+volatile bool g_modoApp = false;    // il task lavora per le app (vos_funzioni_app.cpp)
+ContestoApp* volatile g_attiva = NULL;   // l'app del turno
 // statistiche
 uint32_t g_runs = 0, g_lastMs = 0, g_lastPeak = 0, g_lastLeak = 0; bool g_lastOk = true;
 }  // namespace vosfunzioni
@@ -73,25 +64,11 @@ static void obsHook(bvm* vm, int ev, ...) {
   char probe;
   if ((size_t)(g_stackTop - &probe) > FUNZIONI_STACK_USO_MAX) be_raise(vm, "stack_error", "troppi livelli di chiamate (stack)");
   if (g_stop) be_raise(vm, "stopped_error", "script fermato");
+  if (g_attiva && g_attiva->ferma) be_raise(vm, "stopped_error", "app fermata");
   if (g_bg) { if ((int32_t)(drvMillis() - g_lastYield) > (int32_t)FUNZIONI_RAFFICA_MS) be_raise(vm, "timeout_error", "script senza pause (usa sleep): fermato"); }
   else if ((int32_t)(drvMillis() - g_deadline) > 0) be_raise(vm, "timeout_error", "script troppo lungo (limite di tempo)");
   if ((++g_beats & 255) == 0) vTaskDelay(1);               // cede il processore: gli altri task (e il controllo del sistema) non restano fermi
 }
-
-// ---------- coda degli script (azione "script <nome>" delle Automazioni) ----------
-static char g_q[FUNZIONI_CODA_MAX][25]; static char g_qwho[FUNZIONI_CODA_MAX][16]; namespace vosfunzioni { int g_qn = 0; }
-static bool qPop(char* name, char* who) {
-  bool ok = false;
-  portENTER_CRITICAL(&g_mux);
-  if (g_qn > 0) {
-    strcpy(name, g_q[0]); strcpy(who, g_qwho[0]);
-    for (int i = 1; i < g_qn; i++) { strcpy(g_q[i - 1], g_q[i]); strcpy(g_qwho[i - 1], g_qwho[i]); }
-    g_qn--; ok = true;
-  }
-  portEXIT_CRITICAL(&g_mux);
-  return ok;
-}
-void vosfunzioni::qClear() { portENTER_CRITICAL(&g_mux); g_qn = 0; portEXIT_CRITICAL(&g_mux); }
 
 // ---------- funzioni offerte allo script ----------
 // Regola: nelle funzioni che possono dare errore NON restano oggetti con distruttore vivi quando si chiama be_raise (longjmp senza distruttori).
@@ -161,6 +138,7 @@ static int bfSleep(bvm* vm) {
     vTaskDelay(pdMS_TO_TICKS(d));
     ms -= d;
     if (g_stop) be_raise(vm, "stopped_error", "script fermato");
+    if (g_attiva && g_attiva->ferma) be_raise(vm, "stopped_error", "app fermata");
     if (g_bg) g_lastYield = drvMillis();                      // la pausa conta come respiro: lo script puo girare a lungo
     else if ((int32_t)(drvMillis() - g_deadline) > 0) be_raise(vm, "timeout_error", "script troppo lungo (limite di tempo)");
   }
@@ -178,152 +156,125 @@ bool vosfunzioni::useHas(const char* w) {                      // permesso prese
   }
   return false;
 }
-// chiama on_set(id, valore) o on_tick(). 0 = bene. Altro = errore (nella pila resta l'eccezione: la pulisce il chiamante).
-static int appCall(bvm* vm, const char* fn, const char* id, bool isNum, long iv, const char* sv) {
-  int base = be_top(vm);
-  if (!be_getglobal(vm, fn) || !be_isfunction(vm, -1)) { be_pop(vm, be_top(vm) - base); return 0; }   // la funzione non c'e: niente da fare
-  int argc = 0;
-  if (id) { be_pushstring(vm, id); argc = 2; if (isNum) be_pushint(vm, (bint)iv); else be_pushstring(vm, sv); }
-  int r = be_pcall(vm, argc);
-  if (r == 0) be_pop(vm, be_top(vm) - base);
-  return r;
-}
-static bool appHas(bvm* vm, const char* fn) {
-  int base = be_top(vm); bool ok = be_getglobal(vm, fn) && be_isfunction(vm, -1); be_pop(vm, be_top(vm) - base); return ok;
-}
-// ciclo dell'app: comandi dalla pagina (on_set) subito, on_tick ogni secondo. Si esce con g_stop o con un errore (che finisce nell'uscita).
-static int appLoop(bvm* vm) {
-  bool hasSet = appHas(vm, "on_set"), hasTick = appHas(vm, "on_tick"), hasBle = useHas("ble") && (appHas(vm, "on_write") || appHas(vm, "on_read"));
-  if (!hasSet && !hasTick && !hasBle) return 0;                          // nessuna funzione: l'app finisce con il suo codice
-  uint32_t lastTick = drvMillis();
-  while (!g_stop) {
-    char id[13], sv[RT_TXT + 1]; bool isNum; long iv;
-    g_lastYield = drvMillis();
-    if (rtPop(id, isNum, iv, sv, sizeof(sv))) {
-      if (hasSet) { int r = appCall(vm, "on_set", id, isNum, iv, sv); if (r != 0) return r; }
-      continue;
-    }
-    if (hasBle) { bool did; int r = funzioniBleSmista(vm, did); if (r != 0) return r; if (did) continue; }   // eventi dal telefono
-    if (hasTick && (int32_t)(drvMillis() - lastTick) >= 1000) {
-      lastTick = drvMillis(); g_lastYield = lastTick;
-      int r = appCall(vm, "on_tick", NULL, false, 0, NULL); if (r != 0) return r;
-    }
-    vTaskDelay(pdMS_TO_TICKS(20));
-  }
-  return 0;
-}
-
 // azzera lo stato di una esecuzione (comune a startRun e al passaggio al prossimo script in coda)
 static void prepGlobals(bool bg, uint32_t maxMs, const char* name, bool app = false, const char* use = "", bool admin = false, bool appAdmin = false, bool cmd = false) {
-  portENTER_CRITICAL(&g_mux); g_olen = 0; g_obuf[0] = 0; g_otrunc = false; g_elen = 0; g_ebuf[0] = 0; g_toErr = false; portEXIT_CRITICAL(&g_mux);
+  portENTER_CRITICAL(&g_mux);
+  g_uscScript.olen = 0; g_uscScript.o[0] = 0; g_uscScript.otrunc = false; g_uscScript.elen = 0; g_uscScript.e[0] = 0; g_toErr = false;
+  g_usc = &g_uscScript; g_mem = &g_memScript; g_attiva = NULL; g_modoApp = false;
+  portEXIT_CRITICAL(&g_mux);
   g_done = false; g_abandoned = false; g_beats = 0; g_stop = false; g_bg = bg; g_app = app; g_admin = admin; g_appAdmin = appAdmin; g_cmd = cmd;
   strncpy(g_use, use, sizeof(g_use) - 1); g_use[sizeof(g_use) - 1] = 0;
   strncpy(g_name, name, sizeof(g_name) - 1); g_name[sizeof(g_name) - 1] = 0;
   g_deadline = drvMillis() + maxMs; g_lastYield = drvMillis(); g_startMs = drvMillis();
 }
 
-// ---------- script salvati in /sbin (.vsb, o il vecchio .vsc): nome, vecchi script .be di /apps, lettura ----------
-// Nome pulito di uno script: senza spazi ai lati, minuscolo, senza l'estensione .vsb, .vsc o .be. out ha almeno NAME_BUF byte.
-// true = il nome e valido (1-24 caratteri: a-z 0-9 - _). E lo stesso di utilNameOk(cleanName(x)) di prima, ma senza la classe di testo di Arduino.
-#define NAME_BUF 40
-static bool cleanNameTo(const char* in, char* out) {
-  std::string_view v = trimView(in ? in : "");
-  if (v.size() >= NAME_BUF) return false;                  // tolta l'estensione (al massimo 4) resterebbero piu di 24 caratteri
-  size_t n = v.size();
-  for (size_t i = 0; i < n; i++) out[i] = (char)tolower((unsigned char)v[i]);
-  out[n] = 0;
-  size_t ext = progExtLen(std::string_view(out, n), PEXT_SCRIPT);   // .vsb, o il vecchio .vsc
-  if (ext) n -= ext;
-  else if (n >= 3 && strcmp(out + n - 3, ".be") == 0) n -= 3;
-  out[n] = 0;
-  return utilNameOk(out, n);
-}
-
-#define FILE_READ_MAX 32768   // come fsReadText: oltre non legge
-static bool loadScript(const char* n, HeapBuf& code, ErrBuf& err) {   // legge /sbin/<n>.vsb (o il vecchio .vsc; n gia ripulito e valido)
-  char path[64];
-  progPercorsoAvvio(path, sizeof path, SCRIPT_DIR, n, PEXT_SCRIPT);   // memoria interna, poi microSD
-  ErrBuf e;
-  if (!fsReadText(path, code, e)) {
-    if (migrateOld() > 0) fsReadText(path, code, e);                    // forse era un vecchio /apps/<nome>.be
-    if (code.length() == 0) { err = tr("Script non trovato: scrivi 'script list'"); err.append(" ("); err.append(e.c_str()); err.append(")"); return false; }
+// ---------- funzioni offerte a un programma ----------
+// Script: tutte. App e comandi dei driver: solo cio che il use= permette (g_use, g_app, g_appAdmin, g_cmd e g_name sono quelli del turno).
+static void registraFunzioni(bvm* vm) {
+  if (!g_app) {
+    funzioniRegistraLed(vm, true, true, true, true);
+    be_regfunc(vm, "act", bfAct);       if (funcOn("log")) be_regfunc(vm, "log", bfLog);
+    be_regfunc(vm, "millis", bfMillis); if (funcOn("time")) be_regfunc(vm, "time", bfTime);   be_regfunc(vm, "temp", bfTemp);
+    be_regfunc(vm, "sleep", bfSleep);
+    be_regfunc(vm, "btn", bfBtn);   btnScriptAttach(true);
+    be_regfunc(vm, "logtail", bfLogtail); be_regfunc(vm, "mqtt", bfMqtt);
+    if (funcOn("ble")) funzioniRegistraBle(vm, false, g_admin);
+    if (funcOn("files")) funzioniRegistraFile(vm);
+    funzioniRegistraSd(vm, false, g_admin);
+    funzioniRegistraHw(vm, false, g_admin);
+    funzioniRegistraPwm(vm, false, g_admin);
+    funzioniRegistraContatore(vm, false);
+    funzioniRegistraHttps(vm);
+    // Thread anche da shell ("vsh" e script di /sbin), SOLO per l'Amministratore: tutto cio che fa un'app si deve
+    // poter fare dalla shell (regola del 27/11/2026); serve alla H2, che non ha la pagina per installare le app.
+    if (g_admin && funcOn("thread")) funzioniRegistraThread(vm, true, true);
+    return;
   }
-  if (code.length() == 0 || code.length() > FUNZIONI_FILE_MAX) { err = tr("Script vuoto o troppo lungo"); return false; }
-  return true;
+  be_regfunc(vm, "millis", bfMillis); be_regfunc(vm, "sleep", bfSleep);
+  if (g_cmd) funzioniRegistraCmd(vm);
+  else { funzioniRegistraDev(vm); funzioniRegistraPwm(vm, true, g_appAdmin); funzioniRegistraContatore(vm, true); }   // un comando ha args(); dev_get/dev_set sono della pagina dell'app
+  funzioniRegistraLed(vm, useHas("led_rgb1"), useHas("led1"), useHas("led"), useHas("led2"));
+  if (useHas("act")) be_regfunc(vm, "act", bfAct);
+  if (useHas("log") && funcOn("log")) be_regfunc(vm, "log", bfLog);
+  if (useHas("time") && funcOn("time")) be_regfunc(vm, "time", bfTime);
+  if (useHas("temp")) be_regfunc(vm, "temp", bfTemp);
+  if (useHas("logread")) be_regfunc(vm, "logtail", bfLogtail);
+  if (useHas("mqtt")) be_regfunc(vm, "mqtt", bfMqtt);
+  if (useHas("https")) funzioniRegistraHttps(vm);
+  if (useHas("ble") && funcOn("ble")) funzioniRegistraBle(vm, true, false);
+  if (useHas("thread") && funcOn("thread")) funzioniRegistraThread(vm, true, g_appAdmin);   // rete Thread (H2, C6): altrove non registra nulla
+  if (useHas("files") && funcOn("files")) {
+    funzioniRegistraFile(vm);
+    if (!g_cmd && appSavesData(g_name) == 1) funzioniRegistraDati(vm, g_name);   // data=1 nel manifest: la cartella dei dati
+  }
+  if (useHas("sd")) funzioniRegistraSd(vm, true, g_appAdmin);
+  funzioniRegistraHw(vm, true, g_appAdmin);
+  if (useHas("btn")) { be_regfunc(vm, "btn", bfBtn); btnScriptAttach(true); }
 }
 
-// ---------- il task che esegue lo script ----------
-static void runTask(void*) {
- azioneOrigineImposta(AO_SCRIPT);                  // le azioni di uno script o di un'app portano l'origine "script"
- for (;;) {
-  g_peak = g_used = 0;
+void vosfunzioni::funzioniPreparaVm(bvm* vm) {
+  cpuBoost("funzioni", 10);                        // l'avvio di un programma chiede velocita per qualche secondo
+  be_set_obs_hook(vm, obsHook);
+  funzioniBleInit();
+  registraFunzioni(vm);
+}
+
+uint32_t vosfunzioni::funzioniInizioTurno() {
   g_lastYield = drvMillis();
-  char top; g_stackTop = &top;
+  return g_lastYield;
+}
+
+// Fine di un programma (script, comando o app; la memoria e l'uscita sono quelle del turno): libera cio che resta, rilascia il tasto,
+// il Bluetooth e la porta Thread dell'app, rimette il LED al modo normale, conta l'esito. registra = programma in sottofondo (script o app).
+void vosfunzioni::funzioniChiudi(const char* name, bool app, bool ok, uint32_t ms, bool tasto, bool led, bool registra) {
+  if (tasto) btnScriptAttach(false);                       // i click liberi tornano a nessuno
+  if (app) funzioniBleTerminato(name);                     // il Bluetooth dell'app si spegne (lo fa il ciclo principale)
+  if (name && name[0]) funzioniThreadTerminato(name);      // la porta UDP Thread si chiude (anche degli script dell'Amministratore)
+  if (led) ledScript(-1);                                  // il LED torna al modo normale
+  g_lastMs = ms; g_lastPeak = (uint32_t)g_mem->picco; g_lastLeak = (uint32_t)funzioniLiberaTutto();   // dopo be_vm_delete di solito non resta nulla
+  g_lastOk = ok; g_runs++;
+  if (!registra) return;
+  azionePubblica(AZ_PROGRAMMA, name, ok ? 0 : 2);
+  char first[81]; size_t k = 0;                            // prima riga dell'errore, per il registro
+  while (k < sizeof(first) - 1 && g_usc->e[k] && g_usc->e[k] != '\n') { first[k] = g_usc->e[k]; k++; }
+  first[k] = 0;
+  if (ok) vlog("SCRIPT: %s %s finita (%lu ms)", app ? "app" : "script", name, (unsigned long)ms);
+  else vlog("SCRIPT: %s %s fermata: %s", app ? "app" : "script", name, first);
+}
+
+// ---------- il lavoro del task: lo script (o le app, a turno). Ritorna alla fine: il task riservato torna ad aspettare ----------
+static void turno(void*) {
+ azioneOrigineImposta(AO_SCRIPT);                  // le azioni di uno script o di un'app portano l'origine "script"
+ char top; g_stackTop = &top;
+ if (g_modoApp) {                                  // le app: un giro ogni 20 ms finche ne resta almeno una (il "busy" lo libera il giro)
+   while (funzioniAppGiro()) vTaskDelay(pdMS_TO_TICKS(20));
+   char nm[25], who[16];
+   while (qPop(nm, who)) {                         // script chiesti dalle Automazioni mentre giravano le app: partono adesso
+     ErrBuf e;
+     if (funzioniAccoda(nm, e, who)) break;        // partito (o di nuovo in coda se nel frattempo il motore e occupato)
+     vlog("SCRIPT: script %s dalla coda non avviato: %s", nm, e.c_str());
+   }
+   azioneOrigineImposta(AO_SISTEMA);
+   return;
+ }
+ for (;;) {
+  g_memScript.usati = g_memScript.picco = 0;
+  g_lastYield = drvMillis();
   uint32_t t0 = drvMillis();
-  cpuBoost("funzioni", 10);                        // l'avvio di uno script chiede velocita per qualche secondo
   bvm* vm = be_vm_new();
   g_runOk = false;
-  if (!vm) { portENTER_CRITICAL(&g_mux); strncpy(g_ebuf, "memoria insufficiente per lo script", sizeof(g_ebuf) - 1); g_elen = strlen(g_ebuf); portEXIT_CRITICAL(&g_mux); }
+  if (!vm) { portENTER_CRITICAL(&g_mux); strncpy(g_uscScript.e, "memoria insufficiente per lo script", sizeof(g_uscScript.e) - 1); g_uscScript.elen = strlen(g_uscScript.e); portEXIT_CRITICAL(&g_mux); }
   else {
-    be_set_obs_hook(vm, obsHook); funzioniBleInit();
-    if (!g_app) {
-      funzioniRegistraLed(vm, true, true, true, true);
-      be_regfunc(vm, "act", bfAct);       if (funcOn("log")) be_regfunc(vm, "log", bfLog);
-      be_regfunc(vm, "millis", bfMillis); if (funcOn("time")) be_regfunc(vm, "time", bfTime);   be_regfunc(vm, "temp", bfTemp);
-      be_regfunc(vm, "sleep", bfSleep);
-      be_regfunc(vm, "btn", bfBtn);   btnScriptAttach(true);
-      be_regfunc(vm, "logtail", bfLogtail); be_regfunc(vm, "mqtt", bfMqtt);
-      if (funcOn("ble")) funzioniRegistraBle(vm, false, g_admin);
-      if (funcOn("files")) funzioniRegistraFile(vm);
-      funzioniRegistraSd(vm, false, g_admin);
-      funzioniRegistraHw(vm, false, g_admin);
-      funzioniRegistraPwm(vm, false, g_admin);
-      funzioniRegistraContatore(vm, false);
-      funzioniRegistraHttps(vm);
-    } else {                                                   // app: solo cio che il manifest (use=) permette
-      be_regfunc(vm, "millis", bfMillis); be_regfunc(vm, "sleep", bfSleep);
-      if (g_cmd) funzioniRegistraCmd(vm);
-      else { funzioniRegistraDev(vm); funzioniRegistraPwm(vm, true, g_appAdmin); funzioniRegistraContatore(vm, true); }   // un comando ha args(); dev_get/dev_set sono della pagina dell'app
-      funzioniRegistraLed(vm, useHas("led_rgb1"), useHas("led1"), useHas("led"), useHas("led2"));
-      if (useHas("act")) be_regfunc(vm, "act", bfAct);
-      if (useHas("log") && funcOn("log")) be_regfunc(vm, "log", bfLog);
-      if (useHas("time") && funcOn("time")) be_regfunc(vm, "time", bfTime);
-      if (useHas("temp")) be_regfunc(vm, "temp", bfTemp);
-      if (useHas("logread")) be_regfunc(vm, "logtail", bfLogtail);
-      if (useHas("mqtt")) be_regfunc(vm, "mqtt", bfMqtt);
-      if (useHas("https")) funzioniRegistraHttps(vm);
-      if (useHas("ble") && funcOn("ble")) funzioniRegistraBle(vm, true, false);
-      if (useHas("files") && funcOn("files")) {
-        funzioniRegistraFile(vm);
-        if (!g_cmd && appSavesData(g_name) == 1) funzioniRegistraDati(vm, g_name);   // data=1 nel manifest: la cartella dei dati
-      }
-      if (useHas("sd")) funzioniRegistraSd(vm, true, g_appAdmin);
-      funzioniRegistraHw(vm, true, g_appAdmin);
-      if (useHas("btn")) { be_regfunc(vm, "btn", bfBtn); btnScriptAttach(true); }
-    }
+    funzioniPreparaVm(vm);
     int r = be_loadstring(vm, g_code);
     free(g_code); g_code = NULL;
     if (r == 0) r = be_pcall(vm, 0);
-    if (r == 0 && g_app && !g_cmd) r = appLoop(vm);
-    if (r != 0 && g_app && !g_cmd && g_stop) r = 0;                      // l'app e stata fermata a mano: non e un errore
     if (r == BE_MALLOC_FAIL) { g_toErr = true; be_writestring("memory_error: memoria esaurita (tetto di memoria dello script)\n"); g_toErr = false; }   // senza memoria non si puo nemmeno stampare l'errore delle funzioni VesevOS
     else if (r != 0) { g_toErr = true; be_dumpexcept(vm); g_toErr = false; }
     g_runOk = (r == 0);
     be_vm_delete(vm);
   }
-  btnScriptAttach(false);                                  // fine programma: i click liberi tornano a nessuno
-  if (g_app && !g_cmd) funzioniBleTerminato(g_name);                        // il Bluetooth dell'app si spegne (lo fa il ciclo principale)
-  ledScript(-1);                                           // fine script: il LED torna al modo normale
-  g_lastMs = drvMillis() - t0; g_lastPeak = (uint32_t)g_peak; g_lastLeak = (uint32_t)funzioniLiberaTutto();   // dopo be_vm_delete di solito non resta nulla
-  g_lastOk = g_runOk; g_runs++;
-  if (g_bg && !g_cmd) azionePubblica(AZ_PROGRAMMA, g_name, g_runOk ? 0 : 2);
-  if (g_bg) {
-    char first[81]; size_t k = 0;                          // prima riga dell'errore, per il registro
-    while (k < sizeof(first) - 1 && g_ebuf[k] && g_ebuf[k] != '\n') { first[k] = g_ebuf[k]; k++; }
-    first[k] = 0;
-    if (g_runOk) vlog("SCRIPT: %s %s finita (%lu ms)", g_app ? "app" : "script", g_name, (unsigned long)g_lastMs);
-    else vlog("SCRIPT: %s %s fermata: %s", g_app ? "app" : "script", g_name, first);
-  }
+  funzioniChiudi(g_name, false, g_runOk, drvMillis() - t0, true, true, g_bg);   // script o comando: tasto e LED tornano sempre liberi
   // script in coda (azione "script <nome>" delle Automazioni): se non e stato fermato a mano si passa al prossimo con lo stesso task
   if (g_bg && !g_stop) {
     char nm[25], who[16]; bool next = false;
@@ -342,25 +293,47 @@ static void runTask(void*) {
   }
   if (g_abandoned || g_bg) { portENTER_CRITICAL(&g_mux); g_busy = false; portEXIT_CRITICAL(&g_mux); }
   g_done = true;
-  azioneOrigineImposta(AO_SISTEMA);                 // si libera la voce prima che il task sparisca
-  vTaskDelete(NULL);
+  azioneOrigineImposta(AO_SISTEMA);                 // si libera la voce prima che il task sparisca (o torni ad aspettare)
   return;
  }
 }
 
+// Task creato al volo (come prima della 1.8.35): un turno e poi finisce.
+static void runTask(void*) {
+  turno(nullptr);
+  drvTaskFine();
+}
+
+// Il motore parte nel task riservato all'avvio, se c'e ed e libero (schede senza PSRAM); altrimenti in un task nuovo, come prima.
+static bool avviaMotore() {
+  if (drvTaskRiservatoAvvia(turno, nullptr)) return true;
+  return drvTaskCreate(runTask, "funzioni", FUNZIONI_STACK_DIM, NULL, 1, NULL, DRV_CORE_ANY);   // core: automatico (prima: core 1 fisso)
+}
+
+// All'avvio, prima della rete: stack del task "funzioni" e pool della prima app, una volta sola (VOS_WITH_RISERVA_APP).
+void funzioniRiservaAvvio() {
+#if VOS_WITH_RISERVA_APP
+  if (!cfg.funzioniAttive) return;                  // sottosistema spento: niente riserva (si riaccende con il riavvio)
+  bool pila = drvTaskRiservatoCrea("funzioni", FUNZIONI_STACK_DIM, 1);
+  bool pool = funzioniPoolRiserva(FUNZIONI_MEMORIA_APP);
+  vlog("SCRIPT: riservati all'avvio stack %u e pool app %u byte: %s", (unsigned)FUNZIONI_STACK_DIM, (unsigned)FUNZIONI_MEMORIA_APP,
+       pila && pool ? "ok" : "memoria insufficiente (si creano al volo)");
+#endif
+}
+
 // avvia il task (comune a "vsh <codice>" e agli script di /sbin)
-static bool startRun(const char* code, size_t len, bool bg, uint32_t maxMs, const char* name, ErrBuf& err, bool app = false, const char* use = "", bool admin = false, bool appAdmin = false, const CmdCall* call = nullptr) {
+bool vosfunzioni::startRun(const char* code, size_t len, bool bg, uint32_t maxMs, const char* name, ErrBuf& err, bool app, const char* use, bool admin, bool appAdmin, const CmdCall* call) {
   if (!cfg.funzioniAttive) { err = tr("Il sottosistema vdb e spento: accendilo dai Task"); return false; }
   if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < 24000) { err = tr("RAM interna troppo bassa per avviare uno script"); return false; }
   bool was;
   portENTER_CRITICAL(&g_mux); was = g_busy; g_busy = true; portEXIT_CRITICAL(&g_mux);
-  if (was) { err = tr("Un altro script e gia in esecuzione"); return false; }
+  if (was) { err = g_modoApp ? tr("Mentre gira un'app non parte nessuno script") : tr("Un altro script e gia in esecuzione"); return false; }
   g_code = (char*)malloc(len + 1);
   if (!g_code) { g_busy = false; err = tr("RAM interna troppo bassa per avviare uno script"); return false; }
   memcpy(g_code, code, len); g_code[len] = 0;
   if (call) cmdCallSet(*call);                              // gli argomenti del comando: si copiano solo ora che il "busy" e nostro
   prepGlobals(bg, maxMs, name, app, use, admin, appAdmin, call != nullptr);
-  if (!drvTaskCreate(runTask, "funzioni", FUNZIONI_STACK_DIM, NULL, 1, NULL, DRV_CORE_ANY)) {   // core: automatico (prima: core 1 fisso)
+  if (!avviaMotore()) {
     free(g_code); g_code = NULL; g_busy = false; err = tr("Non riesco ad avviare lo script"); return false;
   }
   if (bg && !call) azionePubblica(AZ_PROGRAMMA, name, 1);       // chi avvia e il task che chiama (shell, pagina, regola)
@@ -377,8 +350,8 @@ static bool waitRun(HeapBuf& out, ErrBuf& err, uint32_t maxMs) {
     err = tr("Lo script non risponde");
     return false;
   }
-  out.add(g_obuf, g_olen); if (g_otrunc) out.add("\n...");
-  err = g_ebuf;
+  out.add(g_uscScript.o, g_uscScript.olen); if (g_uscScript.otrunc) out.add("\n...");
+  err = g_uscScript.e;
   bool ok = g_runOk;
   g_busy = false;
   return ok;
@@ -404,65 +377,98 @@ bool funzioniEseguiComando(const char* code, const char* use, bool admin, const 
 
 bool funzioniAttive() { return cfg.funzioniAttive; }
 
-bool funzioniInfoEsecuzione(InfoEsecuzioneFunzioni& r) {
-  memset(&r, 0, sizeof r);
-  if (!g_busy) return false;
-  snprintf(r.name, sizeof r.name, "%s", g_name);
-  r.app = g_app && !g_cmd;
-  r.cmd = g_cmd || (!g_bg && !g_app);
-  if (g_app) snprintf(r.use, sizeof r.use, "%s", g_use);
-  r.seconds = (drvMillis() - g_startMs) / 1000;
-  r.memory = (uint32_t)g_used;
-  return true;
+int funzioniInfoEsecuzioni(InfoEsecuzioneFunzioni* r, int max) {
+  if (max < 1 || !g_busy) return 0;
+  if (g_modoApp) return funzioniAppInfo(r, max, drvMillis());
+  memset(&r[0], 0, sizeof r[0]);
+  snprintf(r[0].name, sizeof r[0].name, "%s", g_name);
+  r[0].app = false;
+  r[0].cmd = g_cmd || !g_bg;
+  if (g_app) snprintf(r[0].use, sizeof r[0].use, "%s", g_use);
+  r[0].seconds = (drvMillis() - g_startMs) / 1000;
+  r[0].memory = (uint32_t)g_memScript.usati;
+  return 1;
 }
 
-bool funzioniNomeValido(const char* nameIn) { char n[NAME_BUF]; return cleanNameTo(nameIn, n); }
+// ---------- app (1.8.34): piu app insieme ----------
+// RAM interna prima di avviare un'app. Misure sulla C6 (27/11/2026): con il blocco libero piu grande sotto circa 20 KB le connessioni
+// HTTPS non si aprono piu. Stessi valori di partenza della rete Thread.
+#define APP_RAM_MINIMA      45000u    // RAM interna libera prima dell'avvio
+#define APP_BLOCCO_MINIMO   45000u    // blocco libero piu grande prima dell'avvio
+#define APP_RAM_DOPO        30000u    // RAM libera dopo l'avvio: mai sotto (regola: sotto carico il blocco non scende sotto 30 KB)
 
-bool funzioniAvvia(const char* nameIn, ErrBuf& err) {
-  err = "";
-  char n[NAME_BUF];
-  if (!cleanNameTo(nameIn, n)) { err = tr("Nome script non valido (1-24 caratteri: lettere minuscole, numeri, trattino, sottotrattino)"); return false; }
-  HeapBuf code(FILE_READ_MAX);
-  if (!loadScript(n, code, err)) return false;
-  if (!startRun(code.c_str(), code.length(), true, 0, n, err, false, "", true)) return false;   // avvio diretto: solo Admin (shell, pagina)
-  vlog("SCRIPT: script %s avviato (%u caratteri)", n, (unsigned)code.length());
-  return true;
+// RAM interna che l'app prende davvero (1.8.34b, niente piu stime): lo stack del task se e la prima (il task nasce con lei),
+// e senza PSRAM il suo pool (FUNZIONI_MEMORIA_APP) e il suo contesto (uscita e stato). Con la PSRAM pool e contesto vanno li.
+// Stack e pool riservati all'avvio (1.8.35) sono gia presi: se l'app usa quelli non costano nulla.
+static uint32_t costoApp(bool prima, bool psram, bool poolRiservato) {
+  bool pilaRiservata = drvTaskRiservatoLibero();
+  uint32_t costo = (prima && !pilaRiservata) ? FUNZIONI_STACK_DIM : 0;
+  if (!psram) costo += (uint32_t)sizeof(ContestoApp) + (poolRiservato ? 0u : (uint32_t)FUNZIONI_MEMORIA_APP);
+  return costo;
 }
 
-// Avvio da una regola (o da MQTT / rete schede): parte subito se il motore delle funzioni e libero, altrimenti va in coda (massimo 4, senza doppioni).
-bool funzioniAccoda(const char* nameIn, ErrBuf& err, const char* who) {
-  err = "";
-  char n[NAME_BUF];
-  if (!cleanNameTo(nameIn, n)) { err = tr("Nome script non valido (1-24 caratteri: lettere minuscole, numeri, trattino, sottotrattino)"); return false; }
-  bool busy; portENTER_CRITICAL(&g_mux); busy = g_busy; portEXIT_CRITICAL(&g_mux);
-  if (!busy) {
-    HeapBuf code(FILE_READ_MAX);
-    if (!loadScript(n, code, err)) return false;
-    if (startRun(code.c_str(), code.length(), true, 0, n, err)) { vlog("SCRIPT: script %s avviato da %s (%u caratteri)", n, who, (unsigned)code.length()); return true; }
-    if (!g_busy) return false;                                        // errore vero (RAM, task): non si accoda
-    err = "";                                                         // nel frattempo si e occupato: in coda
+static bool ramPerApp(bool prima, ErrBuf& err) {
+  uint32_t libera = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  uint32_t blocco = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+  bool psram = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0;
+  bool poolRiservato = funzioniPoolRiservaLibera();
+  uint32_t costo = costoApp(prima, psram, poolRiservato);
+  // Con stack e pool riservati all'avvio (1.8.35) l'app chiede solo il suo contesto: niente soglie da 45 KB
+  // (1.8.35a: prima l'app era rifiutata con 59 KB liberi anche se non le serviva quasi nulla).
+  bool usaRiserva = !psram && poolRiservato && (!prima || drvTaskRiservatoLibero());
+  if (usaRiserva) {
+    if (blocco >= sizeof(ContestoApp) && libera >= costo + APP_RAM_DOPO) return true;
+  } else {
+    bool bloccoOk = blocco >= APP_BLOCCO_MINIMO && (psram || poolRiservato || blocco >= FUNZIONI_MEMORIA_APP);   // il pool vuole un blocco unico
+    if (libera >= APP_RAM_MINIMA && bloccoOk && libera >= costo + APP_RAM_DOPO) return true;
   }
-  bool full = false, dup = false;
-  portENTER_CRITICAL(&g_mux);
-  for (int i = 0; i < g_qn; i++) if (strcmp(n, g_q[i]) == 0) dup = true;
-  if (!dup) {
-    if (g_qn >= FUNZIONI_CODA_MAX) full = true;
-    else { strncpy(g_q[g_qn], n, 24); g_q[g_qn][24] = 0; strncpy(g_qwho[g_qn], who ? who : "?", 15); g_qwho[g_qn][15] = 0; g_qn++; }
-  }
-  portEXIT_CRITICAL(&g_mux);
-  if (dup) { err = tr("Script gia in coda"); return false; }
-  if (full) { err = tr("Coda piena (massimo 4 script in attesa)"); return false; }
-  vlog("SCRIPT: script %s in coda (richiesto da %s)", n, who);
-  return true;
+  err.setf(tr("RAM insufficiente per avviare un'altra app (libera %u KB, blocco piu grande %u KB)"), (unsigned)(libera / 1024), (unsigned)(blocco / 1024));
+  return false;
 }
 
-// Avvia il codice di un'app (gia letta e controllata da vos_app.cpp) con i permessi del suo manifest. Torna subito.
-bool funzioniAvviaApp(const char* name, const char* code, const char* use, ErrBuf& err, bool appAdmin) {
+// Il contesto dell'app sta nella PSRAM se c'e (sulla S3 la RAM interna resta libera), altrimenti nella RAM interna.
+static ContestoApp* nuovoContesto() {
+  void* p = heap_caps_calloc(1, sizeof(ContestoApp), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!p) p = heap_caps_calloc(1, sizeof(ContestoApp), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  return (ContestoApp*)p;
+}
+
+// Avvia un'app (gia letta e controllata da vos_app.cpp) con i permessi del suo manifest. Torna subito: il motore la prende al prossimo giro.
+bool funzioniAvviaApp(const AppInfo& a, ErrBuf& err) {
   err = "";
-  size_t len = code ? strlen(code) : 0;
+  size_t len = strlen(a.code);
   if (len == 0 || len > FUNZIONI_FILE_MAX) { err = tr("Script vuoto o troppo lungo"); return false; }
-  if (!startRun(code, len, true, 0, name, err, true, use, false, appAdmin)) return false;
-  vlog("SCRIPT: app %s avviata (%u caratteri)", name, (unsigned)len);
+  if (!cfg.funzioniAttive) { err = tr("Il sottosistema vdb e spento: accendilo dai Task"); return false; }
+  bool busy, app;
+  portENTER_CRITICAL(&g_mux); busy = g_busy; app = g_modoApp; portEXIT_CRITICAL(&g_mux);
+  if (busy && !app) { err = tr("Un altro script e gia in esecuzione"); return false; }
+  if (!ramPerApp(!busy, err)) return false;
+  ContestoApp* c = nuovoContesto();
+  if (!c) { err = tr("RAM interna troppo bassa per avviare uno script"); return false; }
+  snprintf(c->name, sizeof c->name, "%s", a.name);
+  snprintf(c->use, sizeof c->use, "%s", a.use);
+  c->appAdmin = !strcmp(a.who, "admin");
+  if (!funzioniAppRiserva(c, funzioniAppLimite(), err)) { heap_caps_free(c); return false; }   // da qui il nome e nostro
+  // la memoria dell'app: un blocco unico (pool), riservato adesso e liberato intero alla fine dell'app
+  if (!funzioniPoolCrea(c->mem, FUNZIONI_MEMORIA_APP)) {
+    funzioniAppTogli(c);
+    err.setf(tr("RAM insufficiente per la memoria dell'app (%u KB in un blocco unico)"), (unsigned)(FUNZIONI_MEMORIA_APP / 1024));
+    return false;
+  }
+  c->codice = (char*)malloc(len + 1);
+  if (!c->codice || !rtInit(a)) { funzioniAppTogli(c); err = tr("RAM interna troppo bassa per avviare uno script"); return false; }
+  memcpy(c->codice, a.code, len + 1);
+  // il motore: se lavora gia per le app prende questa al prossimo giro; se e libero parte adesso
+  int esito = funzioniAppPronta(c);
+  if (esito == APP_MOTORE_OCCUPATO) { rtFree(a.name); err = tr("Un altro script e gia in esecuzione"); return false; }
+  if (esito == APP_MOTORE_DA_AVVIARE && !avviaMotore()) {
+    portENTER_CRITICAL(&g_mux); g_busy = false; g_modoApp = false; portEXIT_CRITICAL(&g_mux);
+    rtFree(a.name); funzioniAppTogli(c);
+    err = tr("Non riesco ad avviare lo script");
+    return false;
+  }
+  azionePubblica(AZ_PROGRAMMA, a.name, 1);
+  vlog("SCRIPT: app %s avviata (%u caratteri)", a.name, (unsigned)len);
   return true;
 }
 #endif

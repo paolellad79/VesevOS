@@ -24,6 +24,7 @@ const char* drvChipModel() {
     case CHIP_ESP32S2: serie = "-S2"; break;
     case CHIP_ESP32C3: serie = "-C3"; break;
     case CHIP_ESP32C6: serie = "-C6"; break;
+    case CHIP_ESP32H2: serie = "-H2"; break;
     case CHIP_ESP32:   serie = "";    break;
     default: break;
   }
@@ -33,6 +34,16 @@ const char* drvChipModel() {
 
 uint32_t drvChipRevision() { esp_chip_info_t ci; esp_chip_info(&ci); return ci.revision; }
 uint32_t drvChipCores()    { esp_chip_info_t ci; esp_chip_info(&ci); return ci.cores; }
+
+uint32_t drvChipRadio() {
+  esp_chip_info_t ci;
+  esp_chip_info(&ci);
+  uint32_t r = 0;
+  if (ci.features & CHIP_FEATURE_WIFI_BGN)  r |= DRV_RADIO_WIFI;
+  if (ci.features & CHIP_FEATURE_BLE)       r |= DRV_RADIO_BLE;
+  if (ci.features & CHIP_FEATURE_IEEE802154) r |= DRV_RADIO_154;
+  return r;
+}
 const char* drvSdkVersion() { return esp_get_idf_version(); }
 
 void drvBuildDateTo(char* out, size_t n) {

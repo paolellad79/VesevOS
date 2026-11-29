@@ -7,6 +7,7 @@
 // Controlli di sicurezza identici a prima: filtro IP, richiesta da un altro sito, accesso, ruolo minimo.
 // Un solo server (l'HTTPS): la tabella e unica e c.secure vale sempre quello del primo server registrato.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "vos_web_tabella.h"
 #include "../core/vos_apwin.h"
 #include "../core/vos_azioni.h"
@@ -78,3 +79,5 @@ void add(PsychicHttpServer* srv, bool secure, const char* path, int method, uint
 int rotteInTabella() { return g_tab.conta(); }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

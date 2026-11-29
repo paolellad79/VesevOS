@@ -29,7 +29,13 @@ const shx::CmdInfo kCmds[] = {
   {"ban", "", "ban", TRK("indirizzi bloccati o sospetti"), "", 0},
   {"benchsha", "", "benchsha", TRK("misura SHA-256 e formula password (diagnostica)"), "", 0},
   {"boot-order", "", "boot-order [list|reset]", TRK("ordine di avvio dei servizi"), "list reset", 0},
-  {"btn", "", "btn [1|2|3 none|airplane|wps|find]", TRK("azioni dei click del tasto fisico"), "1 2 3", 0},
+#if VOS_WITH_MODO_THREAD
+  {"btn", "", "btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]", TRK("azioni dei click del tasto fisico"), "1 2 3 4", 0},
+#elif VOS_WITH_THREAD_INGRESSO
+  {"btn", "", "btn [1|2|3|4 none|airplane|wps|find|thread-join]", TRK("azioni dei click del tasto fisico"), "1 2 3 4", 0},
+#else
+  {"btn", "", "btn [1|2|3|4 none|airplane|wps|find]", TRK("azioni dei click del tasto fisico"), "1 2 3 4", 0},
+#endif
   {"cat", "", "cat <file>", TRK("mostra un file"), "", 0},
   {"cd", "", "cd [percorso]", TRK("cambia cartella"), "", 0},
   {"cert", "", "cert [new]", TRK("certificato HTTPS: impronta o nuovo"), "new", 0},
@@ -53,7 +59,7 @@ const shx::CmdInfo kCmds[] = {
   {"id", "", "id", TRK("utente, ruolo e identificativi simulati"), "", 0},
   {"info", "", "info", TRK("riassunto: versione, chip, memoria, rete"), "", 0},
   {"io", "", "io [list|add <classe> <pin> [nome]|del <nome>|rename <nome> <nuovo>|set <nome> <0|1>|get <nome>]", TRK("periferiche a classi (relay, led, pin, input...)"), "list add del rename set get", 0},
-  {"ip", "", "ip", TRK("rete e indirizzo"), "", 0},
+  {"ip", "", "ip [a]", TRK("interfacce di rete, stato e indirizzi"), "", 0},
   {"kill", "", "kill <nome>", TRK("ferma un task"), "", 0},
   {"lang", "", "lang [codice]", TRK("mostra o cambia la lingua"), "", 0},
   {"led", "", "led", TRK("vecchio nome di 'led_rgb1' (non vale piu)"), "", H},
@@ -98,6 +104,9 @@ const shx::CmdInfo kCmds[] = {
 #endif
   {"recovery", "", "recovery [now|update <file>]", TRK("recovery: stato, avvio, aggiornamento"), "now update", 0},
   {"region", "locale", "region [country XX|tx <dBm>|antenna int|ext <dBi>]", TRK("paese, potenza e antenna della radio"), "country tx antenna", 0},
+#if VOS_WITH_RFKILL
+  {"rfkill", "", "rfkill [list|block <radio|all>|unblock <radio|all>]", TRK("blocca o sblocca ogni radio (wifi, hotspot, bluetooth, thread)"), "list block unblock", 0},
+#endif
   {"rm", "", "rm <nome>", TRK("elimina un file o una cartella"), "", 0},
   {"rules", "", "rules [run <n>]", TRK("automazioni: elenco o esegui una regola"), "run", 0},
   {"run", "", "run <nome|percorso> [argomenti]", TRK("avvia uno script (.vsb) o un'app (.vab)"), "", 0},
@@ -124,6 +133,9 @@ const shx::CmdInfo kCmds[] = {
   {"uptime", "", "uptime", TRK("da quanto e acceso (+ motivo reset, avvii)"), "", 0},
   {"user", "users", "user [add <nome> <admin|oper|guest>|del <nome>|role <nome> <ruolo>|on <nome>|off <nome>]", TRK("utenti: elenco e modifiche"), "add del role on off", 0},
   {"vesevos-backup", "", "vesevos-backup [status|list|create [nome]|restore <nome>|delete <nome>]", TRK("backup cifrato della configurazione (con frase) in /var/backup"), "status list create restore delete", 0},
+#if VOS_WITH_BLE_SERIALE
+  {"vesevos-bluetooth", "", "vesevos-bluetooth [status|paired|remove <n>|all|code|mode none|fixed <6 cifre>|random]", TRK("shell via Bluetooth: stato, telefoni abbinati, codice di abbinamento"), "status paired remove code mode", 0},
+#endif
   {"vesevos-bugreport", "", "vesevos-bugreport [-f] [-n <righe>]", TRK("rapporto per l'assistenza (senza segreti)"), "-f -n", 0},
   {"vesevos-cleaner", "", "vesevos-cleaner [-y] [tmp|crash|log|reboots|cache ...]", TRK("pulizia sicura: prova a secco, poi con -y e conferma"), "-y tmp crash log reboots cache", 0},
   {"vesevos-config", "", "vesevos-config [setup|system|network|region|time|services|users|security|led|cpu] [comando ...]", TRK("configurazione per aree: riepilogo, dettagli e modifiche"), "setup system network region time services users security led cpu", 0},
@@ -136,6 +148,9 @@ const shx::CmdInfo kCmds[] = {
   {"vesevos-led_control", "led_rgb1", "vesevos-led_control [come led_rgb1]", TRK("alias di 'led_rgb1' (trigger, colori, luminosita)"), "trigger color brightness threshold state heartbeat fixed off", A},
   {"vesevos-network", "", "vesevos-network [info] [-f] | scan | ping <host>", TRK("riepilogo di rete in testo (senza segreti)"), "info scan ping -f", 0},
   {"vesevos-services", "", "vesevos-services [<servizio> [start|stop|restart|status]]", TRK("servizi con stato, porta e RAM"), "http https ap captive dhcp mdns wifi wps mqtt mesh ntp rules script wd", 0},
+#if VOS_WITH_MODO_THREAD
+  {"vesevos-thread", "", "vesevos-thread [status|set <client|ponte> <codice|-> <rete>|on|off]", TRK("modalita Thread client o ponte: parametri, entra (on) ed esce (off) con un riavvio"), "status set on off", 0},
+#endif
   {"vesevos-update", "", "vesevos-update [status|file [ip-del-computer]|net <url-https> <sha256> [versione]]", TRK("aggiornamento tramite recovery: stato, da file, da indirizzo https"), "status file net", 0},
   {"vsh", "", "vsh [codice]", TRK("prova codice VesevOS al volo"), "", 0},
   {"wd", "watchdog", "wd [status|set twdt <s>|set <servizio> <s>|defaults]", TRK("watchdog: stato e tempi"), "status set defaults", 0},

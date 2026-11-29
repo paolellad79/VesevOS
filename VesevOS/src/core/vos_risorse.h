@@ -44,3 +44,8 @@ RisEsito        risFileCaricoDai(RisFileCarico* c, const uint8_t* d, size_t n);
 RisEsito        risFileCaricoFine(RisFileCarico* c);               // controlla, scambia, ricontrolla e libera SEMPRE c
 const char*     risFileCaricoNome(const RisFileCarico* c);         // il nome preso dall'elenco
 void            risFileCaricoAnnulla(RisFileCarico* c);            // butta il temporaneo e libera c (nullptr ammesso)
+
+// ---- Copie dentro il firmware (core/vos_risorse_copie.h, generato da tools/mkrisorse.py): all'avvio, dopo il montaggio della memoria interna e
+// prima di ogni lettura, scrive SOLO i file dell'elenco che MANCANO (mai sovrascritti, nemmeno se diversi o di altra versione). Stesso caricamento
+// di POST /api/risorse/carica: impronta interna, temporaneo + scambio, riga di SHA256SUMS. Una riga di registro per file scritto (o non riuscito).
+void risCopieSeMancano();

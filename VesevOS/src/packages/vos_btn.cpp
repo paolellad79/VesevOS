@@ -11,6 +11,12 @@
 #include "../net/vos_net.h"
 #include "../net/vos_wps.h"
 #include "../drivers/vos_drv_time.h"
+#include "vos_ble_shell.h"
+#include "vos_rfkill.h"
+
+// Con la shell via Bluetooth i 3 click sono FISSI (decisione dell'utente del 26/11/2026): aprono la finestra di abbinamento,
+// come le pressioni lunghe servono al recupero. Non si scelgono dalla pagina e non vanno ai programmi.
+static bool treClickFissi(int n) { return VOS_WITH_BLE_SERIALE && n == BTN_CLICKS_BLE; }
 
 static uint8_t  g_clicks = 0;
 static uint32_t g_last = 0;
@@ -34,28 +40,73 @@ uint8_t btnAction(int n) { return (n >= 1 && n <= BTN_CLICKS) ? cfg.btnAct[n - 1
 
 const char* btnActName(int a) {
   switch (a) {
-    case BA_AIR_OFF: return tr("Esce dal modo aereo");
+    case BA_AIR_OFF: return tr("Esce dal modo aereo e sblocca Wi-Fi e hotspot");
     case BA_WPS:     return tr("Avvia o annulla il WPS");
     case BA_FIND:    return tr("Fa l'arcobaleno sul LED (trova la scheda)");
+    case BA_THREAD:  return tr("Entra nella rete Thread (codice di ingresso)");
+    case BA_MODO_THREAD: return tr("Entra o esce dalla modalita Thread (riavvio)");
     default:         return tr("Libero (lo usano gli script)");
   }
 }
 
+bool btnActDisponibile(int a) { return a >= 0 && a < BA_MAX && cfgBtnAzioneDisponibile(a); }   // la regola e una sola, nel nucleo
+
+static BtnIngressoAvvia g_ingresso = nullptr;
+void btnIngressoCollega(BtnIngressoAvvia avvia) { g_ingresso = avvia; }
+
+// Ingresso nella rete Thread. Rifiutato (modo aereo, nessun codice...): lampo rosso come i 3 click.
+// Accettato: il LED lo dice la rete Thread (tentativo in corso, poi riuscito o fallito).
+static void ingressoThread() {
+  char err[96] = "";
+  bool ok = g_ingresso && g_ingresso("tasto fisico", err, sizeof err);
+  if (ok) return;
+  if (!g_ingresso) StrBuf(err, sizeof err).add(tr("Rete Thread: operazione non riuscita"));
+  vlog("THREAD: ingresso dal tasto rifiutato: %s", err);
+  ledSetIngresso(LED_INGRESSO_RIFIUTATO);
+}
+
+// Modalita Thread: in modalita Thread torna al modo normale, altrimenti entra con i parametri salvati (riavvio).
+// Senza parametri salvati: messaggio e lampo rosso, nessun riavvio.
+static BtnModoCambia g_modo = nullptr;
+void btnModoCollega(BtnModoCambia cambia) { g_modo = cambia; }
+
+static void modoThread() {
+  char err[96] = "";
+  if (g_modo && g_modo("tasto fisico", err, sizeof err)) return;
+  if (!g_modo) StrBuf(err, sizeof err).add(tr("Modalita Thread non presente su questa scheda"));
+  vlog("MODO THREAD: 2 click rifiutati: %s", err);
+  ledSetIngresso(LED_INGRESSO_RIFIUTATO);
+}
+
+// Il nome del gesto di n click: l'azione scelta, o la finestra Bluetooth per i 3 click fissi.
+static const char* nomeGesto(int n) {
+  if (treClickFissi(n)) return tr("Finestra di abbinamento Bluetooth");
+  return btnActName(btnAction(n));
+}
+
 int btnWpsClicks() {
-  for (int n = 1; n <= BTN_CLICKS; n++) if (btnAction(n) == BA_WPS) return n;
+  for (int n = 1; n <= BTN_CLICKS; n++) {
+    if (!treClickFissi(n) && btnAction(n) == BA_WPS) return n;
+  }
   return 0;
 }
 
 bool btnSetAction(int n, int a, ErrBuf& err) {
-  if (n < 1 || n > BTN_CLICKS || a < 0 || a >= BA_MAX) { err = tr("Valore non valido"); return false; }
+  if (n < 1 || n > BTN_CLICKS || !btnActDisponibile(a)) { err = tr("Valore non valido"); return false; }
+  if (treClickFissi(n)) { err = tr("I 3 click aprono la finestra di abbinamento Bluetooth: non si cambiano"); return false; }
   cfg.btnAct[n - 1] = (uint8_t)a;
   return true;
 }
 
 static void run(int n) {
   uint8_t a = btnAction(n);
+  if (treClickFissi(n) && !btnTestActive()) {
+    EventBus::publish("btn.click", nomeGesto(n), n);
+    bleShellFinestraApri();                           // il LED lo dice lei: blu che lampeggia, o lampo rosso se rifiutata
+    return;
+  }
   if (btnTestActive()) {
-    char w[64]; StrBuf(w, sizeof(w)).addf(tr("%d click: %s"), n, btnActName(a));
+    char w[96]; StrBuf(w, sizeof(w)).addf(tr("%d click: %s"), n, nomeGesto(n));
     testNote(w); ledIdentify(150); return;
   }
   EventBus::publish("btn.click", btnActName(a), n);
@@ -68,19 +119,24 @@ static void run(int n) {
   ledIdentify(150);                                   // lampo: il gesto e stato capito
   if (a == BA_AIR_OFF) {
     if (netAirplane()) netAirplaneOff("tasto fisico");
+    rfkillSbloccaWifi("tasto fisico");                // soccorso: Wi-Fi di casa e hotspot bloccati con rfkill tornano
   } else if (a == BA_WPS) {
     if (wpsActive()) { wpsStop(); return; }
     if (!wpsAllowed()) { vlog("WPS: spento (accendilo in Rete > WPS)"); return; }
     ErrBuf e; if (!wpsStart(false, "tasto fisico", e)) vlog("WPS: %s", e.c_str());
   } else if (a == BA_FIND) {
     ledIdentify(10000);
+  } else if (a == BA_THREAD && btnActDisponibile(a)) {
+    ingressoThread();
+  } else if (a == BA_MODO_THREAD && btnActDisponibile(a)) {
+    modoThread();
   }
 }
 
 void btnClick() {
   if (g_clicks < 255) g_clicks++;
   g_last = drvMillis();
-  if (g_clicks >= BTN_CLICKS) { g_clicks = 0; run(BTN_CLICKS); }   // 3 click: piu di cosi non si gestisce, subito (altri click: nuovo gesto)
+  if (g_clicks >= BTN_CLICKS) { g_clicks = 0; run(BTN_CLICKS); }   // 4 click: piu di cosi non si gestisce, subito (altri click: nuovo gesto)
 }
 
 void btnLongRelease() { g_clicks = 0; }
@@ -102,7 +158,7 @@ void btnTick(bool down) {
 }
 
 void btnScriptAttach(bool on) { g_qt = g_qh; g_script = on; }
-bool btnScriptFree(int n) { return btnAction(n) == BA_NONE; }
+bool btnScriptFree(int n) { return !treClickFissi(n) && btnAction(n) == BA_NONE; }
 int btnScriptPop() {
   if (g_qt == g_qh) return 0;
   uint8_t v = g_q[g_qt]; g_qt = (uint8_t)((g_qt + 1) % BTN_Q);
@@ -114,7 +170,8 @@ bool btnJson(HeapBuf& j) {
   for (int n = 1; n <= BTN_CLICKS; n++) j.addf(n > 1 ? ",%d" : "%d", (int)btnAction(n));
   j.add("],\"opt\":[");
   for (int a = 0; a < BA_MAX; a++) {
-    j.addf(a ? ",{\"id\":%d,\"label\":\"" : "{\"id\":%d,\"label\":\"", a);
+    if (!btnActDisponibile(a)) continue;             // l'ingresso Thread solo sulle schede che lo hanno
+    j.addf(a ?",{\"id\":%d,\"label\":\"" : "{\"id\":%d,\"label\":\"", a);
     j.addJson(btnActName(a));
     j.add("\"}");
   }
@@ -124,12 +181,18 @@ bool btnJson(HeapBuf& j) {
   j.addf("],\"script\":%s,\"test\":%d,\"down\":%s,\"heldMs\":%lu,\"seq\":%lu,\"last\":\"",
          g_script ? "true" : "false", left, g_down ? "true" : "false", g_down ? (unsigned long)(drvMillis() - g_downSince) : 0UL, (unsigned long)g_seq);
   j.addJson(g_lastTxt);
-  return j.addf("\",\"wpsClicks\":%d,\"wpsOn\":%s}", btnWpsClicks(), wpsAllowed() ? "true" : "false");
+  j.addf("\",\"wpsClicks\":%d,\"wpsOn\":%s", btnWpsClicks(), wpsAllowed() ? "true" : "false");
+  if (treClickFissi(BTN_CLICKS_BLE)) {                // la pagina mostra il 3o click fisso, senza scelta
+    j.add(",\"fisso3\":\"");
+    j.addJson(nomeGesto(BTN_CLICKS_BLE));
+    j.add("\"");
+  }
+  return j.add("}");
 }
 
-// una riga per gesto (al massimo ~100 byte l'una, tradotta): 512 bastano per i 3 click
+// una riga per gesto (al massimo ~100 byte l'una, tradotta): 512 bastano per i 4 click
 std::string btnText() {
   StrText t(512);
-  for (int n = 1; n <= BTN_CLICKS; n++) t.buf().addf(tr("%d click: %s"), n, btnActName(btnAction(n))).add('\n');
+  for (int n = 1; n <= BTN_CLICKS; n++) t.buf().addf(tr("%d click: %s"), n, nomeGesto(n)).add('\n');
   return t.take();
 }

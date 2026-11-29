@@ -3,6 +3,7 @@ var AP={list:[],elf:[],prg:{},dat:{sd:false,on:{}},sel:"",info:null,tm:0,run:fal
   key:"",tmr:0};
 function apLoad(){
   apTimerStop();
+  if(ROLE==2)apLimLoad();
   apLists().then(function(){
     if(AP.sel)apPoll();
     apRunPoll();
@@ -50,7 +51,8 @@ function apRunPoll(){
     var m={};
     (j.progs||[]).forEach(function(p){if(p.a)m[p.k+":"+p.n]=p});
     AP.prg=m;
-    apDraw()
+    apDraw();
+    apLimHint()
   }).catch(function(){})
 }
 
@@ -286,6 +288,9 @@ function apCtl(c){
     '</label><input type="text" id="apc_'+id+'" maxlength="40"'+dis+
     ' onkeydown="if(event.key===\'Enter\')apSend(\''+c.id+'\',this.value)" onchange="apSend(\''+
     c.id+'\',this.value)">';
+  else if(c.k=="info")x+='<span class="apl" id="apt_'+id+'">'+l+
+    '</span><output class="apinfo" id="apc_'+id+'" aria-labelledby="apt_'+id+'"></output>';
+  else if(c.k=="radar")x+=radCtl(c);
   else if(c.k=="button")x+='<button type="button" class="btn gray" id="apc_'+id+'"'+dis+
     ' onclick="apSend(\''+c.id+'\',1)">'+l+'</button>';
   else x+='<span class="apl" id="apt_'+id+'">'+l+'</span><svg class="apg" id="apc_'+id+
@@ -331,9 +336,11 @@ function apState(j){
         }
       }
       else if(v.a!==undefined)apChart(e,v.a,$("apo_"+v.id));
+      else if(v.r!==undefined)apRadar(v.id,v.r);
       else if(v.s!==undefined&&!f){
         if(e.type=="color")e.value="#"+(/^[0-9a-f]{6}$/.test(v.s)?v.s:"000000");
-        else if(e.type=="text")e.value=v.s
+        else if(e.type=="text")e.value=v.s;
+        else if(e.tagName=="OUTPUT"&&e.textContent!==v.s)e.textContent=v.s
       }
     });
   var o=$("apout");
@@ -413,4 +420,30 @@ function apSl(id,v,fin){
     var e=$("apc_"+id);
     if(e)apSend(id,e.value)
   },250)
+}
+
+/* Limitatore delle app avviate insieme (solo Admin): 0 = senza limite, il limite vero e la RAM. Lo stesso da shell: app limit [N] */
+function apLimLoad(){
+  api("/api/app/limite").then(function(r){return r.json()}).then(function(j){
+    if(!j.ok)return;
+    var e=$("aplim");
+    if(e&&document.activeElement!==e)e.value=j.lim;
+    AP.lim=j.lim;
+    apLimHint()
+  }).catch(function(){})
+}
+
+function apLimHint(){
+  var h=$("aplimh");
+  if(!h||ROLE!=2)return;
+  var n=Object.keys(AP.prg||{}).filter(function(k){return k.indexOf("b:")===0}).length;
+  h.textContent=(AP.lim?tf("Limite: {0} app.",AP.lim):t("Senza limite."))+" "+tf("App avviate adesso: {0}.",n)
+}
+
+function apLimSave(){
+  var v=($("aplim").value||"").trim();
+  post("/api/app/limite",{n:v}).then(function(r){return r.json()}).then(function(j){
+    msg("aplimm",j.ok?t("Salvato"):j.err,j.ok);
+    apLimLoad()
+  }).catch(function(){})
 }

@@ -3,12 +3,23 @@
 // VesevOS - vos_web_net.cpp
 // Percorsi del server web: configurazione, filtro IP, watchdog, servizi di rete, HTTPS. Aiuti e tipi condivisi: vos_web_int.h.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_apwin.h"
 #include "../core/vos_parse.h"
 #include "../core/vos_clamp.h"
 #include "../core/vos_wdset.h"
 #include "../core/vos_ramwd_rule.h"
 #include "../net/vos_net_ip6.h"
+#include "../packages/vos_rfkill.h"
+
+#if VOS_WITH_RFKILL
+// rfkill: stato di ogni radio per la pagina (Dispositivi > Radio)
+static esp_err_t rfkillReply(Res* s) {
+  HeapBuf j(RFKILL_JSON_MAX);
+  if (!rfkillJson(j)) return ko(s, tr("Memoria insufficiente"));
+  return sendJson(s, j);
+}
+#endif
 
 // stato del WPS per la pagina
 static esp_err_t wpsReply(Res* s) {
@@ -161,6 +172,15 @@ void routesNet(PsychicHttpServer* S, bool sec) {
   });
 
   // ---- IPv6 della Wi-Fi di casa: lettura, interruttore e un indirizzo fisso in piu (gateway e DNS arrivano dal router) ----
+#if VOS_WITH_RFKILL
+  // ---- rfkill: radio = wifi|hotspot|bluetooth|thread|espnow|all, blocca = 1 (blocca) o 0 (sblocca) ----
+  add(S, sec, "/api/rfkill", HTTP_GET, L_OPER, [](Req* r, Res* s, Ctx& c) -> esp_err_t { return rfkillReply(s); });
+  add(S, sec, "/api/rfkill", HTTP_POST, L_ADMIN, [](Req* r, Res* s, Ctx& c) -> esp_err_t {
+    ErrBuf err;
+    if (!rfkillImposta(Pc(r, "radio"), Pis(r, "blocca", "1"), "dalla pagina", err)) return ko(s, err);
+    return rfkillReply(s);
+  });
+#endif
   add(S, sec, "/api/ip6", HTTP_GET, L_OPER, [](Req* r, Res* s, Ctx& c) -> esp_err_t {
     HeapBuf j(NET6_JSON_MAX);
     if (!net6Json(j, netState() == NET_CLIENT_OK)) return ko(s, tr("Memoria insufficiente"), "off");
@@ -208,3 +228,5 @@ void routesNet(PsychicHttpServer* S, bool sec) {
     return sendJson(s, j);
   });
 }
+
+#endif  // VOS_WITH_WEB

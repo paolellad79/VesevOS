@@ -14,7 +14,7 @@
 
 using namespace shx;
 
-#define ASK_LINE_MAX    208        // riga da rieseguire dopo una conferma (la seriale ne accetta 200, piu " yes")
+#define ASK_LINE_MAX    520        // riga da rieseguire dopo una conferma (la seriale ne accetta 512, piu " yes")
 #define ASK_PASS_MAX    72         // una password (al massimo 63 caratteri) e il suo zero
 #define ASK_NAME_MAX    40         // nome utente o rete Wi-Fi (al massimo 32)
 #define ASK_TIMEOUT_MS  60000UL    // una domanda in sospeso sulla seriale scade dopo un minuto

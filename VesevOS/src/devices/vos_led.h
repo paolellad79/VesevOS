@@ -19,3 +19,15 @@ void ledSetWps(int stage);            // WPS: 0 no, 1 in attesa (blu lento e mor
 void ledTest();                        // prova dei colori: rosso, verde, blu, bianco (2 s ciascuno), scritti sulla seriale; poi torna il modo normale
 void ledAnteprima(int32_t rgb, int gr, int gv, int gb);   // pannello di calibrazione: mostra il colore (0..0xFFFFFF) con questi guadagni (0..255) per 20 s; rgb < 0 = fine. NON salva nulla
 void ledSetHold(int stage);           // tasto fisico tenuto: 0 no, 1 >=2 s (azzurro), 2 >=8 s (giallo), 3 >=20 s (rosso)
+// Finestra di abbinamento della shell Bluetooth: 0 chiusa, 1 aperta (blu che lampeggia; in prima configurazione blu e arancio;
+// gli allarmi restano), 2 rifiutata (lampo rosso di 1 s). Sulle schede con il solo LED semplice: lampeggio veloce.
+void ledSetBleFinestra(int stato);
+// Ingresso in una rete Thread (tasto BOOT): 0 niente, 1 tentativo in corso (viola che sale e scende), 2 riuscito (verde fisso 3 s),
+// 3 fallito (rosso fisso 3 s), 4 rifiutato prima di partire (lampo rosso di 1 s, come la finestra Bluetooth). Solo LED a colori
+// (le schede con Thread, C6 e H2, lo hanno).
+#define LED_INGRESSO_NIENTE    0
+#define LED_INGRESSO_IN_CORSO  1
+#define LED_INGRESSO_RIUSCITO  2
+#define LED_INGRESSO_FALLITO   3
+#define LED_INGRESSO_RIFIUTATO 4
+void ledSetIngresso(int stato);

@@ -4,6 +4,7 @@
 // Pagina Registratore: stato e punti per il grafico (Operatore), impostazioni e cancellazione dei dati (Admin).
 // Il file CSV si scarica con la rotta dei file, /api/fs/get?path=/var/lib/rec/<nome>.csv (o /media/sd/rec/...), Operatore.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #if VOS_WITH_REC
 #include "../packages/vos_rec.h"
 #include "../packages/vos_rec_file.h"
@@ -67,3 +68,5 @@ void routesRec(PsychicHttpServer* S, bool sec) {
   // recClear(e) e risponde ko(s, e) se e.length() altrimenti ok(s). La shell usa ancora `rec clear` (recClear).
 }
 #endif
+
+#endif  // VOS_WITH_WEB

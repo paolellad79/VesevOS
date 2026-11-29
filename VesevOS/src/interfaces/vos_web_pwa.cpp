@@ -5,6 +5,7 @@
 // tutte pubbliche (le chiede il browser prima dell'accesso). Le icone sono dentro il firmware (interfaces/vos_icone_data.h, generato da tools/mkicone.py).
 // Nessun service worker: la scheda e gia il server e il browser lo vuole solo con HTTPS fidato.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_manifest_rule.h"
 #include "vos_icone_data.h"
 
@@ -34,3 +35,5 @@ esp_err_t sendIcona(Res* s, int which) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

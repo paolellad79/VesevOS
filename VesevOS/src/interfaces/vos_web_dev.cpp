@@ -3,6 +3,7 @@
 // VesevOS - vos_web_dev.cpp
 // Percorsi del server web: periferiche, pin, LED, automazioni. Aiuti e tipi condivisi: vos_web_int.h.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_ramwd.h"
 #include "../packages/vos_prog.h"
 #include "vos_shell_sess.h"
@@ -16,7 +17,6 @@
 #include "../packages/vos_btn.h"
 #include "../core/vos_clamp.h"
 #include "../core/vos_msglogin.h"
-
 // Copia in out (cap compreso lo zero) il testo in minuscolo; chi chiama ha gia controllato che ci stia
 static void lowerCopy(std::string_view v, char* out, size_t cap) {
   size_t n = v.size() < cap - 1 ? v.size() : cap - 1;
@@ -220,7 +220,7 @@ void routesDev(PsychicHttpServer* S, bool sec) {
     vlog("SICUREZZA: password sulla seriale %s", cfg.serialAuth ? "attivata" : "disattivata");
     return ok(s);
   });
-  // ---- tasto BOOT: azione di 1, 2 e 3 click ----
+  // ---- tasto BOOT: azione da 1 a 4 click ----
   add(S, sec, "/api/btn", HTTP_GET, L_OPER, [](Req* r, Res* s, Ctx& c) -> esp_err_t { HeapBuf j(BTN_JSON_MAX); return sendBuf(s, btnJson(j), j); });
   add(S, sec, "/api/btn", HTTP_POST, L_ADMIN, [](Req* r, Res* s, Ctx& c) -> esp_err_t {
     ErrBuf e; bool any = false;
@@ -497,3 +497,4 @@ void routesDev(PsychicHttpServer* S, bool sec) {
     return netAirplaneOn((int)Pint(r, "exit"), strtoul(Pc(r, "param"), NULL, 10), err) ? ok(s) : ko(s, err);
   });
 }
+#endif  // VOS_WITH_WEB

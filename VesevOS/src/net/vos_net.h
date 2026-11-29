@@ -8,7 +8,7 @@
 #include "../core/vos_common.h"
 #include "../core/vos_heapbuf.h"
 
-void     netInit();                 // avvia il task di rete
+void     netInit();                 // avvia il task di rete (scheda senza Wi-Fi, H2: niente task, stato "radio spenta")
 void     netClientiInit();          // da netInit: ascolta i dispositivi che entrano o escono dall'hotspot
 void     netClientiLog();           // dal task di rete: scrive nel registro le entrate e le uscite
 NetState netState();

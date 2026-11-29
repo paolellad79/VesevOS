@@ -14,8 +14,11 @@
 #include "vos_config_int.h"
 #include "vos_msglogin.h"
 #include "vos_func_ids.h"
+#include "vos_thread_codice.h"
+#include "vos_thread_nomi.h"
 #include "vos_cpugov.h"
 #include "vos_alias.h"
+#include "vos_hooks.h"
 #include "vos_ramwd_rule.h"
 #include "../drivers/vos_drv_heap.h"
 
@@ -81,7 +84,18 @@ static void applyKey(string_view sec, string_view k, string_view v) {
       if (msgLoginControlla(dec, pul, sizeof pul, e)) cfg.messaggioLogin = pul;
     }
     else if (k == "stat") cfg.statOn = (v == "1");
-    else if (k == "btn1" || k == "btn2" || k == "btn3") { int a = viewToLong(v); if (a >= 0 && a <= 3) cfg.btnAct[k[3] - '1'] = (uint8_t)a; }
+    else if (k == "btn1" || k == "btn2" || k == "btn3" || k == "btn4") {
+      // azioni di packages/vos_btn.h. Config vecchia senza btn4: resta il valore di fabbrica. Un'azione che questa scheda non ha
+      // (WPS senza Wi-Fi, ingresso Thread senza Thread) diventa il valore di fabbrica del click, con una riga nel registro.
+      int a = viewToLong(v);
+      int i = k[3] - '1';
+      if (cfgBtnAzioneDisponibile(a)) {
+        cfg.btnAct[i] = (uint8_t)a;
+      } else if (a == 2 || a == 4) {
+        cfg.btnAct[i] = cfgBtnFabbrica(i);
+        vlog("CFG: tasto, %d click: azione %d non disponibile su questa scheda, uso quella di fabbrica (%d)", i + 1, a, (int)cfg.btnAct[i]);
+      }
+    }
     else if (k == "serbaud") { uint32_t b = (uint32_t)viewToLong(v); if (b >= 1200 && b <= 2000000) cfg.serBaud = b; }
     else if (k == "sereol") cfg.serEol = (uint8_t)clampL(viewToLong(v), 0, 3);
     else if (k == "sertx") cfg.serTx = (uint8_t)clampL(viewToLong(v), 0, 200);
@@ -173,6 +187,9 @@ static void applyKey(string_view sec, string_view k, string_view v) {
     else if (k == "hash" && !v.empty()) cfg.authHash.set(v);
     else if (k == "serial") cfg.serialAuth = (v != "0");
     else if (k == "serialidle") cfg.serialIdleMin = clampL(viewToLong(v), 0, 1440);   // minuti di inattivita sulla seriale (0 = mai)
+    else if (k == "shellble") cfg.shellBle = (v == "1");
+    else if (k == "blemodocodice") cfg.bleModoCodice = clampL(viewToLong(v), 0, 2);
+    else if (k == "blecodicefisso" && !v.empty()) cfg.bleCodiceFisso.set(v);         // vuoto (esportazione senza segreti): si tiene quello che c'e
     else if (k == "apqr") cfg.apQr = (v != "0");
     else if (k == "banfails") cfg.banFails = clampL(viewToLong(v), 3, 20);
     else if (k == "bansecs") cfg.banSecs = clampL(viewToLong(v), 10, 3600);
@@ -239,6 +256,19 @@ static void applyKey(string_view sec, string_view k, string_view v) {
     else if (k == "role") cfg.meshRole = clampL(viewToLong(v), 0, 2);
     else if (k == "channel") cfg.meshCh = clampL(viewToLong(v), 1, 13);
     else if (k == "key" && hexOnly(v, 64)) cfg.meshKey = v;
+  } else if (sec == "thread") {
+    if (k == "router") cfg.threadRouter = (v != "0");
+#if VOS_WITH_MODO_THREAD
+    else if (k == "rete") {                                         // modalita Thread: nome della rete, solo se valido
+      FixedStr<17> rete;
+      if (rete.set(v) && threadNomeReteValido(rete.c_str())) cfg.threadModoRete = rete.c_str();
+    }
+    else if (k == "ponte") cfg.threadModoPonte = (v != "0");
+#endif
+    else if (k == "codice" && threadCodiceValido(v.data(), v.size())) cfg.threadCodice.set(v);   // vuoto (esportazione senza segreti): si tiene quello che c'e
+#if VOS_WITH_THREAD_RETE
+    else if (k.substr(0, 5) == "nome.") threadNomiImportaChiave(k, v);   // nome locale di un dispositivo della rete Thread
+#endif
   } else if (sec == "ble") {
     // vecchia impostazione [ble] on=: ignorata (il Bluetooth non parte piu dalla configurazione)
   } else if (sec == "airplane") {
@@ -246,6 +276,14 @@ static void applyKey(string_view sec, string_view k, string_view v) {
     else if (k == "exit") cfg.airExit = clampL(viewToLong(v), 0, 3);
     else if (k == "until") cfg.airUntil = strtoul(v.data(), NULL, 10);
     else if (k == "at") cfg.airAt = clampL(viewToLong(v), 0, 1439);
+#if VOS_WITH_RFKILL
+  } else if (sec == "radio") {                                      // rfkill: 1 = bloccata
+    for (int i = 0; i < CFG_RADIO_N; i++) {
+      if (k != kRadioChiave[i]) continue;
+      if (v == "1") cfg.radioBloccate |= kRadioBit[i];
+      else cfg.radioBloccate &= (uint8_t)~kRadioBit[i];
+    }
+#endif
   } else if (sec == "time") {
     if (k == "ntp") cfg.ntpOn = (v == "1");
     else if (k == "ntpauto") cfg.ntpAutoOff = (v == "1");
@@ -295,6 +333,7 @@ static void applyKey(string_view sec, string_view k, string_view v) {
 #endif
   } else if (sec == "vdb") {
     if (k == "enabled") cfg.funzioniAttive = (v == "1");
+    else if (k == "app_insieme") cfg.appInsieme = (uint8_t)clampL(viewToLong(v), 0, CFG_APP_INSIEME_MAX);   // 0 = senza limite
   } else if (sec == "func") {
     if (k == "off") {                                              // "sd,gpio": id sconosciuti ignorati
       cfg.funcOff = 0;
@@ -366,6 +405,7 @@ bool cfgImport(const char* text, size_t len, ErrBuf& err) {
   size_t i = 0;
   s_ramPercVisto = false;
   bool fwSeen = false, bootSeen = false, dataSeen = false, aliasSeen = false, tooLong;
+  [[maybe_unused]] bool threadSeen = false;
   string_view all(text, len);
   while (i <= len) {
     size_t e = all.find('\n', i);
@@ -385,6 +425,9 @@ bool cfgImport(const char* text, size_t len, ErrBuf& err) {
       if (!strcmp(sec, "progboot") && !bootSeen) { bootSeen = true; cfg.bootN = 0; }   // anche quella dei programmi con avvio automatico
       if (!strcmp(sec, "progdata") && !dataSeen) { dataSeen = true; cfg.dataSdN = 0; }   // e quella delle app che salvano sulla microSD
       if (!strcmp(sec, "alias") && !aliasSeen) { aliasSeen = true; aliasImportaInizio(); }   // la lista degli alias si sostituisce
+#if VOS_WITH_THREAD_RETE
+      if (!strcmp(sec, "thread") && !threadSeen) { threadSeen = true; threadNomiImportaInizio(); }   // anche quella dei nomi Thread
+#endif
       continue;
     }
     if (t.substr(0, 7) == "option ") {
@@ -400,5 +443,6 @@ bool cfgImport(const char* text, size_t len, ErrBuf& err) {
     return false;
   }
   if (applied == 0) { err = tr("nessuna opzione trovata"); return false; }
+  hookCall(g_hooks.recAccendi);                 // registratore acceso dal ripristino: il suo task deve girare (all'avvio non fa nulla: parte con recBegin)
   return true;
 }

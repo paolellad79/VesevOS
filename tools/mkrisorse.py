@@ -41,7 +41,8 @@
 # Escono anche gli aiuti lunghi del manuale: sito-github/aiuto/<comando>.md (li pubblica l'utente su GitHub).
 # Ordine di lavoro: mkweb, mklang, mkcommon, mkpage, mklicense, POI questo strumento (legge i dati grezzi in ../build/risorse/origine).
 #
-# Uso: python3 tools/mkrisorse.py [--out <cartella>] [--origine <cartella>] [--aiuto <cartella>]
+# Uso: python3 tools/mkrisorse.py [--out <cartella>] [--origine <cartella>] [--aiuto <cartella>] [--solo-copie]
+#      --solo-copie scrive solo VesevOS/src/core/vos_risorse_copie.h (le copie nel firmware, vedi COPIE_FIRMWARE); lo fa anche mkpage.py
 #      --out     dove scrivere i file (predefinita: ../build/risorse/usr-share-vesevos, come stanno sulla scheda)
 #      --origine dove mkpage.py, mkcommon.py e mklicense.py hanno scritto i dati grezzi (predefinita: ../build/risorse/origine)
 #      --aiuto   dove scrivere gli aiuti lunghi (predefinita: ../sito-github/aiuto)
@@ -98,6 +99,17 @@ CHIAVE_VERSIONE.update({n: v[1] for n, v in FILE_VGZ.items()})
 
 ETICHETTA_SHA = b'# sha256='
 
+# COPIE DENTRO IL FIRMWARE (decisione dell'utente del 26/11/2026): file che la scheda scrive da sola all'avvio se MANCANO (mai sovrascritti), con gli
+# stessi byte di quelli distribuiti (impronta interna compresa). ELENCO UNICO: aggiungere un file = una riga qui. html.vrs e comuni.vgz no (decide l'utente).
+COPIE_FIRMWARE = [
+    'licenza-apache2.vgz',
+    'licenza-bsd3.vgz',
+    'licenza-mit.vgz',
+    'manuale.txt',
+    'radio.txt',
+]
+HEADER_COPIE = os.path.join(SRC, 'core', 'vos_risorse_copie.h')
+
 
 def con_impronta(testo):
     """Un file di testo con la riga '# sha256=<64 cifre>' in cima: SHA-256 di tutto il testo che segue quella riga. Se la riga c'e gia la rifa."""
@@ -129,6 +141,49 @@ def raccogli_file(origine):
         if not dati:
             raise SystemExit('ERRORE: file %s vuoto' % nome)
     return file, voci
+
+
+FINE_TESTO = ')VOSRIS"'
+
+
+def riga_copia(i, nome, dati):
+    """Dichiarazione C++ di una copia: i testi come testo leggibile (stringa grezza), i binari come byte."""
+    if nome.endswith('.txt'):
+        testo = dati.decode('ascii')
+        if FINE_TESTO in testo:
+            raise SystemExit('ERRORE: %s contiene %s: cambia il delimitatore in mkrisorse.py' % (nome, FINE_TESTO))
+        return ['static const char RIS_COPIA_%d[] = R"VOSRIS(%s)VOSRIS";' % (i, testo)], 'sizeof RIS_COPIA_%d - 1' % i
+    righe = ['static const uint8_t RIS_COPIA_%d[] = {' % i]
+    for k in range(0, len(dati), 24):
+        righe.append('  ' + ','.join('0x%02x' % c for c in dati[k:k + 24]) + ',')
+    righe.append('};')
+    return righe, 'sizeof RIS_COPIA_%d' % i
+
+
+def scrivi_copie_firmware(file):
+    """core/vos_risorse_copie.h: le copie dei file di COPIE_FIRMWARE, con gli stessi byte di quelli distribuiti (file = raccogli_file)."""
+    h = ['// VesevOS - vos_risorse_copie.h (GENERATO da tools/mkrisorse.py, solo ASCII: non modificare a mano)',
+         '// Copie dei file di /usr/share/vesevos che la scheda scrive da sola all avvio SE MANCANO (core/vos_risorse.cpp, risCopieSeMancano).',
+         '// Stessi byte dei file distribuiti, impronta interna compresa. Elenco: COPIE_FIRMWARE in tools/mkrisorse.py.',
+         '#pragma once', '#include <stddef.h>', '#include <stdint.h>', '']
+    tabella = []
+    for i, nome in enumerate(COPIE_FIRMWARE):
+        dati = file[nome]
+        h.append('// %s: %d byte, sha256 %s' % (nome, len(dati), hashlib.sha256(dati).hexdigest()))
+        righe, misura = riga_copia(i, nome, dati)
+        h += righe
+        h.append('')
+        tabella.append('  {"%s", (const uint8_t*)RIS_COPIA_%d, %s},' % (nome, i, misura))
+    h += ['struct RisCopia {', '  const char*    nome;', '  const uint8_t* dati;', '  size_t         lunghezza;', '};', '']
+    h += ['static const RisCopia RIS_COPIE[] = {'] + tabella + ['};', '#define RIS_COPIE_N (sizeof RIS_COPIE / sizeof RIS_COPIE[0])']
+    open(HEADER_COPIE, 'w', encoding='ascii', newline='\n').write('\n'.join(h) + '\n')
+    print('ok copie nel firmware: %d file, %d byte, scritte in %s' % (len(COPIE_FIRMWARE), sum(len(file[n]) for n in COPIE_FIRMWARE), HEADER_COPIE))
+
+
+def copie_da_origine(origine):
+    """Per mkpage.py e --solo-copie: rifa' solo l'header delle copie dai dati grezzi."""
+    file, _ = raccogli_file(origine)
+    scrivi_copie_firmware(file)
 
 
 def pagina_gz(origine):
@@ -222,8 +277,13 @@ def main():
     ap.add_argument('--consegna', default=os.path.join(os.path.dirname(ROOT), 'consegna', 'risorse'),
                     help='dove copiare i file con nome lungo (vuoto = non copiare)')
     ap.add_argument('--aiuto', default=os.path.join(os.path.dirname(ROOT), 'sito-github', 'aiuto'))
+    ap.add_argument('--solo-copie', action='store_true', help='scrive SOLO core/vos_risorse_copie.h (niente out, consegna, aiuti)')
     a = ap.parse_args()
+    if a.solo_copie:
+        copie_da_origine(a.origine)
+        return 0
     file, voci = raccogli_file(a.origine)
+    scrivi_copie_firmware(file)
     os.makedirs(a.out, exist_ok=True)
     vrs = costruisci('html', CODIFICA_GZIP, pagina_gz(a.origine), versione_risorsa('pagina'))
     scritti = dict(file)

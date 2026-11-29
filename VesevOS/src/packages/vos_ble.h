@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later (licenza commerciale alternativa: vedi COMMERCIAL.md)
 // Copyright (C) 2026 Domenico Paolella
 // VesevOS - vos_ble.h
-// Bluetooth (BLE): nel firmware resta SPENTO e INUTILIZZABILE da solo (decisione dell'utente, 26/10/2026).
-// Non ha servizi, canali di testo, annunci, comandi o interruttori propri: ne' nella shell, ne' nella pagina, ne' nella configurazione.
-// Lo accende SOLO un'app con il permesso "ble" nel manifest (use=ble), con le funzioni ble_on, ble_name, ble_adv, ble_service...
-// (vos_funzioni_ble.cpp). Qui sta la POLITICA e il ciclo di vita; la radio sta in drivers/vos_drv_ble.
+// Bluetooth (BLE): nel firmware resta SPENTO di fabbrica (decisione dell'utente, 26/10/2026).
+// Lo accendono SOLO: un'app con il permesso "ble" nel manifest (use=ble), con le funzioni ble_on, ble_name, ble_adv, ble_service...
+// (vos_funzioni_ble.cpp); oppure la shell via Bluetooth (vos_ble_shell.h, decisione dell'utente del 26/11/2026): finestra aperta
+// con 3 click del tasto BOOT o servizio acceso dall'Admin. Qui sta la POLITICA e il ciclo di vita; la radio sta in drivers/vos_drv_ble.
 //
 // REGOLE
 //   - Un solo programma alla volta possiede il Bluetooth (il suo nome e il "proprietario"); un secondo riceve un errore chiaro.
@@ -33,6 +33,7 @@ bool bleAppPopEvent(const char* owner, BleAppEvent& ev);                   // fa
 bool bleAppUuid(const char* owner, uint8_t idx, char* out, size_t n);      // UUID della caratteristica idx
 void bleAppEnded(const char* owner);                                       // il programma e finito: si spegne tutto (lo fa bleTick)
 void bleSetOwnerCheck(bool (*alive)(const char* owner));                   // chi sa dire se il programma gira ancora (rete di sicurezza)
+void bleSetTettoPotenza(int (*tetto)());                                   // tetto di potenza al chip in dBm (tabella del paese): vale per ogni uso del Bluetooth
 
 // ---- stato e controllo generale ----
 void   bleStatusLine(char* out, size_t n);        // "off [err=..]" oppure "on|connected owner=.. left=.. adv=.. paired=.. name=.."

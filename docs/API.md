@@ -28,7 +28,7 @@ Versione API: **1** (campo `apiVersion` in `/api/status` e `/api/common`). Cambi
 - **Caricamento a pezzi** (solo admin, fuori dalla tabella; la pagina lo usa per tutti i caricamenti, perche sulle schede con poca RAM contigua un invio unico fallisce): `POST /api/risorse/pezzo?n=<nome>&o=<byte gia inviati>&e=<1 se ultimo>` (risorse, stessi controlli di `/api/risorse/carica`), `POST /api/fs/pezzo?dir=&n=&o=&e=` (file, stessi controlli di `/api/fs/up`) e `POST /api/recovery/pezzo?t=<byte del file>&o=&e=&sha=` (recovery, come `/api/recovery/up`); corpo grezzo di al massimo 8 KB (la pagina ne manda 4 KB); il pezzo con `o=0` ricomincia, gli altri devono seguire quelli accettati: risposta `{"ok":true,"n":byte accettati}`, oppure `code:"state"` con `n` (si riparte da li).
 - La colonna **Parametri** e la **Errori** sono lette dal codice (indicative: gli errori elencati sono quelli esplicitamente dati dalla rotta, oltre a quelli generali sopra).
 
-## Rotte (188)
+## Rotte (192)
 
 | Metodo | Percorso | Livello | Cosa fa | Parametri | Errori |
 |---|---|---|---|---|---|
@@ -42,9 +42,11 @@ Versione API: **1** (campo `apiVersion` in `/api/status` e `/api/common`). Cambi
 | GET | `/api/ap` | ospite | Hotspot: nome, stato, client | - | - |
 | POST | `/api/ap` | admin | Cambia nome/password/QR dell'hotspot (new = nuova password casuale) | `new`, `pass`, `qr`, `ssid` | `error` |
 | GET | `/api/app` | operatore | App: dettaglio e controllo di un file /apps/<name>.vab (permessi u, controlli ctl, icona, byte). L'operatore solo se who=oper | `name` | `error` |
+| GET | `/api/app/limite` | admin | App: limite delle app avviate insieme (lim, 0 = senza limite) e app avviate adesso (in). Solo Admin | - | - |
+| POST | `/api/app/limite` | admin | App: imposta il limite delle app avviate insieme (n da 0 a 32, 0 = senza limite) e salva la configurazione. Solo Admin | `n` | `error` |
 | POST | `/api/app/set` | operatore | App: comando di un controllo della pagina (name, id, v): arriva all'app come on_set(id, valore); valori controllati | `id`, `name`, `v` | `error` |
-| POST | `/api/app/start` | operatore | App: avvia un'app (name). Una sola alla volta, esclude gli script. L'operatore solo se who=oper | `name` | `error` |
-| GET | `/api/app/state` | operatore | App: stato dell'app (name) - run in esecuzione, busy motore occupato, vals valori dei controlli (n numero, s testo, a punti del grafico), out e err ultima uscita | `name` | `error` |
+| POST | `/api/app/start` | operatore | App: avvia un'app (name). Piu app insieme, a turno; rifiutata se manca la RAM, oltre il limite dell'Amministratore o se una risorsa esclusiva (LED, tasto, gpio:N) e gia usata. Esclude gli script. L'operatore solo se who=oper | `name` | `error` |
+| GET | `/api/app/state` | operatore | App: stato dell'app (name) - run in esecuzione, busy uno script o un comando in corso (le altre app non contano), vals valori dei controlli (n numero, s testo, a punti del grafico), out e err ultima uscita | `name` | `error` |
 | POST | `/api/app/stop` | operatore | App: ferma l'app in corso (name). L'operatore solo se who=oper | `name` | `state` |
 | GET | `/api/apps` | operatore | App: elenco di /apps/*.vab con controllo del formato (n, ok, t titolo, v versione, a autore, w chi la usa, u permessi, c controlli, icon, e errore). L'operatore vede solo le app valide con who=oper | - | `error` |
 | GET | `/api/audit` | operatore | Allarmi di configurazione e storico | - | `off` |
@@ -157,6 +159,8 @@ Versione API: **1** (campo `apiVersion` in `/api/status` e `/api/common`). Cambi
 | POST | `/api/recovery` | admin | Riavvia nel recovery per caricare un nuovo firmware (risponde con ip) | - | `state` |
 | GET | `/api/region` | ospite | Paese, fuso, lingua, radio | - | `error` |
 | POST | `/api/region` | admin | Cambia paese, fuso, formati di data e ora (anche scritti a mano, controllati prima di salvare), taratura della temperatura, antenna, potenza | `antenna`, `country`, `datacortatesto`, `datalungafmt`, `datalungatesto`, `datefmt`, `decsep`, `gain`, `ntp`, `oralungafmt`, `oralungasec`, `oralungatesto`, `tarext`, `tarsoc`, `tempunit`, `timefmt`, `txpower`, `tz`, `tzname`, `weekstart` | `error` |
+| GET | `/api/rfkill` | operatore | rfkill (Operatore): una voce per radio, r = [{n nome: wifi, hotspot, bluetooth, thread, espnow; s stato: 0 non presente nel chip, 1 non nel firmware, 2 attiva, 3 bloccata (anche con il modo aereo)}] | - | - |
+| POST | `/api/rfkill` | admin | rfkill (solo Admin): radio = wifi (anche wlan), hotspot, bluetooth, thread, espnow oppure all; blocca = 1 blocca, 0 sblocca. La scelta si salva e vale al riavvio; all bloccato = modo aereo fisso, all sbloccato = via tutti i blocchi e il modo aereo. Ritorna lo stato come il GET | `blocca`, `radio` | `error` |
 | GET | `/api/rules` | operatore | Testo delle automazioni | - | `off` |
 | POST | `/api/rules` | operatore | Salva le automazioni | `text` | `error` |
 | POST | `/api/rules/run` | operatore | Esegue una regola (i) | `i` | `error` |

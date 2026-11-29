@@ -94,8 +94,19 @@ function fillNet(){
       $("w_ssid").value=RN.c.staSsid;
       $("w_dhcp").value=RN.c.staDhcp?"1":"0";
       ipFill(false);
+      wifiStd();
       drawAp()
     }).catch(function(){})
+}
+
+/* standard del collegamento con la rete di casa (campo phy di /api/status): niente se non collegata */
+function wifiStd(){
+  var n=RN.n,e=$("w_std"),
+    m={b:"802.11b",g:"802.11g",a:"802.11a",n20:"Wi-Fi 4 (802.11n), 20 MHz",n40:"Wi-Fi 4 (802.11n), 40 MHz",
+      ac20:"Wi-Fi 5 (802.11ac), 20 MHz",ax20:"Wi-Fi 6 (802.11ax), 20 MHz",lr:t("lungo raggio a bassa velocita")},
+    v=n.st==3&&n.phy?m[n.phy]:"";
+  e.textContent=v?tf("Collegata con lo standard {0}",v):"";
+  e.className=v?"fhint":"fhint hide"
 }
 
 function saveWifi(){

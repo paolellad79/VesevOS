@@ -27,3 +27,6 @@ void shellWelcome(OutSink& out, bool full);
 void shellSerialPoll();
 void shellSerialWho(OutSink& out);   // riga "seriale" per il comando who (stato e ultimo comando, solo la prima parola)
 void shellSerialShowPass();   // tasto fisico 8 s: rimostra la schermata con la password dell'hotspot
+
+// Shell via Bluetooth (vos_shell_ble.cpp): da chiamare spesso dal loop, come la seriale. Senza VOS_WITH_BLE_SERIALE non fa niente.
+void shellBlePoll();

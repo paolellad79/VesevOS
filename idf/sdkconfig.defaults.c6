@@ -53,7 +53,8 @@ CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n
 CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=2048
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
 CONFIG_ESP_IPC_TASK_STACK_SIZE=2048
-CONFIG_ESP_TIMER_TASK_STACK_SIZE=8192
+# 27/11: 8192 -> 4096 (nessun motivo scritto per 8192: copia dall'S3; la C3 usa 3584 dal 14/11 con 56 byte usati; unico callback nostro: wifiretry, una chiamata a esp_wifi_connect)
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
 CONFIG_FREERTOS_HZ=1000
 CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1024
 CONFIG_FREERTOS_ENABLE_BACKWARD_COMPATIBILITY=y
@@ -69,6 +70,23 @@ CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
 CONFIG_ESP_TASK_WDT_EN=y
 CONFIG_ESP_TASK_WDT_INIT=y
+
+# --- RAM e frammentazione (27/11/2026, 1.8.34a): fonte skill esp-idf-espressif/fonti/ram-e-frammentazione.md ---
+# 1) Buffer Wi-Fi di ricezione dinamici: 32 (valore del Kconfig) -> 16 (profilo "Default" della tabella Wi-Fi Buffer
+#    Usage della guida C6, righe 1190-1200): picchi piu bassi, meno pezzi da 1,6 KB sparsi nell'heap.
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
+# 2) Blocchi della libreria C fuori da IRAM (ram-usage riga 152): nessuna interruzione IRAM del nostro codice li usa
+#    (drivers/vos_drv_radio154.cpp usa solo uno spinlock e memcpy). Sulla C6 IRAM e heap sono la stessa SRAM.
+CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n
+# 3) Niente eventi esp_event da interruzioni IRAM (ram-usage riga 146): nel nostro codice nessuno li manda.
+CONFIG_ESP_EVENT_POST_FROM_IRAM_ISR=n
+# 4) Funzioni dell'heap in flash (ram-usage riga 151): sicuro con SPI_MASTER_ISR_IN_IRAM=n (gia cosi) e senza malloc
+#    dalle interruzioni (le nostre non ne fanno).
+CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
+# 5) Funzioni di FreeRTOS non chiamate dalle interruzioni e del ring buffer in flash (1.8.35; Kconfig freertos e esp_ringbuf:
+#    "This saves up to 8KB of IRAM"; le versioni ISR restano in IRAM). Nessun nostro ring buffer usato a cache spenta.
+CONFIG_FREERTOS_PLACE_FUNCTIONS_INTO_FLASH=y
+CONFIG_RINGBUF_PLACE_FUNCTIONS_INTO_FLASH=y
 
 # --- Console, panico e coredump ---
 # 16/11/2026 (utente): core dump SPENTO per ora. Prima era su flash ma la tabella delle partizioni non ha la partizione data,coredump: non salvava nulla
@@ -103,7 +121,8 @@ CONFIG_LWIP_IPV4_NAPT=n
 CONFIG_LWIP_DHCP_OPTIONS_LEN=128
 CONFIG_LWIP_IPV6=y
 CONFIG_LWIP_IPV6_AUTOCONFIG=y
-CONFIG_LWIP_IPV6_NUM_ADDRESSES=8
+# 12 indirizzi IPv6 per interfaccia per il ponte Thread (esempio ot_br; era 8, 27/11/2026)
+CONFIG_LWIP_IPV6_NUM_ADDRESSES=12
 # 15/11/2026 (utente): RDNSS spento, un router non deve sostituire i DNS IPv4; attivabile in futuro (vedi registro)
 CONFIG_LWIP_IPV6_RDNSS_MAX_DNS_SERVERS=0
 CONFIG_LWIP_IPV6_DHCP6=y
@@ -127,7 +146,7 @@ CONFIG_LWIP_HOOK_DHCP_EXTRA_OPTION_CUSTOM=y
 CONFIG_LWIP_SNTP_UPDATE_DELAY=10800000
 CONFIG_LWIP_HOOK_IP6_ROUTE_DEFAULT=y
 CONFIG_LWIP_HOOK_ND6_GET_GW_DEFAULT=y
-CONFIG_LWIP_HOOK_IP6_SELECT_SRC_ADDR_DEFAULT=y
+CONFIG_LWIP_HOOK_IP6_SELECT_SRC_ADDR_CUSTOM=y   # Thread: vedi la sezione "Rete Thread" in fondo (era DEFAULT)
 CONFIG_LWIP_HOOK_NETCONN_EXT_RESOLVE_DEFAULT=y
 
 # --- TLS e server HTTPS (mbedTLS, session ticket 4 ore = 14400 s) ---
@@ -138,6 +157,9 @@ CONFIG_HTTPD_WS_SUPPORT=y
 CONFIG_ESP_HTTPS_SERVER_ENABLE=y
 CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
 CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
+# 27/11/2026 (1.8.33b), C6: record TLS in ingresso al massimo 8 KB come sulla C3 (prima 16 KB): circa 8 KB in meno
+# per ogni connessione HTTPS, cosi la pagina resta raggiungibile con un'app e Thread accesi (misura sulla seriale).
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=8192
 CONFIG_MBEDTLS_PSK_MODES=y
 CONFIG_MBEDTLS_KEY_EXCHANGE_PSK=y
 CONFIG_MBEDTLS_KEY_EXCHANGE_ECJPAKE=y
@@ -160,3 +182,48 @@ CONFIG_SPI_FLASH_WRITE_CHUNK_SIZE=4096
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 # Il pacchetto completo e spento
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+
+# --- Rete Thread (OpenThread, dispositivo completo FTD) sulla radio 802.15.4 nativa: SPENTA di fabbrica (26/11/2026, NON compilato) ---
+# La pila entra nel firmware ma non parte mai all'avvio: la accende solo l'Amministratore (core/vos_thread.h, drivers/vos_drv_thread.cpp).
+# Nomi verificati nel Kconfig di ESP-IDF 5.5.5 (components/openthread/Kconfig) e nell'esempio examples/openthread/ot_cli/sdkconfig.defaults.
+# Niente CLI ne console di OpenThread (la shell e la nostra), niente avvio automatico: i valori di prova del Kconfig
+# (nome di rete, chiave di rete fissa) non si usano mai, il dataset lo imposta l'Amministratore.
+# DNS64 (CONFIG_OPENTHREAD_DNS64_CLIENT) resta spento: cambia un aggancio DNS di lwIP; serve ai dispositivi dietro il ponte, non al ponte.
+CONFIG_OPENTHREAD_ENABLED=y
+CONFIG_OPENTHREAD_FTD=y
+CONFIG_OPENTHREAD_RADIO_NATIVE=y
+# Ponte tra la rete Thread e il Wi-Fi di casa (border router con NAT64, flag VOS_WITH_THREAD_PONTE, 27/11/2026): spento di fabbrica,
+# lo accende solo l'app thread-nat dell'Amministratore. Opzioni come examples/openthread/ot_br/sdkconfig.defaults di ESP-IDF 5.5.5.
+# Con il border router entrano anche NAT64, SRP, DNS-SD, DHCPv6-PD e il Border Agent (private_include/openthread-core-esp32x-ftd-config.h).
+CONFIG_OPENTHREAD_BORDER_ROUTER=y
+CONFIG_OPENTHREAD_CONSOLE_ENABLE=n
+CONFIG_OPENTHREAD_CLI=n
+# Stack di OpenThread 8192 come examples/openthread/ot_br (1.8.35, strategia RAM: skill esp-idf-espressif/fonti/strategia-ram-c6.md);
+# era 10240. Buffer dei messaggi 65 -> 40 (circa 3 KB stimati; rischio: pacchetti persi con molto traffico).
+CONFIG_OPENTHREAD_TASK_SIZE=8192
+CONFIG_OPENTHREAD_NUM_MESSAGE_BUFFERS=40
+# Ingresso in una rete Thread con il codice di ingresso (joiner): flag VOS_WITH_THREAD_INGRESSO (boards/vos_dipendenze.h). RESTA.
+# Finestra di ingresso lato rete (commissioner, flag VOS_WITH_THREAD_FINESTRA): SPENTA sulla C6 (decisione dell'utente del 27/11/2026):
+# la C6 fa da ponte tra Thread e LAN ed entra in una rete gia fatta, non apre la rete ad altri. Libera circa 5,4 KB di flash.
+# Nel Kconfig di ESP-IDF 5.5.5 (components/openthread/Kconfig) il commissioner e indipendente da joiner e border router.
+# Per riaccenderla: VOS_BOARD_THREAD_FINESTRA 1 in boards/vos_board_c6_supermini.h e qui CONFIG_OPENTHREAD_COMMISSIONER=y.
+CONFIG_OPENTHREAD_JOINER=y
+CONFIG_OPENTHREAD_COMMISSIONER=n
+# mbedTLS per la sicurezza di Thread (come ot_cli): CMAC e DTLS; ECJPAKE e gia acceso sopra
+CONFIG_MBEDTLS_CMAC_C=y
+CONFIG_MBEDTLS_SSL_PROTO_DTLS=y
+# lwIP con OpenThread: l'esempio ot_cli usa la scelta dell'indirizzo sorgente IPv6 "custom" (la fornisce OpenThread e vale solo per
+# l'interfaccia Thread; per le altre risponde "nessuna scelta" e lwIP fa come prima). Indirizzi 8 e ping multicast sono gia sopra.
+# Radio 802.15.4 (componente ieee802154) e coesistenza software Wi-Fi, Bluetooth e 802.15.4 (un solo modulo RF a 2,4 GHz):
+# components/ieee802154/Kconfig riga 4 e components/esp_coex/Kconfig riga 8, come gia per l'H2.
+CONFIG_IEEE802154_ENABLED=y
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+# Log di OpenThread solo critici (26/11/2026): i testi dei log pesano in flash; serve spazio sulla C6.
+CONFIG_OPENTHREAD_LOG_LEVEL_DYNAMIC=n
+CONFIG_OPENTHREAD_LOG_LEVEL_CRIT=y
+# lwIP per il ponte Thread (come examples/openthread/ot_br/sdkconfig.defaults): inoltro IPv6 tra Thread e Wi-Fi (12 indirizzi IPv6 per
+# interfaccia: vedi sopra nella sezione LWIP), gancio di ingresso IPv6 fornito dalla libreria del ponte, stato delle interfacce; mDNS con piu istanze (servizi del ponte).
+CONFIG_LWIP_IPV6_FORWARD=y
+CONFIG_LWIP_NETIF_STATUS_CALLBACK=y
+CONFIG_LWIP_HOOK_IP6_INPUT_CUSTOM=y
+CONFIG_MDNS_MULTIPLE_INSTANCE=y

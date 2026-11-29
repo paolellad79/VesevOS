@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Domenico Paolella
 // VesevOS - vos_drv_https.cpp
 #include "vos_drv_https.h"
+#if VOS_WITH_CLIENT_HTTPS   // senza nessuna rete il client HTTPS e tolto: vedi vos_drv_https_assente.cpp (sull H2 c e con la rete Thread)
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
 #include "vos_drv_time.h"
@@ -92,3 +93,5 @@ DrvHttpsEsito drvHttpsBlocchi(const char* url, uint8_t* buf, size_t cap, DrvHttp
   esp_http_client_cleanup(c);
   return esito;
 }
+
+#endif  // VOS_WITH_CLIENT_HTTPS

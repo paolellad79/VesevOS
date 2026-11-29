@@ -17,19 +17,18 @@
 #include <string.h>
 #include "vos_hw.h"
 
-static bool g_adminOk = false;     // chi ha lanciato lo script e l'Admin
-static bool g_isApp = false;       // app: il nome del driver deve stare in use=
+// Diritti e permessi sono quelli del programma del turno (g_app, funzioniDirittiAdmin): con piu app insieme non si tengono qui.
 
 static const char* drvArg(bvm* vm, const char* fn) {
   char msg[64];
   if (be_top(vm) < 1 || !be_isstring(vm, 1)) { snprintf(msg, sizeof msg, "%s: serve il nome del driver", fn); be_raise(vm, "type_error", msg); }
   const char* d = be_tostring(vm, 1);
-  if (g_isApp && !useHas(d)) { snprintf(msg, sizeof msg, "permesso mancante: aggiungi %s a use=", d); be_raise(vm, "value_error", msg); }
+  if (g_app && !useHas(d)) { snprintf(msg, sizeof msg, "permesso mancante: aggiungi %s a use=", d); be_raise(vm, "value_error", msg); }
   return d;
 }
 static void needAdmin(bvm* vm, const char* fn) {
   char msg[48];
-  if (!g_adminOk) { snprintf(msg, sizeof msg, "%s: permesso negato (serve l'Admin)", fn); be_raise(vm, "permission_error", msg); }
+  if (!funzioniDirittiAdmin()) { snprintf(msg, sizeof msg, "%s: permesso negato (serve l'Admin)", fn); be_raise(vm, "permission_error", msg); }
 }
 static int intArg(bvm* vm, int pos, const char* fn) {
   char msg[48];
@@ -88,7 +87,7 @@ static int bfDelayUs(bvm* vm) {
   funzioniRichiedeFunz(vm, "time"); be_pushint(vm, hwDelayUs(intArg(vm, 1, "delay_us"))); be_return(vm); }
 
 void funzioniRegistraHw(bvm* vm, bool app, bool admin) {
-  g_isApp = app; g_adminOk = admin;
+  (void)admin;                                                 // i diritti si guardano quando si chiama la funzione (programma del turno)
   if (!app || useHas("gpio")) { be_regfunc(vm, "gpio_mode", bfGpioMode); be_regfunc(vm, "gpio_read", bfGpioRead); be_regfunc(vm, "gpio_write", bfGpioWrite); }
   if (!app || useHas("i2c")) { be_regfunc(vm, "i2c_probe", bfI2cProbe); be_regfunc(vm, "i2c_read", bfI2cRead); be_regfunc(vm, "i2c_write", bfI2cWrite); }
   if (!app || useHas("spi")) be_regfunc(vm, "spi_transfer", bfSpiTransfer);

@@ -48,6 +48,11 @@ static const char* esitoTesto(DrvHttpsEsito e) {
 }
 
 static int bfScarica(bvm* vm) {
+#if FUNZIONI_STACK_DIM < FUNZIONI_PILA_HTTPS
+  // Scheda con lo stack del task "funzioni" ridotto (boards/, VOS_PILA_FUNZIONI): il TLS non ci sta. Errore chiaro invece di un crash.
+  if (g_app) be_raise(vm, "io_error", tr("HTTPS non disponibile nelle app su questa scheda (memoria)"));
+  be_raise(vm, "io_error", tr("HTTPS non disponibile negli script su questa scheda (memoria)"));
+#endif
   if (be_top(vm) < 2 || !be_isstring(vm, 1) || !be_isint(vm, 2)) {
     be_raise(vm, "type_error", tr("scarica: serve un indirizzo https e il tetto in byte"));
   }

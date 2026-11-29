@@ -28,7 +28,7 @@ API version: **1** (`apiVersion` field in `/api/status` and `/api/common`). It c
 - **Upload in pieces** (admin only, not in the table; the page uses it for every upload, because on boards with little contiguous RAM a single send fails): `POST /api/risorse/pezzo?n=<name>&o=<bytes already sent>&e=<1 if last>` (resources, same checks as `/api/risorse/carica`), `POST /api/fs/pezzo?dir=&n=&o=&e=` (files, same checks as `/api/fs/up`) and `POST /api/recovery/pezzo?t=<file bytes>&o=&e=&sha=` (recovery, like `/api/recovery/up`); raw body of at most 8 KB (the page sends 4 KB); the piece with `o=0` starts over, the others must follow the accepted ones: answer `{"ok":true,"n":accepted bytes}`, or `code:"state"` with `n` (restart from there).
 - The **Parameters** and **Errors** columns are read from the code (indicative: the errors listed are those the route gives explicitly, besides the general ones above).
 
-## Routes (188)
+## Routes (192)
 
 | Method | Path | Level | What it does | Parameters | Errors |
 |---|---|---|---|---|---|
@@ -42,9 +42,11 @@ API version: **1** (`apiVersion` field in `/api/status` and `/api/common`). It c
 | GET | `/api/ap` | guest | Hotspot: name, state, clients | - | - |
 | POST | `/api/ap` | admin | Change hotspot name/password/QR (new = new random password) | `new`, `pass`, `qr`, `ssid` | `error` |
 | GET | `/api/app` | operator | App: details and check of a file /apps/<name>.vab (permissions u, controls ctl, icon, bytes). Operator only if who=oper | `name` | `error` |
+| GET | `/api/app/limite` | admin | Apps: limit of apps started together (lim, 0 = no limit) and apps started now (in). Admin only | - | - |
+| POST | `/api/app/limite` | admin | Apps: set the limit of apps started together (n from 0 to 32, 0 = no limit) and save the configuration. Admin only | `n` | `error` |
 | POST | `/api/app/set` | operator | App: command from a page control (name, id, v): reaches the app as on_set(id, value); values are checked | `id`, `name`, `v` | `error` |
-| POST | `/api/app/start` | operator | App: start an app (name). One at a time, excludes scripts. Operator only if who=oper | `name` | `error` |
-| GET | `/api/app/state` | operator | App: app state (name) - run running, busy engine busy, vals control values (n number, s text, a chart points), out and err last output | `name` | `error` |
+| POST | `/api/app/start` | operator | App: start an app (name). Several apps together, in turns; refused if RAM is short, over the Administrator limit or if an exclusive resource (LED, button, gpio:N) is already in use. Excludes scripts. Operator only if who=oper | `name` | `error` |
+| GET | `/api/app/state` | operator | App: app state (name) - run running, busy a script or command is running (other apps do not count), vals control values (n number, s text, a chart points), out and err last output | `name` | `error` |
 | POST | `/api/app/stop` | operator | App: stop the running app (name). Operator only if who=oper | `name` | `state` |
 | GET | `/api/apps` | operator | Apps: list of /apps/*.vab with format check (n, ok, t title, v version, a author, w who may use, u permissions, c controls, icon, e error). The operator sees only valid apps with who=oper | - | `error` |
 | GET | `/api/audit` | operator | Configuration alarms and history | - | `off` |
@@ -157,6 +159,8 @@ API version: **1** (`apiVersion` field in `/api/status` and `/api/common`). It c
 | POST | `/api/recovery` | admin | Reboots into the recovery to upload a new firmware (answers with ip) | - | `state` |
 | GET | `/api/region` | guest | Country, time zone, language, radio | - | `error` |
 | POST | `/api/region` | admin | Change country, zone, date and time formats (also hand-written, checked before saving), temperature calibration, antenna, power | `antenna`, `country`, `datacortatesto`, `datalungafmt`, `datalungatesto`, `datefmt`, `decsep`, `gain`, `ntp`, `oralungafmt`, `oralungasec`, `oralungatesto`, `tarext`, `tarsoc`, `tempunit`, `timefmt`, `txpower`, `tz`, `tzname`, `weekstart` | `error` |
+| GET | `/api/rfkill` | operator | rfkill (Operator): one entry per radio, r = [{n name: wifi, hotspot, bluetooth, thread, espnow; s state: 0 not in the chip, 1 not in the firmware, 2 unblocked, 3 blocked (also in airplane mode)}] | - | - |
+| POST | `/api/rfkill` | admin | rfkill (Admin only): radio = wifi (also wlan), hotspot, bluetooth, thread, espnow or all; blocca = 1 block, 0 unblock. The choice is saved and survives a restart; all blocked = fixed airplane mode, all unblocked = every block and airplane mode removed. Returns the state like GET | `blocca`, `radio` | `error` |
 | GET | `/api/rules` | operator | Automation text | - | `off` |
 | POST | `/api/rules` | operator | Save automations | `text` | `error` |
 | POST | `/api/rules/run` | operator | Run a rule (i) | `i` | `error` |

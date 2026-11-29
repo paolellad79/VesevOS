@@ -18,7 +18,6 @@
 #include "vos_prog_data.h"
 #include "../core/vos_files.h"
 
-static char    g_owner[25];              // l'app che ha queste funzioni
 static ErrBuf  g_er;                     // statico: con be_raise (longjmp) nessun oggetto con distruttore resta vivo
 static uint8_t g_buf[PD_IO_MAX];
 static char    g_msg[96];
@@ -45,7 +44,7 @@ static int bfDataDir(bvm* vm) {
   funzioniRichiedeFunz(vm, "files");
   static char dir[FS_PATH_MAX + 1];
   stopCheck(vm);
-  if (!progDataDir(PK_APP_B, g_owner, dir, sizeof dir, g_er)) { snprintf(g_msg, sizeof g_msg, "data_dir: %.70s", g_er.c_str()); be_raise(vm, "io_error", g_msg); }
+  if (!progDataDir(PK_APP_B, g_name, dir, sizeof dir, g_er)) { snprintf(g_msg, sizeof g_msg, "data_dir: %.70s", g_er.c_str()); be_raise(vm, "io_error", g_msg); }
   be_pushstring(vm, dir);
   be_return(vm);
 }
@@ -60,7 +59,7 @@ static int bfDataWrite(bvm* vm) {
   if (n > PD_IO_MAX) be_raise(vm, "value_error", "data_write: al massimo 1024 byte per chiamata");
   bool append = be_top(vm) >= 3 && ((be_isbool(vm, 3) && be_tobool(vm, 3)) || (be_isint(vm, 3) && be_toint(vm, 3) != 0));
   stopCheck(vm);
-  int r = progDataWrite(PK_APP_B, g_owner, file, (const uint8_t*)p, n, append);
+  int r = progDataWrite(PK_APP_B, g_name, file, (const uint8_t*)p, n, append);
   if (r < 0) { snprintf(g_msg, sizeof g_msg, "data_write: %s", motivo(r)); be_raise(vm, "io_error", g_msg); }
   be_pushbool(vm, true);
   be_return(vm);
@@ -74,7 +73,7 @@ static int bfDataRead(bvm* vm) {
   if (be_top(vm) >= 3) { if (!be_isint(vm, 3) || be_toint(vm, 3) < 0 || be_toint(vm, 3) > PD_IO_MAX) be_raise(vm, "value_error", "data_read: n va da 0 a 1024"); n = (long)be_toint(vm, 3); }
   stopCheck(vm);
   if (n == 0) { be_pushbytes(vm, g_buf, 0); be_return(vm); }
-  int r = progDataRead(PK_APP_B, g_owner, file, (uint32_t)off, g_buf, (size_t)n);
+  int r = progDataRead(PK_APP_B, g_name, file, (uint32_t)off, g_buf, (size_t)n);
   if (r == PD_E_NONTROVATO) be_return_nil(vm);
   if (r < 0) { snprintf(g_msg, sizeof g_msg, "data_read: %s", motivo(r)); be_raise(vm, "io_error", g_msg); }
   be_pushbytes(vm, g_buf, (size_t)r);
@@ -85,14 +84,14 @@ static int bfDataRm(bvm* vm) {
   funzioniRichiedeFunz(vm, "files");
   const char* file = fileArg(vm, "data_rm");
   stopCheck(vm);
-  int r = progDataRemove(PK_APP_B, g_owner, file);
+  int r = progDataRemove(PK_APP_B, g_name, file);
   if (r < 0 && r != PD_E_NONTROVATO) { snprintf(g_msg, sizeof g_msg, "data_rm: %s", motivo(r)); be_raise(vm, "io_error", g_msg); }
   be_pushbool(vm, r == 0);
   be_return(vm);
 }
 
 void funzioniRegistraDati(bvm* vm, const char* appName) {
-  snprintf(g_owner, sizeof g_owner, "%s", appName ? appName : "");
+  (void)appName;                                               // l'app e quella del turno (g_name): con piu app insieme non si tiene qui
   be_regfunc(vm, "data_dir", bfDataDir);
   be_regfunc(vm, "data_write", bfDataWrite);
   be_regfunc(vm, "data_read", bfDataRead);

@@ -64,6 +64,8 @@ esp_err_t esp_wifi_disconnect(void);
 esp_err_t esp_wifi_set_config(wifi_interface_t interface, wifi_config_t* conf);
 esp_err_t esp_wifi_get_config(wifi_interface_t interface, wifi_config_t* conf);
 esp_err_t esp_wifi_sta_get_ap_info(wifi_ap_record_t* ap_info);
+typedef enum { WIFI_PHY_MODE_LR, WIFI_PHY_MODE_11B, WIFI_PHY_MODE_11G, WIFI_PHY_MODE_11A, WIFI_PHY_MODE_HT20, WIFI_PHY_MODE_HT40, WIFI_PHY_MODE_HE20, WIFI_PHY_MODE_VHT20 } wifi_phy_mode_t;
+esp_err_t esp_wifi_sta_get_negotiated_phymode(wifi_phy_mode_t* phymode);
 esp_err_t esp_wifi_ap_get_sta_list(wifi_sta_list_t* sta);
 esp_err_t esp_wifi_scan_start(const wifi_scan_config_t* config, bool block);
 esp_err_t esp_wifi_scan_get_ap_num(uint16_t* number);

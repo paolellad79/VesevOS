@@ -24,13 +24,93 @@
 #include "../devices/vos_led.h"
 #include "vos_btn.h"
 #include "vos_mqtt.h"
-#include "vos_funzioni_int.h"
-#include "../drivers/vos_drv_time.h"
+#include "vos_funzioni_int.h"   // porta anche drvMillis (drivers/vos_drv_time.h)
 
-bool funzioniUltimaEApp(const char* name) { return g_app && strcmp(name, g_name) == 0; }       // l'ultima esecuzione (o quella in corso) e questa app?
-bool funzioniAppInEsecuzione(char* name, size_t n) { if (g_busy && g_app) { snprintf(name, n, "%s", g_name); return true; } return false; }
+// Spostati qui da vos_funzioni.cpp nella 1.8.35 (limite di 500 righe), senza cambiarli.
+// ---------- coda degli script (azione "script <nome>" delle Automazioni) ----------
+static char g_q[FUNZIONI_CODA_MAX][25]; static char g_qwho[FUNZIONI_CODA_MAX][16]; namespace vosfunzioni { int g_qn = 0; }
+bool vosfunzioni::qPop(char* name, char* who) {
+  bool ok = false;
+  portENTER_CRITICAL(&g_mux);
+  if (g_qn > 0) {
+    strcpy(name, g_q[0]); strcpy(who, g_qwho[0]);
+    for (int i = 1; i < g_qn; i++) { strcpy(g_q[i - 1], g_q[i]); strcpy(g_qwho[i - 1], g_qwho[i]); }
+    g_qn--; ok = true;
+  }
+  portEXIT_CRITICAL(&g_mux);
+  return ok;
+}
+void vosfunzioni::qClear() { portENTER_CRITICAL(&g_mux); g_qn = 0; portEXIT_CRITICAL(&g_mux); }
 
-// Copia di uscita e errore dell'ultima esecuzione: il task funzioni VesevOS puo scrivere mentre leggo, quindi si copia sotto g_mux (pochi
+// Avvio da una regola (o da MQTT / rete schede): parte subito se il motore delle funzioni e libero, altrimenti va in coda (massimo 4, senza doppioni).
+bool funzioniAccoda(const char* nameIn, ErrBuf& err, const char* who) {
+  err = "";
+  char n[NAME_BUF];
+  if (!cleanNameTo(nameIn, n)) { err = tr("Nome script non valido (1-24 caratteri: lettere minuscole, numeri, trattino, sottotrattino)"); return false; }
+  bool busy; portENTER_CRITICAL(&g_mux); busy = g_busy; portEXIT_CRITICAL(&g_mux);
+  if (!busy) {
+    HeapBuf code(FILE_READ_MAX);
+    if (!loadScript(n, code, err)) return false;
+    if (startRun(code.c_str(), code.length(), true, 0, n, err)) { vlog("SCRIPT: script %s avviato da %s (%u caratteri)", n, who, (unsigned)code.length()); return true; }
+    if (!g_busy) return false;                                        // errore vero (RAM, task): non si accoda
+    err = "";                                                         // nel frattempo si e occupato: in coda
+  }
+  bool full = false, dup = false;
+  portENTER_CRITICAL(&g_mux);
+  for (int i = 0; i < g_qn; i++) if (strcmp(n, g_q[i]) == 0) dup = true;
+  if (!dup) {
+    if (g_qn >= FUNZIONI_CODA_MAX) full = true;
+    else { strncpy(g_q[g_qn], n, 24); g_q[g_qn][24] = 0; strncpy(g_qwho[g_qn], who ? who : "?", 15); g_qwho[g_qn][15] = 0; g_qn++; }
+  }
+  portEXIT_CRITICAL(&g_mux);
+  if (dup) { err = tr("Script gia in coda"); return false; }
+  if (full) { err = tr("Coda piena (massimo 4 script in attesa)"); return false; }
+  vlog("SCRIPT: script %s in coda (richiesto da %s)", n, who);
+  return true;
+}
+
+// ---------- script salvati in /sbin (.vsb, o il vecchio .vsc): nome, vecchi script .be di /apps, lettura ----------
+// Nome pulito di uno script: senza spazi ai lati, minuscolo, senza l'estensione .vsb, .vsc o .be. out ha almeno NAME_BUF byte.
+// true = il nome e valido (1-24 caratteri: a-z 0-9 - _). E lo stesso di utilNameOk(cleanName(x)) di prima, ma senza la classe di testo di Arduino.
+bool vosfunzioni::cleanNameTo(const char* in, char* out) {
+  std::string_view v = trimView(in ? in : "");
+  if (v.size() >= NAME_BUF) return false;                  // tolta l'estensione (al massimo 4) resterebbero piu di 24 caratteri
+  size_t n = v.size();
+  for (size_t i = 0; i < n; i++) out[i] = (char)tolower((unsigned char)v[i]);
+  out[n] = 0;
+  size_t ext = progExtLen(std::string_view(out, n), PEXT_SCRIPT);   // .vsb, o il vecchio .vsc
+  if (ext) n -= ext;
+  else if (n >= 3 && strcmp(out + n - 3, ".be") == 0) n -= 3;
+  out[n] = 0;
+  return utilNameOk(out, n);
+}
+
+bool vosfunzioni::loadScript(const char* n, HeapBuf& code, ErrBuf& err) {   // legge /sbin/<n>.vsb (o il vecchio .vsc; n gia ripulito e valido)
+  char path[64];
+  progPercorsoAvvio(path, sizeof path, SCRIPT_DIR, n, PEXT_SCRIPT);   // memoria interna, poi microSD
+  ErrBuf e;
+  if (!fsReadText(path, code, e)) {
+    if (migrateOld() > 0) fsReadText(path, code, e);                    // forse era un vecchio /apps/<nome>.be
+    if (code.length() == 0) { err = tr("Script non trovato: scrivi 'script list'"); err.append(" ("); err.append(e.c_str()); err.append(")"); return false; }
+  }
+  if (code.length() == 0 || code.length() > FUNZIONI_FILE_MAX) { err = tr("Script vuoto o troppo lungo"); return false; }
+  return true;
+}
+
+bool funzioniNomeValido(const char* nameIn) { char n[NAME_BUF]; return cleanNameTo(nameIn, n); }
+
+bool funzioniAvvia(const char* nameIn, ErrBuf& err) {
+  err = "";
+  char n[NAME_BUF];
+  if (!cleanNameTo(nameIn, n)) { err = tr("Nome script non valido (1-24 caratteri: lettere minuscole, numeri, trattino, sottotrattino)"); return false; }
+  HeapBuf code(FILE_READ_MAX);
+  if (!loadScript(n, code, err)) return false;
+  if (!startRun(code.c_str(), code.length(), true, 0, n, err, false, "", true)) return false;   // avvio diretto: solo Admin (shell, pagina)
+  vlog("SCRIPT: script %s avviato (%u caratteri)", n, (unsigned)code.length());
+  return true;
+}
+
+// Copia di uscita e errore dell'ultimo script: il task funzioni VesevOS puo scrivere mentre leggo, quindi si copia sotto g_mux (pochi
 // microsecondi, solo memcpy) e poi si lavora sulla copia. La copia sta sull'heap: sullo stack del web server non c'e posto (1,8 KB).
 namespace {
 struct Snap {
@@ -42,8 +122,8 @@ struct Snap {
     if (!buf) return;
     o = buf; e = buf + FUNZIONI_USCITA_MAX + 1;
     portENTER_CRITICAL(&g_mux);
-    on = g_olen; if (on > FUNZIONI_USCITA_MAX) on = FUNZIONI_USCITA_MAX; memcpy(o, g_obuf, on);
-    en = hideErr ? 0 : g_elen; if (en > FUNZIONI_ERR_BUF - 1) en = FUNZIONI_ERR_BUF - 1; memcpy(e, g_ebuf, en);
+    on = g_uscScript.olen; if (on > FUNZIONI_USCITA_MAX) on = FUNZIONI_USCITA_MAX; memcpy(o, g_uscScript.o, on);
+    en = hideErr ? 0 : g_uscScript.elen; if (en > FUNZIONI_ERR_BUF - 1) en = FUNZIONI_ERR_BUF - 1; memcpy(e, g_uscScript.e, en);
     portEXIT_CRITICAL(&g_mux);
     o[on] = 0; e[en] = 0;
   }
@@ -56,26 +136,38 @@ bool full(const HeapBuf& b) { return b.over() || b.oom(); }
 void addLong(HeapBuf& b, long v) { char t[16]; int n = snprintf(t, sizeof t, "%ld", v); b.add(t, n > 0 ? (size_t)n : 0); }
 }  // namespace
 
-// uscita e errore dell'ultima esecuzione per la pagina e il comando "app out"
-bool funzioniUscitaAppJson(HeapBuf& o) {
-  bool busy = g_busy;
-  Snap s(busy);
-  if (!s.ok()) return false;
-  o.add("\"out\":\""); o.addJson(s.o, s.on);
-  o.add("\",\"err\":\""); o.addJson(s.e, s.en);
-  o.add("\",\"ms\":"); o.addUint(g_lastMs);
-  o.add(",\"last\":"); o.add(g_runs ? (g_lastOk ? "1" : "0") : "-1");
-  return !full(o);
+// Aspetta fino a ~2,5 s che il programma si fermi. true = fermato. name = l'app da aspettare (NULL = lo script o tutto il motore).
+static bool aspettaFine(const char* name) {
+  uint32_t t0 = drvMillis();
+  while (true) {
+    bool fermo = name ? !funzioniAppAvviata(name) : !g_busy;
+    if (fermo) return true;
+    if (drvMillis() - t0 >= 2500UL) return false;
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
 }
+
 bool funzioniFerma(ErrBuf& err) {
   err = "";
-  if (!g_busy) { err = tr("Nessuno script in corso"); return false; }
+  if (!g_busy || g_modoApp) { err = tr("Nessuno script in corso"); return false; }   // le app si fermano una per una (app stop)
   qClear();                                                           // fermare a mano toglie anche gli script in coda
   g_stop = true;
-  uint32_t t0 = drvMillis();
-  while (g_busy && drvMillis() - t0 < 2500UL) vTaskDelay(pdMS_TO_TICKS(10));
-  if (g_busy) { err = tr("Lo script non risponde"); return false; }
+  if (!aspettaFine(NULL)) { err = tr("Lo script non risponde"); return false; }
   return true;
+}
+
+bool funzioniFermaApp(const char* name, ErrBuf& err) {
+  err = "";
+  if (!funzioniAppChiediStop(name)) { err = tr("L'app non e in esecuzione"); return false; }
+  if (!aspettaFine(name)) { err = tr("L'app non risponde"); return false; }
+  return true;
+}
+
+void funzioniFermaTutto() {
+  if (!g_busy) return;
+  qClear();
+  g_stop = true;
+  aspettaFine(NULL);
 }
 
 bool funzioniInEsecuzione() { return g_busy; }
@@ -115,7 +207,7 @@ static int scanScripts(ScriptCb cb, void* ctx) {
 static void listCb(std::string_view nm, long size, void* c) {
   HeapBuf& b = *(HeapBuf*)c;
   b.add("  "); b.add(nm.data(), nm.size()); b.add("  ("); addLong(b, size); b.add(" B)");
-  if (g_busy && g_bg && nm == std::string_view(g_name)) { b.add("  <- "); b.add(tr("in corso")); }
+  if (g_busy && g_bg && !g_modoApp && nm == std::string_view(g_name)) { b.add("  <- "); b.add(tr("in corso")); }
   b.add('\n');
 }
 void funzioniElenca(HeapBuf& o) {
@@ -136,19 +228,19 @@ static void jsonCb(std::string_view nm, long size, void* c) {
   x.b->add("{\"n\":\""); x.b->add(nm.data(), nm.size()); x.b->add("\",\"s\":"); addLong(*x.b, size); x.b->add('}');
 }
 bool funzioniStatoJson(HeapBuf& o) {
-  bool busy = g_busy, bg = g_bg;
+  bool busy = g_busy, bg = g_bg && !g_modoApp;                       // con le app avviate: occupato, ma nessuno script in corso
   Snap s(busy && bg);
   if (!s.ok()) return false;
   o.add("{\"ok\":true,\"ver\":\""); o.add(FUNZIONI_VERSION);
   o.add("\",\"busy\":"); o.add(busy ? "true" : "false");
   o.add(",\"bg\":"); o.add(bg ? "true" : "false");
-  o.add(",\"name\":\""); o.addJson(g_name, strlen(g_name));
+  o.add(",\"name\":\""); if (!g_modoApp) o.addJson(g_name, strlen(g_name));
   o.add("\",\"list\":[");
   JsonCtx x{&o, true};
   scanScripts(jsonCb, &x);
   o.add("],\"out\":\""); o.addJson(s.o, s.on);
   o.add("\",\"err\":\""); o.addJson(s.e, s.en);
-  o.add("\",\"trunc\":"); o.add(g_otrunc ? "true" : "false");
+  o.add("\",\"trunc\":"); o.add(g_uscScript.otrunc ? "true" : "false");
   o.add(",\"max\":"); o.addUint((unsigned)FUNZIONI_FILE_MAX);
   o.add(",\"q\":"); addLong(o, g_qn);
   o.add(",\"runs\":"); o.addUint(g_runs);
@@ -159,26 +251,27 @@ bool funzioniStatoJson(HeapBuf& o) {
 }
 
 void funzioniTestoUscita(HeapBuf& o) {
-  bool busyBg = g_busy && g_bg;
+  bool busyBg = g_busy && g_bg && !g_modoApp;
   Snap s(busyBg);
-  if (g_name[0]) {
+  if (g_name[0] && !g_app) {                                         // l'ultimo programma e uno script (le app: "app out")
     o.add(trf("Script: %s", g_name).c_str());
     if (busyBg) { o.add("  ("); o.add(tr("in corso")); o.add(')'); }
     o.add('\n');
   }
   if (s.ok() && s.on) {
     o.add(s.o, s.on);
-    if (g_otrunc) { o.add("\n... ("); o.add(tr("le righe piu vecchie sono state tolte")); o.add(')'); }
+    if (g_uscScript.otrunc) { o.add("\n... ("); o.add(tr("le righe piu vecchie sono state tolte")); o.add(')'); }
     if (o.length() && o.c_str()[o.length() - 1] != '\n') o.add('\n');
   }
   if (s.ok() && s.en) { o.add(s.e, s.en); if (s.e[s.en - 1] != '\n') o.add('\n'); }
-  if (!s.ok() || (!s.on && !s.en && !g_elen)) { o.add(tr("Nessuna uscita")); o.add('\n'); }
+  if (!s.ok() || (!s.on && !s.en && !g_uscScript.elen)) { o.add(tr("Nessuna uscita")); o.add('\n'); }
 }
 
 void funzioniTestoStato(HeapBuf& o) {
   o.add("VesevOS script "); o.add(FUNZIONI_VERSION); o.add(' ');
   o.add(trf("(tetto memoria %lu KB, tempo %lu s)", (unsigned long)(FUNZIONI_MEMORIA_MAX / 1024), (unsigned long)(FUNZIONI_TEMPO_MS / 1000)).c_str()); o.add('\n');
-  if (g_busy) { o.add(g_bg ? trf("In corso: %s", g_name).c_str() : tr("In corso: comando")); o.add('\n'); }
+  if (g_busy && g_modoApp) { o.add(trf("In corso: app (%d)", funzioniAppAvviate()).c_str()); o.add('\n'); }
+  else if (g_busy) { o.add(g_bg ? trf("In corso: %s", g_name).c_str() : tr("In corso: comando")); o.add('\n'); }
   o.add(trf("Esecuzioni: %lu", (unsigned long)g_runs).c_str()); o.add('\n');
   if (g_runs) { o.add(trf("Ultima: %s, %lu ms, memoria massima %lu byte, non liberata %lu byte", g_lastOk ? "OK" : tr("Errore"), (unsigned long)g_lastMs, (unsigned long)g_lastPeak, (unsigned long)g_lastLeak).c_str()); o.add('\n'); }
   o.add(tr("Funzioni: print, led, act, time, millis, temp, log, sleep, btn")); o.add('\n');

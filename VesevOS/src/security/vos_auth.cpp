@@ -207,7 +207,11 @@ void authLoginStart(const char* name, HeapBuf& j) {
 // Nome dell'origine di un blocco: l'indirizzo, o "seriale" per il cavo USB
 struct OriginText {
   char s[16];
-  explicit OriginText(uint32_t ip) { if (ip == AUTH_IP_SERIAL) snprintf(s, sizeof s, "seriale"); else ipTo(ip, s, sizeof s); }
+  explicit OriginText(uint32_t ip) {
+    if (ip == AUTH_IP_SERIAL) snprintf(s, sizeof s, "shell-usb");
+    else if (ip == AUTH_IP_BLE) snprintf(s, sizeof s, "shell-ble");
+    else ipTo(ip, s, sizeof s);
+  }
 };
 
 // ---------- blocco per indirizzo IP ----------
@@ -238,8 +242,8 @@ static bool banActive(Ban* b, uint32_t& wait) {
 }
 
 static void banFail(Ban* b, const char* why, EventoTipo tipo, const char* nome = nullptr) {
-  EventoCanale canale = b->ip == AUTH_IP_SERIAL ? EVC_SERIALE : EVC_WEB;
-  uint32_t ipEvento = canale == EVC_SERIALE ? 0 : b->ip;
+  EventoCanale canale = b->ip == AUTH_IP_SERIAL ? EVC_SERIALE : b->ip == AUTH_IP_BLE ? EVC_BLE : EVC_WEB;
+  uint32_t ipEvento = canale == EVC_WEB ? b->ip : 0;
   eventoNota(tipo, canale, ipEvento, nome);
   b->last = drvMillis();
   uint8_t maxF = cfg.banFails < 3 ? 3 : cfg.banFails;
@@ -367,6 +371,10 @@ void authSessionNote(const char* token, uint32_t ip, bool secure, bool post, con
   }
 }
 
+// Da dove arriva la sessione: pagina (http/https) o terminale ble (indirizzo fisso AUTH_IP_BLE, nessun IP da mostrare)
+static const char* whoVia(const Session& s) { return s.ip == AUTH_IP_BLE ? "shell-ble" : "shell-web"; }
+static const char* whoIp(const Session& s, IpText& t) { return s.ip == AUTH_IP_BLE ? "-" : t.s; }
+
 static bool whoLive(const Session& s) { return s.used && drvMillis() - s.last < WHO_ACTIVE_MS && userOk(s.user); }
 static bool whoShown(const Session& s, uint32_t now) { return s.used && now - s.last <= SESSION_MS && userOk(s.user); }
 
@@ -387,8 +395,9 @@ void authWhoJson(HeapBuf& j) {
     first = false;
     const VosUser& u = cfg.users[s.user];
     j.add("{\"user\":\""); j.addJson(u.name.c_str(), u.name.length());
-    j.addf("\",\"role\":%u,\"ip\":\"%s\",\"via\":\"%s\",\"live\":%s,\"age\":%lu,\"idle\":%lu,\"act\":\"", (unsigned)u.role, IpText(s.ip).s,
-           s.secure ? "https" : "http", whoLive(s) ? "true" : "false", (unsigned long)((now - s.t0) / 1000UL), (unsigned long)((now - s.last) / 1000UL));
+    IpText ipt(s.ip);
+    j.addf("\",\"role\":%u,\"ip\":\"%s\",\"via\":\"%s\",\"live\":%s,\"age\":%lu,\"idle\":%lu,\"act\":\"", (unsigned)u.role, whoIp(s, ipt),
+           whoVia(s), whoLive(s) ? "true" : "false", (unsigned long)((now - s.t0) / 1000UL), (unsigned long)((now - s.last) / 1000UL));
     j.addJson(s.act, strlen(s.act));
     j.addf("\",\"actAge\":%lu}", (unsigned long)((now - s.actT) / 1000UL));
   }
@@ -407,13 +416,14 @@ void authWhoText(HeapBuf& t) {
   for (int i = 0; i < MAX_SESSIONS; i++) {
     const Session& s = g_sess[i];
     if (!whoShown(s, now)) continue;
-    if (!n) t.addf("%s\n", tr("UTENTE     RUOLO          VIA   INDIRIZZO           DA  FERMO  ULTIMA AZIONE"));
+    if (!n) t.addf("%s\n", tr("UTENTE     RUOLO          VIA       INDIRIZZO           DA  FERMO  ULTIMA AZIONE"));
     char since[16], idle[16], last[16];
     whoDur((now - s.t0) / 1000UL, since, sizeof(since));
     if (whoLive(s)) whoDur((now - s.last) / 1000UL, idle, sizeof(idle)); else strcpy(idle, "-");
     whoDur((now - s.actT) / 1000UL, last, sizeof(last));
-    t.addf("%-10s %-14s %-5s %-15s %6s %6s  %s (%s)\n", cfg.users[s.user].name.c_str(), roleName(cfg.users[s.user].role),
-           s.secure ? "https" : "http", IpText(s.ip).s, since, idle, s.act, last);
+    IpText ipt(s.ip);
+    t.addf("%-10s %-14s %-9s %-15s %6s %6s  %s (%s)\n", cfg.users[s.user].name.c_str(), roleName(cfg.users[s.user].role),
+           whoVia(s), whoIp(s, ipt), since, idle, s.act, last);
     n++;
   }
   if (!n) t.addf("%s\n", tr("Nessuno collegato dal web"));

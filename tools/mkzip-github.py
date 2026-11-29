@@ -14,9 +14,9 @@ RISORSE = os.path.join(BASE, 'build', 'risorse', 'usr-share-vesevos')   # file d
 IMMAGINE = os.path.join(BASE, 'build', 'risorse', 'immagine')           # immagine LittleFS corta scritta da tools/mkimmaginerisorse.py
 
 # Dal repo NON si copia (file interni, prove, dati di lavoro).
-ESCLUDI_RADICE = {'CLAUDE.md', 'STATO-tmp.md', 'semaforo-tmp.md', 'COMMIT-1.7.45.txt', 'firmware', 'flash', 'README.md', 'README.en.md'}
+ESCLUDI_RADICE = {'CLAUDE.md', 'STATO-tmp.md', 'semaforo-tmp.md', 'COMMIT-1.7.45.txt', 'firmware', 'flash', 'README.md', 'README.en.md', 'build', 'registro-L.md', 'consegna', 'strumenti', '.taste-skill'}
 ESCLUDI_PERCORSI = ('.claude', 'docs/progetto', 'docs/terze-parti', 'tools/webtest', 'tools/__pycache__', 'VesevOS/build', 'node_modules', '.git')
-ESCLUDI_NOMI = {'.DS_Store', '.vesevos-schede', '__pycache__'}
+ESCLUDI_NOMI = {'.DS_Store', '.vesevos-schede', '__pycache__', '.taste-skill'}
 ESCLUDI_EXT = ('.elf', '.pyc', '.log')
 # Sospetti: nomi di file con assegnazioni letterali o chiavi (si stampano solo i nomi)
 SOSPETTO = re.compile(rb'(BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|(?i:passw(or)?d|token|secret)\w*\s*[=:]\s*"[^"%${}\\\s]{6,}")')

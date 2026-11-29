@@ -3,6 +3,7 @@
 // VesevOS - vos_web_agg.cpp
 // Pagina Aggiornamenti (solo Amministratore). Il controllo gira nel suo task: da qui si avvia e si leggono i risultati.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 
 namespace {
 
@@ -59,3 +60,5 @@ void routesAgg(PsychicHttpServer* S, bool sec) {
     return res;
   });
 }
+
+#endif  // VOS_WITH_WEB

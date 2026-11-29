@@ -6598,12 +6598,12 @@
    "zh": "天线增益：0 至15 dBi"
   },
   {
-   "it": "HTTPS non partito (memoria?): la pagina resta senza cifratura",
-   "en": "HTTPS did not start (memory?): the page stays unencrypted",
-   "es": "HTTPS no arranco (memoria?): la pagina queda sin cifrado",
-   "de": "HTTPS nicht gestartet (Speicher?): Seite bleibt unverschluesselt",
+   "it": "HTTPS non partito con la rete pronta (memoria o porta occupata): la pagina resta spenta",
+   "en": "HTTPS did not start with the network ready (memory or port in use): the page stays off",
+   "es": "HTTPS no arranco con la red lista (memoria o puerto ocupado): la pagina queda apagada",
+   "de": "HTTPS mit bereitem Netz nicht gestartet (Speicher oder Port belegt): Seite bleibt aus",
    "scope": "fw",
-   "zh": "HTTPS 未启动 (内存？): 页面保持无加密"
+   "zh": "网络就绪但 HTTPS 未启动（内存或端口被占用）：页面保持关闭"
   },
   {
    "it": "HTTPS spento: pagina e password viaggiano senza cifratura sulla rete di casa",
@@ -8635,7 +8635,7 @@
    "es": "Saltos",
    "de": "Sprünge",
    "scope": "web",
-   "zh": "跳过"
+   "zh": "跳数"
   },
   {
    "it": "Salva certificato",
@@ -9582,68 +9582,68 @@
    "zh": "完整的许可证文本可在页面（信息 > 法律声明）和项目中的 LICENSE 文件中阅读。"
   },
   {
-   "it": "1/8 Lingua [%s] (it, en, ...):",
-   "en": "1/8 Language [%s] (it, en, ...):",
-   "es": "1/8 Idioma [%s] (it, en, ...):",
-   "de": "1/8 Sprache [%s] (it, en, ...):",
+   "it": "Lingua [%s] (it, en, ...):",
+   "en": "Language [%s] (it, en, ...):",
+   "es": "Idioma [%s] (it, en, ...):",
+   "de": "Sprache [%s] (it, en, ...):",
    "scope": "fw",
-   "zh": "1/8 语言 [%s] (it, en, ...):"
+   "zh": "语言 [%s] (it, en, ...):"
   },
   {
-   "it": "2/8 Paese, codice di 2 lettere (es. IT) [%s]:",
-   "en": "2/8 Country, 2-letter code (e.g. IT) [%s]:",
-   "es": "2/8 Pais, codigo de 2 letras (p. ej. IT) [%s]:",
-   "de": "2/8 Land, 2-Buchstaben-Code (z. B. IT) [%s]:",
+   "it": "Paese, codice di 2 lettere (es. IT) [%s]:",
+   "en": "Country, 2-letter code (e.g. IT) [%s]:",
+   "es": "Pais, codigo de 2 letras (p. ej. IT) [%s]:",
+   "de": "Land, 2-Buchstaben-Code (z. B. IT) [%s]:",
    "scope": "fw",
-   "zh": "2/8 国家，两位字母代码（例如 IT）[%s]:"
+   "zh": "国家，两位字母代码（例如 IT）[%s]:"
   },
   {
-   "it": "3/8 Nome della scheda [%s]:",
-   "en": "3/8 Board name [%s]:",
-   "es": "3/8 Nombre de la placa [%s]:",
-   "de": "3/8 Name des Boards [%s]:",
+   "it": "Nome della scheda [%s]:",
+   "en": "Board name [%s]:",
+   "es": "Nombre de la placa [%s]:",
+   "de": "Name des Boards [%s]:",
    "scope": "fw",
-   "zh": "3/8 开发板名称 [%s]:"
+   "zh": "开发板名称 [%s]:"
   },
   {
-   "it": "4/8 Antenna: i = interna, e = esterna [i]:",
-   "en": "4/8 Antenna: i = internal, e = external [i]:",
-   "es": "4/8 Antena: i = interna, e = externa [i]:",
-   "de": "4/8 Antenne: i = intern, e = extern [i]:",
+   "it": "Antenna: i = interna, e = esterna [i]:",
+   "en": "Antenna: i = internal, e = external [i]:",
+   "es": "Antena: i = interna, e = externa [i]:",
+   "de": "Antenne: i = intern, e = extern [i]:",
    "scope": "fw",
-   "zh": "4/8 天线：i = 内部，e = 外部 [i]:"
+   "zh": "天线：i = 内部，e = 外部 [i]:"
   },
   {
-   "it": "6/8 Amministratore gia impostato. Invio = tieni, oppure scrivi la nuova password:",
-   "en": "6/8 Administrator already set. Enter = keep, or type the new password:",
-   "es": "6/8 Administrador ya configurado. Intro = mantener, o escribe la nueva contrasena:",
-   "de": "6/8 Administrator schon eingerichtet. Enter = behalten, oder neues Passwort eingeben:",
+   "it": "Amministratore gia impostato. Invio = tieni, oppure scrivi la nuova password:",
+   "en": "Administrator already set. Enter = keep, or type the new password:",
+   "es": "Administrador ya configurado. Intro = mantener, o escribe la nueva contrasena:",
+   "de": "Administrator schon eingerichtet. Enter = behalten, oder neues Passwort eingeben:",
    "scope": "fw",
-   "zh": "6/8 Administrator already set. Enter = keep, or type the new password:"
+   "zh": "Administrator already set. Enter = keep, or type the new password:"
   },
   {
-   "it": "6/8 Scegli la password dell'amministratore '%s' (almeno 6 caratteri; si vede mentre scrivi: fallo in un luogo sicuro):",
-   "en": "6/8 Choose the password of administrator '%s' (at least 6 characters; it is visible while you type: do it somewhere safe):",
-   "es": "6/8 Elige la contrasena del administrador '%s' (al menos 6 caracteres; se ve mientras escribes: hazlo en un lugar seguro):",
-   "de": "6/8 Passwort des Administrators '%s' waehlen (mindestens 6 Zeichen; es ist beim Tippen sichtbar: an einem sicheren Ort tun):",
+   "it": "Scegli la password dell'amministratore '%s' (almeno 6 caratteri; si vede mentre scrivi: fallo in un luogo sicuro):",
+   "en": "Choose the password of administrator '%s' (at least 6 characters; it is visible while you type: do it somewhere safe):",
+   "es": "Elige la contrasena del administrador '%s' (al menos 6 caracteres; se ve mientras escribes: hazlo en un lugar seguro):",
+   "de": "Passwort des Administrators '%s' waehlen (mindestens 6 Zeichen; es ist beim Tippen sichtbar: an einem sicheren Ort tun):",
    "scope": "fw",
-   "zh": "6/8 选择管理员密码 '%s'（至少 6 个字符；输入时可见：请在安全的地方操作）:"
+   "zh": "选择管理员密码 '%s'（至少 6 个字符；输入时可见：请在安全的地方操作）:"
   },
   {
-   "it": "7/8 Collegare la Wi-Fi di casa? s = si, Invio = no (hotspot e HTTP restano accesi):",
-   "en": "7/8 Connect the home Wi-Fi? s = yes, Enter = no (hotspot and HTTP stay on):",
-   "es": "7/8 Conectar la Wi-Fi de casa? s = si, Intro = no (hotspot y HTTP siguen activos):",
-   "de": "7/8 Heim-WLAN verbinden? s = ja, Enter = nein (Hotspot und HTTP bleiben an):",
+   "it": "Collegare la Wi-Fi di casa? s = si, Invio = no (hotspot e HTTP restano accesi):",
+   "en": "Connect the home Wi-Fi? s = yes, Enter = no (hotspot and HTTP stay on):",
+   "es": "Conectar la Wi-Fi de casa? s = si, Intro = no (hotspot y HTTP siguen activos):",
+   "de": "Heim-WLAN verbinden? s = ja, Enter = nein (Hotspot und HTTP bleiben an):",
    "scope": "fw",
-   "zh": "7/8 Connect the home Wi-Fi? s = yes, Enter = no (hotspot and HTTP stay on):"
+   "zh": "Connect the home Wi-Fi? s = yes, Enter = no (hotspot and HTTP stay on):"
   },
   {
-   "it": "8/8 Ora a mano, AAAA-MM-GG HH:MM (Invio = salta):",
-   "en": "8/8 Time by hand, YYYY-MM-DD HH:MM (Enter = skip):",
-   "es": "8/8 Hora a mano, AAAA-MM-DD HH:MM (Intro = saltar):",
-   "de": "8/8 Uhrzeit von Hand, JJJJ-MM-TT HH:MM (Enter = ueberspringen):",
+   "it": "Ora a mano, AAAA-MM-GG HH:MM (Invio = salta):",
+   "en": "Time by hand, YYYY-MM-DD HH:MM (Enter = skip):",
+   "es": "Hora a mano, AAAA-MM-DD HH:MM (Intro = saltar):",
+   "de": "Uhrzeit von Hand, JJJJ-MM-TT HH:MM (Enter = ueberspringen):",
    "scope": "fw",
-   "zh": "8/8 Time by hand, YYYY-MM-DD HH:MM (Enter = skip):"
+   "zh": "Time by hand, YYYY-MM-DD HH:MM (Enter = skip):"
   },
   {
    "it": "Configurazione finita.",
@@ -14262,12 +14262,12 @@
    "zh": "检查项：%d"
   },
   {
-   "it": "Controllo non valido (switch, slider, color, text, button, chart)",
-   "en": "Invalid control (switch, slider, color, text, button, chart)",
-   "es": "Control no valido (switch, slider, color, text, button, chart)",
-   "de": "Ungueltiges Bedienelement (switch, slider, color, text, button, chart)",
+   "it": "Controllo non valido (switch, slider, color, text, info, radar, button, chart)",
+   "en": "Invalid control (switch, slider, color, text, info, radar, button, chart)",
+   "es": "Control no valido (switch, slider, color, text, info, radar, button, chart)",
+   "de": "Ungueltiges Bedienelement (switch, slider, color, text, info, radar, button, chart)",
    "scope": "fw",
-   "zh": "无效检查项（开关、滑块、颜色、文本、按钮、图表）"
+   "zh": "无效控件（switch、slider、color、text、info、radar、button、chart）"
   },
   {
    "it": "Dati iniziali: %d",
@@ -14582,12 +14582,12 @@
    "zh": "名称（与文件名相同），标题，版本，作者，用途（权限：led_rgb1, led1, time, temp, log, logread, act, btn, mqtt, ble, files, gpio:N），角色（管理员或操作员）"
   },
   {
-   "it": "un controllo per riga: switch, slider, color, text, button, chart, con id e label",
-   "en": "one control per line: switch, slider, color, text, button, chart, with id and label",
-   "es": "un control por linea: switch, slider, color, text, button, chart, con id y label",
-   "de": "ein Bedienelement pro Zeile: switch, slider, color, text, button, chart, mit id und label",
+   "it": "un controllo per riga: switch, slider, color, text, info (testo in sola lettura), radar (nodi intorno alla scheda, sola lettura), button, chart, con id e label",
+   "en": "one control per line: switch, slider, color, text, info (read-only text), radar (nodes around the board, read-only), button, chart, with id and label",
+   "es": "un control por linea: switch, slider, color, text, info (texto de solo lectura), radar (nodos alrededor de la placa, solo lectura), button, chart, con id y label",
+   "de": "ein Bedienelement pro Zeile: switch, slider, color, text, info (nur lesbarer Text), radar (Knoten um die Platine, nur lesbar), button, chart, mit id und label",
    "scope": "web",
-   "zh": "每行一个控件：开关、滑块、颜色、文本、按钮、图表，带有 id 和标签"
+   "zh": "每行一个控件：switch、slider、color、text、info（只读文本）、radar（开发板周围的节点，只读）、button、chart，带有 id 和 label"
   },
   {
    "it": "un solo disegno svg con forme semplici, massimo 2 KB",
@@ -15966,12 +15966,12 @@
    "zh": "快速点击"
   },
   {
-   "it": "Esce dal modo aereo",
-   "en": "Leaves airplane mode",
-   "es": "Sale del modo avion",
-   "de": "Beendet den Flugmodus",
+   "it": "Esce dal modo aereo e sblocca Wi-Fi e hotspot",
+   "en": "Leaves airplane mode and unblocks Wi-Fi and hotspot",
+   "es": "Sale del modo avion y desbloquea Wi-Fi y hotspot",
+   "de": "Beendet den Flugmodus und entsperrt WLAN und Hotspot",
    "scope": "fw",
-   "zh": "退出空中模式"
+   "zh": "退出飞行模式并解除 Wi-Fi 和热点的阻止"
   },
   {
    "it": "Fa l'arcobaleno sul LED (trova la scheda)",
@@ -16030,6 +16030,14 @@
    "zh": "3 次点击"
   },
   {
+   "it": "4 click",
+   "en": "4 clicks",
+   "es": "4 clics",
+   "de": "4 Klicks",
+   "scope": "web",
+   "zh": "4 次点击"
+  },
+  {
    "it": "Azioni dei click",
    "en": "Click actions",
    "es": "Acciones de los clics",
@@ -16078,12 +16086,12 @@
    "zh": "开发板的物理按键（BOOT，GPIO0）：长按（2、8 和 20 秒）用于恢复系统且不可更改。"
   },
   {
-   "it": "Premi e lascia il tasto in fretta, 1, 2 o 3 volte: la scheda aspetta mezzo secondo dopo l'ultimo click e poi fa l'azione scelta. Il LED fa un lampo quando ha capito.",
-   "en": "Press and release the button quickly, 1, 2 or 3 times: the board waits half a second after the last click and then does the chosen action. The LED flashes when it understood.",
-   "es": "Pulsa y suelta el boton rapido, 1, 2 o 3 veces: la placa espera medio segundo tras el ultimo clic y hace la accion elegida. El LED parpadea cuando lo ha entendido.",
-   "de": "Druecke und lasse die Taste schnell los, 1, 2 oder 3 Mal: Die Platine wartet eine halbe Sekunde nach dem letzten Klick und fuehrt dann die gewaehlte Aktion aus. Die LED blitzt, wenn sie es verstanden hat.",
+   "it": "Premi e lascia il tasto in fretta, da 1 a 4 volte: la scheda aspetta mezzo secondo dopo l'ultimo click e poi fa l'azione scelta. Il LED fa un lampo quando ha capito.",
+   "en": "Press and release the button quickly, 1 to 4 times: the board waits half a second after the last click and then does the chosen action. The LED flashes when it understood.",
+   "es": "Pulsa y suelta el boton rapido, de 1 a 4 veces: la placa espera medio segundo tras el ultimo clic y hace la accion elegida. El LED parpadea cuando lo ha entendido.",
+   "de": "Druecke und lasse die Taste schnell los, 1 bis 4 Mal: Die Platine wartet eine halbe Sekunde nach dem letzten Klick und fuehrt dann die gewaehlte Aktion aus. Die LED blitzt, wenn sie es verstanden hat.",
    "scope": "web",
-   "zh": "快速按下并松开按钮 1、2 或 3 次：开发板会在最后一次点击后等待半秒钟，然后执行所选操作。LED 会闪烁以表示已理解。"
+   "zh": "快速按下并松开按钮 1 到 4 次：开发板会在最后一次点击后等待半秒钟，然后执行所选操作。LED 会闪烁以表示已理解。"
   },
   {
    "it": "prova: non eseguito",
@@ -16838,12 +16846,12 @@
    "zh": "无 Web 连接"
   },
   {
-   "it": "UTENTE     RUOLO          VIA   INDIRIZZO           DA  FERMO  ULTIMA AZIONE",
-   "en": "USER       ROLE           VIA   ADDRESS            FOR   IDLE  LAST ACTION",
-   "es": "USUARIO    ROL            VIA   DIRECCION        DESDE  INACT  ULTIMA ACCION",
-   "de": "BENUTZER   ROLLE          VIA   ADRESSE           SEIT   RUHT  LETZTE AKTION",
+   "it": "UTENTE     RUOLO          VIA       INDIRIZZO           DA  FERMO  ULTIMA AZIONE",
+   "en": "USER       ROLE           VIA       ADDRESS            FOR   IDLE  LAST ACTION",
+   "es": "USUARIO    ROL            VIA       DIRECCION        DESDE  INACT  ULTIMA ACCION",
+   "de": "BENUTZER   ROLLE          VIA       ADRESSE           SEIT   RUHT  LETZTE AKTION",
    "scope": "fw",
-   "zh": "用户     角色        路径    地址           状态  停止  最后操作"
+   "zh": "用户     角色        路径        地址           状态  停止  最后操作"
   },
   {
    "it": "sbloccata",
@@ -16854,28 +16862,28 @@
    "zh": "已解锁"
   },
   {
-   "it": "seriale (USB): %s",
-   "en": "serial (USB): %s",
-   "es": "serie (USB): %s",
-   "de": "seriell (USB): %s",
+   "it": "shell-usb: %s",
+   "en": "shell-usb: %s",
+   "es": "shell-usb: %s",
+   "de": "shell-usb: %s",
    "scope": "fw",
-   "zh": "串行 (USB): %s"
+   "zh": "shell-usb: %s"
   },
   {
-   "it": "seriale (USB): %s, ultimo comando '%s' %lu s fa",
-   "en": "serial (USB): %s, last command '%s' %lu s ago",
-   "es": "serie (USB): %s, ultimo comando '%s' hace %lu s",
-   "de": "seriell (USB): %s, letzter Befehl '%s' vor %lu s",
+   "it": "shell-usb: %s, ultimo comando '%s' %lu s fa",
+   "en": "shell-usb: %s, last command '%s' %lu s ago",
+   "es": "shell-usb: %s, ultimo comando '%s' hace %lu s",
+   "de": "shell-usb: %s, letzter Befehl '%s' vor %lu s",
    "scope": "fw",
-   "zh": "串行 (USB): %s, 最后命令 '%s' %lu 秒前"
+   "zh": "shell-usb: %s, 最后命令 '%s' %lu 秒前"
   },
   {
-   "it": "seriale: comandi spenti",
-   "en": "serial: commands off",
-   "es": "serie: comandos desactivados",
-   "de": "seriell: Befehle aus",
+   "it": "shell-usb: comandi spenti",
+   "en": "shell-usb: commands off",
+   "es": "shell-usb: comandos desactivados",
+   "de": "shell-usb: Befehle aus",
    "scope": "fw",
-   "zh": "串行：命令已关闭"
+   "zh": "shell-usb: 命令已关闭"
   },
   {
    "it": "Collegati: {0}",
@@ -16950,12 +16958,36 @@
    "zh": "未记录任何崩溃"
   },
   {
-   "it": "Per file e riga: xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <indirizzi> (con il .elf della stessa versione)",
-   "en": "For file and line: xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <addresses> (with the .elf of the same version)",
-   "es": "Para archivo y linea: xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <direcciones> (con el .elf de la misma version)",
-   "de": "Fuer Datei und Zeile: xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <Adressen> (mit der .elf derselben Version)",
+   "it": "Per file e riga: %s -pfiaC -e VesevOS.elf <indirizzi> (con il .elf della stessa versione)",
+   "en": "For file and line: %s -pfiaC -e VesevOS.elf <addresses> (with the .elf of the same version)",
+   "es": "Para archivo y linea: %s -pfiaC -e VesevOS.elf <direcciones> (con el .elf de la misma version)",
+   "de": "Fuer Datei und Zeile: %s -pfiaC -e VesevOS.elf <Adressen> (mit der .elf derselben Version)",
    "scope": "fw",
-   "zh": "对于文件和行：xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <indirizzi> (使用相同版本的 .elf 文件)"
+   "zh": "文件和行：%s -pfiaC -e VesevOS.elf <地址>（使用相同版本的 .elf 文件）"
+  },
+  {
+   "it": "Thread spento: accendilo prima di cercare le reti",
+   "en": "Thread is off: turn it on before searching for networks",
+   "es": "Thread apagado: enciendelo antes de buscar redes",
+   "de": "Thread ist aus: vor der Netzsuche einschalten",
+   "scope": "fw",
+   "zh": "Thread 已关闭：搜索网络前请先开启"
+  },
+  {
+   "it": "Ricerca delle reti Thread gia in corso (o ingresso con codice): riprova tra poco",
+   "en": "Thread network search already running (or joining with code): try again shortly",
+   "es": "Busqueda de redes Thread ya en curso (o ingreso con codigo): reintenta en breve",
+   "de": "Suche nach Thread-Netzen laeuft bereits (oder Beitritt mit Code): gleich erneut versuchen",
+   "scope": "fw",
+   "zh": "Thread 网络搜索已在进行（或正在用代码加入）：请稍后重试"
+  },
+  {
+   "it": "Ricerca delle reti Thread non partita",
+   "en": "Thread network search did not start",
+   "es": "La busqueda de redes Thread no arranco",
+   "de": "Suche nach Thread-Netzen nicht gestartet",
+   "scope": "fw",
+   "zh": "Thread 网络搜索未启动"
   },
   {
    "it": "Crash di prova: la scheda si riavvia e lascia il rapporto (comando crash)",
@@ -18998,12 +19030,12 @@
    "zh": "(未知)"
   },
   {
-   "it": "Seriale: accesso non riuscito (utente %s, %s)",
-   "en": "Serial: login failed (user %s, %s)",
-   "es": "Serie: inicio de sesion fallido (usuario %s, %s)",
-   "de": "Seriell: Anmeldung fehlgeschlagen (Benutzer %s, %s)",
+   "it": "shell-usb: accesso non riuscito (utente %s, %s)",
+   "en": "shell-usb: login failed (user %s, %s)",
+   "es": "shell-usb: inicio de sesion fallido (usuario %s, %s)",
+   "de": "shell-usb: Anmeldung fehlgeschlagen (Benutzer %s, %s)",
    "scope": "fw",
-   "zh": "Seriale: 登录失败 (用户 %s, %s)"
+   "zh": "shell-usb: 登录失败 (用户 %s, %s)"
   },
   {
    "it": "codice MFA",
@@ -19022,20 +19054,20 @@
    "zh": "用户名或密码"
   },
   {
-   "it": "Seriale: accesso di %s",
-   "en": "Serial: login of %s",
-   "es": "Serie: inicio de sesion de %s",
-   "de": "Seriell: Anmeldung von %s",
+   "it": "shell-usb: accesso di %s",
+   "en": "shell-usb: login of %s",
+   "es": "shell-usb: inicio de sesion de %s",
+   "de": "shell-usb: Anmeldung von %s",
    "scope": "fw",
-   "zh": "串口：%s 登录"
+   "zh": "shell-usb: %s 登录"
   },
   {
-   "it": "Seriale: uscita di %s",
-   "en": "Serial: logout of %s",
-   "es": "Serie: cierre de sesion de %s",
-   "de": "Seriell: Abmeldung von %s",
+   "it": "shell-usb: uscita di %s",
+   "en": "shell-usb: logout of %s",
+   "es": "shell-usb: cierre de sesion de %s",
+   "de": "shell-usb: Abmeldung von %s",
    "scope": "fw",
-   "zh": "串口：%s 登出"
+   "zh": "shell-usb: %s 登出"
   },
   {
    "it": "L'ora della scheda non e sincronizzata: non posso controllare il codice a 6 cifre. Scrivi un codice di recupero (XXXX-XXXX).",
@@ -19950,12 +19982,12 @@
    "zh": "显示命令手册：描述、用法、选项、别名和最小角色。"
   },
   {
-   "it": "Mostra o cambia l'azione di 1, 2 o 3 click sul tasto fisico: none (niente), airplane (modo aereo), wps, find (trova la scheda).",
-   "en": "Shows or changes the action of 1, 2 or 3 clicks on the physical button: none, airplane (airplane mode), wps, find (find the board).",
-   "es": "Muestra o cambia la accion de 1, 2 o 3 clics en el boton fisico: none (nada), airplane (modo avion), wps, find (encuentra la placa).",
-   "de": "Zeigt oder aendert die Aktion von 1, 2 oder 3 Klicks auf die physische Taste: none (nichts), airplane (Flugmodus), wps, find (Platine finden).",
+   "it": "Mostra o cambia l'azione da 1 a 4 click sul tasto fisico: none, airplane (modo aereo), wps, find (trova la scheda), thread-join (entra nella rete Thread, C6 e H2).",
+   "en": "Shows or changes the action of 1 to 4 clicks on the physical button: none, airplane (airplane mode), wps, find (find the board), thread-join (joins the Thread network, C6 and H2).",
+   "es": "Muestra o cambia la accion de 1 a 4 clics en el boton fisico: none, airplane (modo avion), wps, find (encuentra la placa), thread-join (entra en la red Thread, C6 y H2).",
+   "de": "Zeigt oder aendert die Aktion von 1 bis 4 Klicks auf die physische Taste: none, airplane (Flugmodus), wps, find (Platine finden), thread-join (tritt dem Thread-Netz bei, C6 und H2).",
    "scope": "fw",
-   "zh": "显示或更改物理按键点击 1、2 或 3 次的操作：none（无）、airplane（飞行模式）、wps、find（查找板卡）。"
+   "zh": "显示或更改物理按键点击 1 到 4 次的操作：none、airplane（飞行模式）、wps、find（查找板卡）、thread-join（加入 Thread 网络，C6 和 H2）。"
   },
   {
    "it": "Mostra o cambia paese, potenza di trasmissione e antenna della radio Wi-Fi. Cambiare e solo per l'Admin.",
@@ -20140,14 +20172,6 @@
    "de": "Nutzung: airplane on [boot|<N>s|<N>m|<N>h|HH:MM|fixed]  /  airplane off",
    "scope": "fw",
    "zh": "用法：airplane on [boot|<N>s|<N>m|<N>h|HH:MM|fixed]  /  airplane off"
-  },
-  {
-   "it": "Uso: btn [1|2|3 none|airplane|wps|find]",
-   "en": "Usage: btn [1|2|3 none|airplane|wps|find]",
-   "es": "Uso: btn [1|2|3 none|airplane|wps|find]",
-   "de": "Aufruf: btn [1|2|3 none|airplane|wps|find]",
-   "scope": "fw",
-   "zh": "用法：btn [1|2|3 none|airplane|wps|find]"
   },
   {
    "it": "Uso: led_rgb1 brightness 0-255",
@@ -20686,12 +20710,28 @@
    "zh": "日志：最后几行、清空、级别"
   },
   {
-   "it": "rete e indirizzo",
-   "en": "network and address",
-   "es": "red y direccion",
-   "de": "Netz und Adresse",
+   "it": "interfacce di rete, stato e indirizzi",
+   "en": "network interfaces, state and addresses",
+   "es": "interfaces de red, estado y direcciones",
+   "de": "Netzwerkschnittstellen, Status und Adressen",
    "scope": "fw",
-   "zh": "网络和地址"
+   "zh": "网络接口、状态和地址"
+  },
+  {
+   "it": "    rete \"%s\", %d dBm, canale %d, gateway %s",
+   "en": "    network \"%s\", %d dBm, channel %d, gateway %s",
+   "es": "    red \"%s\", %d dBm, canal %d, puerta de enlace %s",
+   "de": "    Netz \"%s\", %d dBm, Kanal %d, Gateway %s",
+   "scope": "fw",
+   "zh": "    网络 \"%s\"，%d dBm，信道 %d，网关 %s"
+  },
+  {
+   "it": "Questa scheda non ha il Wi-Fi",
+   "en": "This board has no Wi-Fi",
+   "es": "Esta placa no tiene Wi-Fi",
+   "de": "Diese Platine hat kein WLAN",
+   "scope": "fw",
+   "zh": "此板没有 Wi-Fi"
   },
   {
    "it": "rete tra schede",
@@ -25942,12 +25982,12 @@
    "zh": "进行中：{0}，内存 {1}。"
   },
   {
-   "it": "Le app stanno nella cartella /bin. Si avviano, si fermano e si eliminano da qui. Le app con una pagina propria si aprono dal nome e si comandano dai loro controlli. Un'app con pagina gira da sola: mentre gira non parte nessuno script.",
-   "en": "Apps live in the /bin folder. You start, stop and delete them from here. Apps with their own page open from the name and are driven by their controls. An app with a page runs alone: while it runs no script starts.",
-   "es": "Las apps están en la carpeta /bin. Desde aquí se inician, se detienen y se eliminan. Las apps con página propia se abren desde el nombre y se manejan con sus controles. Una app con página funciona sola: mientras funciona no arranca ningún script.",
-   "de": "Die Apps liegen im Ordner /bin. Von hier werden sie gestartet, gestoppt und geloescht. Apps mit eigener Seite oeffnen sich ueber den Namen und werden ueber ihre Bedienelemente gesteuert. Eine App mit Seite laeuft allein: waehrend sie laeuft, startet kein Skript.",
+   "it": "Le app stanno nella cartella /bin. Si avviano, si fermano e si eliminano da qui. Le app con una pagina propria si aprono dal nome e si comandano dai loro controlli. Piu app possono restare avviate insieme: girano a turno e le reti (Thread, ponte) lavorano anche mentre un'app aspetta il suo turno. Mentre gira un'app non parte nessuno script.",
+   "en": "Apps live in the /bin folder. You start, stop and delete them from here. Apps with their own page open from the name and are driven by their controls. Several apps can stay started together: they run in turns, and the networks (Thread, bridge) keep working while an app waits for its turn. While an app runs no script starts.",
+   "es": "Las apps están en la carpeta /bin. Desde aquí se inician, se detienen y se eliminan. Las apps con página propia se abren desde el nombre y se manejan con sus controles. Varias apps pueden quedar iniciadas a la vez: funcionan por turnos y las redes (Thread, puente) siguen trabajando mientras una app espera su turno. Mientras funciona una app no arranca ningún script.",
+   "de": "Die Apps liegen im Ordner /bin. Von hier werden sie gestartet, gestoppt und geloescht. Apps mit eigener Seite oeffnen sich ueber den Namen und werden ueber ihre Bedienelemente gesteuert. Mehrere Apps koennen gleichzeitig gestartet bleiben: sie laufen abwechselnd, und die Netze (Thread, Bruecke) arbeiten weiter, waehrend eine App auf ihren Zug wartet. Waehrend eine App laeuft, startet kein Skript.",
    "scope": "web",
-   "zh": "应用程序位于 /bin 文件夹中。它们在此启动、停止和删除。拥有独立页面的应用程序通过名称打开，并通过其控件进行控制。一个带页面的应用程序会自动运行：在运行时不会启动任何脚本。"
+   "zh": "应用程序位于 /bin 文件夹中。它们在此启动、停止和删除。拥有独立页面的应用程序通过名称打开，并通过其控件进行控制。多个应用程序可以同时保持启动：它们轮流运行，在某个应用程序等待轮次时，网络（Thread、网桥）仍继续工作。应用程序运行时不会启动任何脚本。"
   },
   {
    "it": "Lettura: {0}. Scrittura e comandi: {1}. In uso ora: {2}.",
@@ -26750,12 +26790,12 @@
    "zh": "microSD (未挂载)"
   },
   {
-   "it": "Uso: app list | app info <nome> | app start <nome> | app stop <nome> | app set <nome> <id> <valore> | app data <nome> [flash|sd] | app out",
-   "en": "Usage: app list | app info <name> | app start <name> | app stop <name> | app set <name> <id> <value> | app data <name> [flash|sd] | app out",
-   "es": "Uso: app list | app info <nombre> | app start <nombre> | app stop <nombre> | app set <nombre> <id> <valor> | app data <nombre> [flash|sd] | app out",
-   "de": "Verwendung: app list | app info <Name> | app start <Name> | app stop <Name> | app set <Name> <id> <Wert> | app data <Name> [flash|sd] | app out",
+   "it": "Uso: app list | app info <nome> | app start <nome> | app stop <nome> | app set <nome> <id> <valore> | app data <nome> [flash|sd] | app out [nome] | app limit [N]",
+   "en": "Usage: app list | app info <name> | app start <name> | app stop <name> | app set <name> <id> <value> | app data <name> [flash|sd] | app out [name] | app limit [N]",
+   "es": "Uso: app list | app info <nombre> | app start <nombre> | app stop <nombre> | app set <nombre> <id> <valor> | app data <nombre> [flash|sd] | app out [nombre] | app limit [N]",
+   "de": "Verwendung: app list | app info <Name> | app start <Name> | app stop <Name> | app set <Name> <id> <Wert> | app data <Name> [flash|sd] | app out [Name] | app limit [N]",
    "scope": "fw",
-   "zh": "Usage: app list | app info <name> | app start <name> | app stop <name> | app set <name> <id> <value> | app data <name> [flash|sd] | app out"
+   "zh": "用法：app list | app info <名称> | app start <名称> | app stop <名称> | app set <名称> <id> <值> | app data <名称> [flash|sd] | app out [名称] | app limit [N]"
   },
   {
    "it": "Uso: vesevos-elf run|ps|kill|which|list|install|quarantine|unquarantine|data|driver|test",
@@ -27107,7 +27147,7 @@
    "es": "El sueno ligero esta suspendido: el standby usa el sueno profundo y la placa arranca de cero al despertar",
    "de": "Der leichte Schlaf ist ausgesetzt: Standby nutzt den Tiefschlaf und das Board startet beim Aufwachen neu",
    "scope": "fw",
-   "zh": "\u8f7b\u5ea6\u4f11\u7720\u5df2\u6682\u505c\uff1a\u5f85\u673a\u4f7f\u7528\u6df1\u5ea6\u4f11\u7720\uff0c\u5524\u9192\u65f6\u677f\u5b50\u4f1a\u4ece\u5934\u542f\u52a8"
+   "zh": "轻度休眠已暂停：待机使用深度休眠，唤醒时板子会从头启动"
   },
   {
    "it": "Esito",
@@ -27715,14 +27755,6 @@
    "es": "hora no establecida",
    "de": "Uhrzeit nicht eingestellt",
    "zh": "未设置时间",
-   "scope": "web"
-  },
-  {
-   "it": "web",
-   "en": "web",
-   "es": "web",
-   "de": "Web",
-   "zh": "网页",
    "scope": "web"
   },
   {
@@ -29262,12 +29294,12 @@
    "zh": "设置完成后，如果已配置家里的 Wi-Fi，热点保持关闭：可在页面（服务）中开启，或按 BOOT 键 8 秒。它为每块板子使用不同的密码（可在向导中看到）。"
   },
   {
-   "it": "5/8 Hotspot: %s  password (vale a guida finita): %s",
-   "en": "5/8 Hotspot: %s  password (valid when the setup is done): %s",
-   "es": "5/8 Hotspot: %s  contrasena (vale al terminar la guia): %s",
-   "de": "5/8 Hotspot: %s  Passwort (gilt nach der Einrichtung): %s",
+   "it": "Hotspot: %s  password (vale a guida finita): %s",
+   "en": "Hotspot: %s  password (valid when the setup is done): %s",
+   "es": "Hotspot: %s  contrasena (vale al terminar la guia): %s",
+   "de": "Hotspot: %s  Passwort (gilt nach der Einrichtung): %s",
    "scope": "fw",
-   "zh": "5/8 热点：%s 密码（设置完成后生效）：%s"
+   "zh": "热点：%s 密码（设置完成后生效）：%s"
   },
   {
    "it": "NET: client entrato %s aid %d",
@@ -30646,12 +30678,12 @@
    "zh": "'led_rgb1' 别名：执行完全相同操作，使用相同参数和角色（操作员读取，管理员更改，除非规则使用）。完整手册与'led_rgb1'相同：man led_rgb1。"
   },
   {
-   "it": "Mostra o cambia l'azione di 1, 2 o 3 click sul tasto fisico: none (niente), airplane (modo aereo), wps, find (trova la scheda).",
-   "en": "Shows or changes the action of 1, 2 or 3 clicks on the physical button: none, airplane (airplane mode), wps, find (find the board).",
-   "es": "Muestra o cambia la accion de 1, 2 o 3 clics en el boton fisico: none (nada), airplane (modo avion), wps, find (encuentra la placa).",
-   "de": "Zeigt oder aendert die Aktion von 1, 2 oder 3 Klicks auf die physische Taste: none (nichts), airplane (Flugmodus), wps, find (Platine finden).",
+   "it": "Mostra o cambia l'azione da 1 a 4 click sul tasto fisico: none, airplane (modo aereo), wps, find (trova la scheda), thread-join (entra nella rete Thread, C6 e H2).",
+   "en": "Shows or changes the action of 1 to 4 clicks on the physical button: none, airplane (airplane mode), wps, find (find the board), thread-join (joins the Thread network, C6 and H2).",
+   "es": "Muestra o cambia la accion de 1 a 4 clics en el boton fisico: none, airplane (modo avion), wps, find (encuentra la placa), thread-join (entra en la red Thread, C6 y H2).",
+   "de": "Zeigt oder aendert die Aktion von 1 bis 4 Klicks auf die physische Taste: none, airplane (Flugmodus), wps, find (Platine finden), thread-join (tritt dem Thread-Netz bei, C6 und H2).",
    "scope": "web",
-   "zh": "显示或更改物理按键点击 1、2 或 3 次的操作：none（无）、airplane（飞行模式）、wps、find（查找板卡）。"
+   "zh": "显示或更改物理按键点击 1 到 4 次的操作：none、airplane（飞行模式）、wps、find（查找板卡）、thread-join（加入 Thread 网络，C6 和 H2）。"
   },
   {
    "it": "I vecchi nomi niente, aereo, wps e trova restano validi. Cambiare e solo per l'Admin.",
@@ -33212,6 +33244,1830 @@
    "de": "Diese Datei benoetigt eine neuere Firmware als die laufende: aktualisiere zuerst die Firmware",
    "scope": "fw",
    "zh": "此文件需要比当前更新的固件：请先更新固件"
+  },
+  {
+   "it": "Radio 802.15.4: solo un programma con il permesso puo usarla",
+   "en": "802.15.4 radio: only a program with the permission can use it",
+   "es": "Radio 802.15.4: solo un programa con el permiso puede usarla",
+   "de": "802.15.4-Funk: nur ein Programm mit der Berechtigung darf ihn benutzen",
+   "scope": "fw",
+   "zh": "802.15.4 无线电：只有具有权限的程序才能使用"
+  },
+  {
+   "it": "Radio 802.15.4 gia in uso dal programma %s",
+   "en": "802.15.4 radio already in use by program %s",
+   "es": "Radio 802.15.4 ya en uso por el programa %s",
+   "de": "802.15.4-Funk wird bereits von Programm %s benutzt",
+   "scope": "fw",
+   "zh": "程序 %s 正在使用 802.15.4 无线电"
+  },
+  {
+   "it": "Radio 802.15.4 spenta",
+   "en": "802.15.4 radio off",
+   "es": "Radio 802.15.4 apagada",
+   "de": "802.15.4-Funk aus",
+   "scope": "fw",
+   "zh": "802.15.4 无线电已关闭"
+  },
+  {
+   "it": "Radio 802.15.4 gia accesa",
+   "en": "802.15.4 radio already on",
+   "es": "Radio 802.15.4 ya encendida",
+   "de": "802.15.4-Funk bereits an",
+   "scope": "fw",
+   "zh": "802.15.4 无线电已打开"
+  },
+  {
+   "it": "Canale 802.15.4 non ammesso: da 11 a %d nel paese scelto",
+   "en": "802.15.4 channel not allowed: 11 to %d in the selected country",
+   "es": "Canal 802.15.4 no permitido: de 11 a %d en el pais elegido",
+   "de": "802.15.4-Kanal nicht erlaubt: 11 bis %d im gewaehlten Land",
+   "scope": "fw",
+   "zh": "不允许的 802.15.4 信道：所选国家为 11 至 %d"
+  },
+  {
+   "it": "Potenza 802.15.4 non ammessa: da %d a %d dBm nel paese scelto",
+   "en": "802.15.4 power not allowed: %d to %d dBm in the selected country",
+   "es": "Potencia 802.15.4 no permitida: de %d a %d dBm en el pais elegido",
+   "de": "802.15.4-Leistung nicht erlaubt: %d bis %d dBm im gewaehlten Land",
+   "scope": "fw",
+   "zh": "不允许的 802.15.4 功率：所选国家为 %d 至 %d dBm"
+  },
+  {
+   "it": "Radio 802.15.4: accensione non riuscita",
+   "en": "802.15.4 radio: could not turn on",
+   "es": "Radio 802.15.4: no se pudo encender",
+   "de": "802.15.4-Funk: Einschalten fehlgeschlagen",
+   "scope": "fw",
+   "zh": "802.15.4 无线电：无法打开"
+  },
+  {
+   "it": "Radio 802.15.4: operazione non riuscita",
+   "en": "802.15.4 radio: operation failed",
+   "es": "Radio 802.15.4: operacion fallida",
+   "de": "802.15.4-Funk: Vorgang fehlgeschlagen",
+   "scope": "fw",
+   "zh": "802.15.4 无线电：操作失败"
+  },
+  {
+   "it": "Radio 802.15.4: trama da 1 a %d byte",
+   "en": "802.15.4 radio: frame of 1 to %d bytes",
+   "es": "Radio 802.15.4: trama de 1 a %d bytes",
+   "de": "802.15.4-Funk: Rahmen mit 1 bis %d Byte",
+   "scope": "fw",
+   "zh": "802.15.4 无线电：帧长 1 至 %d 字节"
+  },
+  {
+   "it": "Radio 802.15.4: invio non riuscito o precedente ancora in corso",
+   "en": "802.15.4 radio: send failed or previous one still in progress",
+   "es": "Radio 802.15.4: envio fallido o el anterior aun en curso",
+   "de": "802.15.4-Funk: Senden fehlgeschlagen oder vorheriges noch aktiv",
+   "scope": "fw",
+   "zh": "802.15.4 无线电：发送失败或上一次仍在进行"
+  },
+  {
+   "it": "Radio 802.15.4 accesa dal programma %s",
+   "en": "802.15.4 radio turned on by program %s",
+   "es": "Radio 802.15.4 encendida por el programa %s",
+   "de": "802.15.4-Funk von Programm %s eingeschaltet",
+   "scope": "fw",
+   "zh": "程序 %s 打开了 802.15.4 无线电"
+  },
+  {
+   "it": "Radio 802.15.4 spenta (programma %s)",
+   "en": "802.15.4 radio turned off (program %s)",
+   "es": "Radio 802.15.4 apagada (programa %s)",
+   "de": "802.15.4-Funk ausgeschaltet (Programm %s)",
+   "scope": "fw",
+   "zh": "802.15.4 无线电已关闭（程序 %s）"
+  },
+  {
+   "it": "Bluetooth in uso dalla shell",
+   "en": "Bluetooth in use by the shell",
+   "es": "Bluetooth en uso por la shell",
+   "de": "Bluetooth wird von der Shell verwendet",
+   "scope": "fw",
+   "zh": "蓝牙正被 shell 使用"
+  },
+  {
+   "it": "shell-ble: accesso di %s",
+   "en": "shell-ble: login by %s",
+   "es": "shell-ble: acceso de %s",
+   "de": "shell-ble: Anmeldung von %s",
+   "scope": "fw",
+   "zh": "shell-ble: %s 登录"
+  },
+  {
+   "it": "shell-ble: accesso non riuscito (utente %s, %s)",
+   "en": "shell-ble: login failed (user %s, %s)",
+   "es": "shell-ble: acceso fallido (usuario %s, %s)",
+   "de": "shell-ble: Anmeldung fehlgeschlagen (Benutzer %s, %s)",
+   "scope": "fw",
+   "zh": "shell-ble: 登录失败（用户 %s，%s）"
+  },
+  {
+   "it": "shell-ble: uscita di %s",
+   "en": "shell-ble: logout of %s",
+   "es": "shell-ble: salida de %s",
+   "de": "shell-ble: Abmeldung von %s",
+   "scope": "fw",
+   "zh": "shell-ble: %s 退出"
+  },
+  {
+   "it": "Cancellare tutti i telefoni abbinati?",
+   "en": "Delete all paired phones?",
+   "es": "Borrar todos los telefonos emparejados?",
+   "de": "Alle gekoppelten Telefone loeschen?",
+   "scope": "fw",
+   "zh": "删除所有已配对的手机？"
+  },
+  {
+   "it": "Cancellazione non riuscita",
+   "en": "Deletion failed",
+   "es": "Borrado fallido",
+   "de": "Loeschen fehlgeschlagen",
+   "scope": "fw",
+   "zh": "删除失败"
+  },
+  {
+   "it": "Codice non valido: 6 cifre, la prima non zero",
+   "en": "Invalid code: 6 digits, the first one not zero",
+   "es": "Codigo no valido: 6 cifras, la primera distinta de cero",
+   "de": "Ungueltiger Code: 6 Ziffern, die erste nicht null",
+   "scope": "fw",
+   "zh": "代码无效：6 位数字，首位不能为零"
+  },
+  {
+   "it": "Confermi? Questa azione non si annulla. (s/n) ",
+   "en": "Confirm? This action cannot be undone. (y/n) ",
+   "es": "Confirmas? Esta accion no se puede deshacer. (s/n) ",
+   "de": "Bestaetigen? Diese Aktion kann nicht rueckgaengig gemacht werden. (j/n) ",
+   "scope": "fw",
+   "zh": "确认？此操作无法撤销。(y/n) "
+  },
+  {
+   "it": "Configurazione guidata dal Bluetooth. Invio = tieni il valore proposto, skip = salta il passo, quit = esci.",
+   "en": "Guided setup over Bluetooth. Enter = keep the proposed value, skip = skip the step, quit = exit.",
+   "es": "Configuracion guiada por Bluetooth. Intro = mantener el valor propuesto, skip = saltar el paso, quit = salir.",
+   "de": "Gefuehrte Einrichtung ueber Bluetooth. Enter = vorgeschlagenen Wert behalten, skip = Schritt ueberspringen, quit = beenden.",
+   "scope": "fw",
+   "zh": "通过蓝牙引导设置。回车 = 保留建议值，skip = 跳过此步，quit = 退出。"
+  },
+  {
+   "it": "Finestra di abbinamento Bluetooth",
+   "en": "Bluetooth pairing window",
+   "es": "Ventana de emparejamiento Bluetooth",
+   "de": "Bluetooth-Kopplungsfenster",
+   "scope": "fw",
+   "zh": "蓝牙配对窗口"
+  },
+  {
+   "it": "I 3 click aprono la finestra di abbinamento Bluetooth: non si cambiano",
+   "en": "3 clicks open the Bluetooth pairing window: they cannot be changed",
+   "es": "Los 3 clics abren la ventana de emparejamiento Bluetooth: no se pueden cambiar",
+   "de": "3 Klicks oeffnen das Bluetooth-Kopplungsfenster: nicht aenderbar",
+   "scope": "fw",
+   "zh": "按 3 次打开蓝牙配对窗口：不可更改"
+  },
+  {
+   "it": "La configurazione guidata e gia in corso dal Bluetooth.",
+   "en": "The guided setup is already running over Bluetooth.",
+   "es": "La configuracion guiada ya esta en curso por Bluetooth.",
+   "de": "Die gefuehrte Einrichtung laeuft bereits ueber Bluetooth.",
+   "scope": "fw",
+   "zh": "引导设置已在蓝牙上进行。"
+  },
+  {
+   "it": "La configurazione guidata e gia in corso dalla seriale.",
+   "en": "The guided setup is already running on the serial port.",
+   "es": "La configuracion guiada ya esta en curso por el puerto serie.",
+   "de": "Die gefuehrte Einrichtung laeuft bereits ueber die serielle Schnittstelle.",
+   "scope": "fw",
+   "zh": "引导设置已在串口上进行。"
+  },
+  {
+   "it": "La scheda non ha ancora la password dell'Amministratore: scrivi setup.",
+   "en": "The board has no Administrator password yet: type setup.",
+   "es": "La placa aun no tiene la contrasena del Administrador: escribe setup.",
+   "de": "Das Board hat noch kein Administrator-Passwort: setup eingeben.",
+   "scope": "fw",
+   "zh": "开发板还没有管理员密码：请输入 setup。"
+  },
+  {
+   "it": "La shell Bluetooth e spenta: accendila per vedere i telefoni abbinati.",
+   "en": "The Bluetooth shell is off: turn it on to see the paired phones.",
+   "es": "La shell Bluetooth esta apagada: enciendela para ver los telefonos emparejados.",
+   "de": "Die Bluetooth-Shell ist aus: einschalten, um die gekoppelten Telefone zu sehen.",
+   "scope": "fw",
+   "zh": "蓝牙 shell 已关闭：打开后才能查看已配对的手机。"
+  },
+  {
+   "it": "Nessun codice: abbinamento diretto (modo none)",
+   "en": "No code: direct pairing (mode none)",
+   "es": "Sin codigo: emparejamiento directo (modo none)",
+   "de": "Kein Code: direkte Kopplung (Modus none)",
+   "scope": "fw",
+   "zh": "无代码：直接配对（模式 none）"
+  },
+  {
+   "it": "Nessun telefono abbinato",
+   "en": "No paired phones",
+   "es": "Ningun telefono emparejado",
+   "de": "Keine gekoppelten Telefone",
+   "scope": "fw",
+   "zh": "没有已配对的手机"
+  },
+  {
+   "it": "Password: ",
+   "en": "Password: ",
+   "es": "Contrasena: ",
+   "de": "Passwort: ",
+   "scope": "fw",
+   "zh": "密码： "
+  },
+  {
+   "it": "Primo avvio: scrivi setup per la configurazione guidata (crea la password dell'Amministratore).",
+   "en": "First start: type setup for the guided setup (it creates the Administrator password).",
+   "es": "Primer arranque: escribe setup para la configuracion guiada (crea la contrasena del Administrador).",
+   "de": "Erster Start: setup fuer die gefuehrte Einrichtung eingeben (erstellt das Administrator-Passwort).",
+   "scope": "fw",
+   "zh": "首次启动：输入 setup 进行引导设置（创建管理员密码）。"
+  },
+  {
+   "it": "Ripeti la password: ",
+   "en": "Repeat the password: ",
+   "es": "Repite la contrasena: ",
+   "de": "Passwort wiederholen: ",
+   "scope": "fw",
+   "zh": "再次输入密码： "
+  },
+  {
+   "it": "Salvato. I telefoni abbinati prima con un altro modo vanno abbinati di nuovo (3 click del tasto BOOT).",
+   "en": "Saved. Phones paired before with another mode must be paired again (3 clicks of the BOOT button).",
+   "es": "Guardado. Los telefonos emparejados antes con otro modo deben emparejarse de nuevo (3 clics del boton BOOT).",
+   "de": "Gespeichert. Telefone, die vorher mit einem anderen Modus gekoppelt wurden, muessen neu gekoppelt werden (3 Klicks auf die BOOT-Taste).",
+   "scope": "fw",
+   "zh": "已保存。之前用其他模式配对的手机需要重新配对（按 BOOT 键 3 次）。"
+  },
+  {
+   "it": "Sessione scaduta: rifai il login.",
+   "en": "Session expired: log in again.",
+   "es": "Sesion caducada: vuelve a iniciar sesion.",
+   "de": "Sitzung abgelaufen: erneut anmelden.",
+   "scope": "fw",
+   "zh": "会话已过期：请重新登录。"
+  },
+  {
+   "it": "Shell Bluetooth accesa",
+   "en": "Bluetooth shell on",
+   "es": "Shell Bluetooth encendida",
+   "de": "Bluetooth-Shell eingeschaltet",
+   "scope": "fw",
+   "zh": "蓝牙 shell 已打开"
+  },
+  {
+   "it": "Shell Bluetooth accesa dall'Amministratore",
+   "en": "Bluetooth shell turned on by the Administrator",
+   "es": "Shell Bluetooth encendida por el Administrador",
+   "de": "Bluetooth-Shell vom Administrator eingeschaltet",
+   "scope": "fw",
+   "zh": "管理员打开了蓝牙 shell"
+  },
+  {
+   "it": "Shell Bluetooth spenta",
+   "en": "Bluetooth shell off",
+   "es": "Shell Bluetooth apagada",
+   "de": "Bluetooth-Shell ausgeschaltet",
+   "scope": "fw",
+   "zh": "蓝牙 shell 已关闭"
+  },
+  {
+   "it": "Shell Bluetooth spenta dall'Amministratore",
+   "en": "Bluetooth shell turned off by the Administrator",
+   "es": "Shell Bluetooth apagada por el Administrador",
+   "de": "Bluetooth-Shell vom Administrator ausgeschaltet",
+   "scope": "fw",
+   "zh": "管理员关闭了蓝牙 shell"
+  },
+  {
+   "it": "Shell Bluetooth: cancellati tutti i telefoni abbinati",
+   "en": "Bluetooth shell: all paired phones deleted",
+   "es": "Shell Bluetooth: borrados todos los telefonos emparejados",
+   "de": "Bluetooth-Shell: alle gekoppelten Telefone geloescht",
+   "scope": "fw",
+   "zh": "蓝牙 shell：已删除所有已配对的手机"
+  },
+  {
+   "it": "Shell Bluetooth: cancellato il telefono abbinato n. %d",
+   "en": "Bluetooth shell: paired phone no. %d deleted",
+   "es": "Shell Bluetooth: borrado el telefono emparejado n. %d",
+   "de": "Bluetooth-Shell: gekoppeltes Telefon Nr. %d geloescht",
+   "scope": "fw",
+   "zh": "蓝牙 shell：已删除第 %d 部已配对的手机"
+  },
+  {
+   "it": "Shell Bluetooth: finestra di abbinamento aperta con il tasto BOOT (2 minuti)",
+   "en": "Bluetooth shell: pairing window opened with the BOOT button (2 minutes)",
+   "es": "Shell Bluetooth: ventana de emparejamiento abierta con el boton BOOT (2 minutos)",
+   "de": "Bluetooth-Shell: Kopplungsfenster mit der BOOT-Taste geoeffnet (2 Minuten)",
+   "scope": "fw",
+   "zh": "蓝牙 shell：已用 BOOT 键打开配对窗口（2 分钟）"
+  },
+  {
+   "it": "Shell Bluetooth: finestra di abbinamento non aperta (%s)",
+   "en": "Bluetooth shell: pairing window not opened (%s)",
+   "es": "Shell Bluetooth: ventana de emparejamiento no abierta (%s)",
+   "de": "Bluetooth-Shell: Kopplungsfenster nicht geoeffnet (%s)",
+   "scope": "fw",
+   "zh": "蓝牙 Shell：配对窗口未打开（%s）"
+  },
+  {
+   "it": "Shell Bluetooth: finestra di abbinamento non aperta, Bluetooth in uso dal programma %s",
+   "en": "Bluetooth shell: pairing window not opened, Bluetooth in use by program %s",
+   "es": "Shell Bluetooth: ventana de emparejamiento no abierta, Bluetooth en uso por el programa %s",
+   "de": "Bluetooth-Shell: Kopplungsfenster nicht geoeffnet, Bluetooth wird von Programm %s verwendet",
+   "scope": "fw",
+   "zh": "蓝牙 shell：未打开配对窗口，蓝牙正被程序 %s 使用"
+  },
+  {
+   "it": "Shell Bluetooth: modo del codice di abbinamento %s",
+   "en": "Bluetooth shell: pairing code mode %s",
+   "es": "Shell Bluetooth: modo del codigo de emparejamiento %s",
+   "de": "Bluetooth-Shell: Modus des Kopplungscodes %s",
+   "scope": "fw",
+   "zh": "蓝牙 shell：配对代码模式 %s"
+  },
+  {
+   "it": "Shell Bluetooth: nuovo telefono abbinato",
+   "en": "Bluetooth shell: new phone paired",
+   "es": "Shell Bluetooth: nuevo telefono emparejado",
+   "de": "Bluetooth-Shell: neues Telefon gekoppelt",
+   "scope": "fw",
+   "zh": "蓝牙 shell：新手机已配对"
+  },
+  {
+   "it": "Shell Bluetooth: telefono nuovo rifiutato (finestra di abbinamento chiusa)",
+   "en": "Bluetooth shell: new phone refused (pairing window closed)",
+   "es": "Shell Bluetooth: telefono nuevo rechazado (ventana de emparejamiento cerrada)",
+   "de": "Bluetooth-Shell: neues Telefon abgelehnt (Kopplungsfenster geschlossen)",
+   "scope": "fw",
+   "zh": "蓝牙 shell：新手机被拒绝（配对窗口已关闭）"
+  },
+  {
+   "it": "Telefoni abbinati cancellati",
+   "en": "Paired phones deleted",
+   "es": "Telefonos emparejados borrados",
+   "de": "Gekoppelte Telefone geloescht",
+   "scope": "fw",
+   "zh": "已配对的手机已删除"
+  },
+  {
+   "it": "Telefono abbinato cancellato",
+   "en": "Paired phone deleted",
+   "es": "Telefono emparejado borrado",
+   "de": "Gekoppeltes Telefon geloescht",
+   "scope": "fw",
+   "zh": "已配对的手机已删除"
+  },
+  {
+   "it": "Telefono non trovato (la shell Bluetooth deve essere accesa)",
+   "en": "Phone not found (the Bluetooth shell must be on)",
+   "es": "Telefono no encontrado (la shell Bluetooth debe estar encendida)",
+   "de": "Telefon nicht gefunden (die Bluetooth-Shell muss eingeschaltet sein)",
+   "scope": "fw",
+   "zh": "找不到手机（蓝牙 shell 必须处于打开状态）"
+  },
+  {
+   "it": "Troppi errori: l'accesso dal Bluetooth e bloccato, riprova tra %lu secondi",
+   "en": "Too many errors: Bluetooth login is blocked, try again in %lu seconds",
+   "es": "Demasiados errores: el acceso por Bluetooth esta bloqueado, reintenta en %lu segundos",
+   "de": "Zu viele Fehler: Anmeldung ueber Bluetooth gesperrt, in %lu Sekunden erneut versuchen",
+   "scope": "fw",
+   "zh": "错误过多：蓝牙登录已被锁定，请在 %lu 秒后重试"
+  },
+  {
+   "it": "Uso: vesevos-bluetooth [status|paired|remove <n>|all|code|mode none|fixed <6 cifre>|random]",
+   "en": "Usage: vesevos-bluetooth [status|paired|remove <n>|all|code|mode none|fixed <6 digits>|random]",
+   "es": "Uso: vesevos-bluetooth [status|paired|remove <n>|all|code|mode none|fixed <6 cifras>|random]",
+   "de": "Verwendung: vesevos-bluetooth [status|paired|remove <n>|all|code|mode none|fixed <6 Ziffern>|random]",
+   "scope": "fw",
+   "zh": "用法：vesevos-bluetooth [status|paired|remove <n>|all|code|mode none|fixed <6 位数字>|random]"
+  },
+  {
+   "it": "Uso: vesevos-bluetooth mode none|fixed <6 cifre>|random",
+   "en": "Usage: vesevos-bluetooth mode none|fixed <6 digits>|random",
+   "es": "Uso: vesevos-bluetooth mode none|fixed <6 cifras>|random",
+   "de": "Verwendung: vesevos-bluetooth mode none|fixed <6 Ziffern>|random",
+   "scope": "fw",
+   "zh": "用法：vesevos-bluetooth mode none|fixed <6 位数字>|random"
+  },
+  {
+   "it": "Uso: vesevos-bluetooth remove <n>|all",
+   "en": "Usage: vesevos-bluetooth remove <n>|all",
+   "es": "Uso: vesevos-bluetooth remove <n>|all",
+   "de": "Verwendung: vesevos-bluetooth remove <n>|all",
+   "scope": "fw",
+   "zh": "用法：vesevos-bluetooth remove <n>|all"
+  },
+  {
+   "it": "[testo perso: troppo per il Bluetooth]",
+   "en": "[text lost: too much for Bluetooth]",
+   "es": "[texto perdido: demasiado para el Bluetooth]",
+   "de": "[Text verloren: zu viel fuer Bluetooth]",
+   "scope": "fw",
+   "zh": "[文本丢失：对蓝牙来说太多]"
+  },
+  {
+   "it": "shell via Bluetooth: stato, telefoni abbinati, codice di abbinamento",
+   "en": "shell over Bluetooth: status, paired phones, pairing code",
+   "es": "shell por Bluetooth: estado, telefonos emparejados, codigo de emparejamiento",
+   "de": "Shell ueber Bluetooth: Status, gekoppelte Telefone, Kopplungscode",
+   "scope": "fw",
+   "zh": "蓝牙 shell：状态、已配对的手机、配对代码"
+  },
+  {
+   "it": "Canale Thread non ammesso: da 11 a %d nel paese scelto",
+   "en": "Thread channel not allowed: 11 to %d in the selected country",
+   "es": "Canal Thread no permitido: de 11 a %d en el pais elegido",
+   "de": "Thread-Kanal nicht erlaubt: 11 bis %d im gewaehlten Land",
+   "scope": "fw",
+   "zh": "不允许的 Thread 信道：所选国家为 11 至 %d"
+  },
+  {
+   "it": "Dataset Thread cambiato (%s)",
+   "en": "Thread dataset changed (%s)",
+   "es": "Dataset Thread cambiado (%s)",
+   "de": "Thread-Datensatz geaendert (%s)",
+   "scope": "fw",
+   "zh": "Thread 数据集已更改 (%s)"
+  },
+  {
+   "it": "Dataset Thread non valido",
+   "en": "Invalid Thread dataset",
+   "es": "Dataset Thread no valido",
+   "de": "Ungueltiger Thread-Datensatz",
+   "scope": "fw",
+   "zh": "Thread 数据集无效"
+  },
+  {
+   "it": "Dataset Thread non valido o senza canale",
+   "en": "Thread dataset invalid or without channel",
+   "es": "Dataset Thread no valido o sin canal",
+   "de": "Thread-Datensatz ungueltig oder ohne Kanal",
+   "scope": "fw",
+   "zh": "Thread 数据集无效或没有信道"
+  },
+  {
+   "it": "Dataset Thread: testo esadecimale da 2 a %d cifre",
+   "en": "Thread dataset: hexadecimal text of 2 to %d digits",
+   "es": "Dataset Thread: texto hexadecimal de 2 a %d cifras",
+   "de": "Thread-Datensatz: Hex-Text mit 2 bis %d Ziffern",
+   "scope": "fw",
+   "zh": "Thread 数据集：2 至 %d 位十六进制文本"
+  },
+  {
+   "it": "Porta UDP Thread gia aperta",
+   "en": "Thread UDP port already open",
+   "es": "Puerto UDP Thread ya abierto",
+   "de": "Thread-UDP-Port bereits offen",
+   "scope": "fw",
+   "zh": "Thread UDP 端口已打开"
+  },
+  {
+   "it": "Porta UDP Thread gia in uso dal programma %s",
+   "en": "Thread UDP port already in use by program %s",
+   "es": "Puerto UDP Thread ya en uso por el programa %s",
+   "de": "Thread-UDP-Port bereits vom Programm %s belegt",
+   "scope": "fw",
+   "zh": "Thread UDP 端口已被程序 %s 使用"
+  },
+  {
+   "it": "Porta UDP da 1 a 65535",
+   "en": "UDP port from 1 to 65535",
+   "es": "Puerto UDP de 1 a 65535",
+   "de": "UDP-Port von 1 bis 65535",
+   "scope": "fw",
+   "zh": "UDP 端口 1 至 65535"
+  },
+  {
+   "it": "Rete Thread accesa (%s)",
+   "en": "Thread network on (%s)",
+   "es": "Red Thread encendida (%s)",
+   "de": "Thread-Netz an (%s)",
+   "scope": "fw",
+   "zh": "Thread 网络已开启 (%s)"
+  },
+  {
+   "it": "Rete Thread gia accesa",
+   "en": "Thread network already on",
+   "es": "Red Thread ya encendida",
+   "de": "Thread-Netz bereits an",
+   "scope": "fw",
+   "zh": "Thread 网络已开启"
+  },
+  {
+   "it": "Rete Thread spenta",
+   "en": "Thread network off",
+   "es": "Red Thread apagada",
+   "de": "Thread-Netz aus",
+   "scope": "fw",
+   "zh": "Thread 网络已关闭"
+  },
+  {
+   "it": "Rete Thread spenta (%s)",
+   "en": "Thread network off (%s)",
+   "es": "Red Thread apagada (%s)",
+   "de": "Thread-Netz aus (%s)",
+   "scope": "fw",
+   "zh": "Thread 网络已关闭 (%s)"
+  },
+  {
+   "it": "Rete Thread spenta: accendila prima di impostare il dataset",
+   "en": "Thread network off: turn it on before setting the dataset",
+   "es": "Red Thread apagada: enciendela antes de configurar el dataset",
+   "de": "Thread-Netz aus: vor dem Setzen des Datensatzes einschalten",
+   "scope": "fw",
+   "zh": "Thread 网络已关闭：设置数据集前请先开启"
+  },
+  {
+   "it": "Rete Thread spenta: accendila prima di leggere il dataset",
+   "en": "Thread network off: turn it on before reading the dataset",
+   "es": "Red Thread apagada: enciendela antes de leer el dataset",
+   "de": "Thread-Netz aus: vor dem Lesen des Datensatzes einschalten",
+   "scope": "fw",
+   "zh": "Thread 网络已关闭：读取数据集前请先开启"
+  },
+  {
+   "it": "Rete Thread: accensione non riuscita",
+   "en": "Thread network: could not turn on",
+   "es": "Red Thread: no se pudo encender",
+   "de": "Thread-Netz: Einschalten fehlgeschlagen",
+   "scope": "fw",
+   "zh": "Thread 网络：开启失败"
+  },
+  {
+   "it": "Rete Thread: invio non riuscito (indirizzo IPv6 non valido o rete non pronta)",
+   "en": "Thread network: send failed (invalid IPv6 address or network not ready)",
+   "es": "Red Thread: envio fallido (direccion IPv6 no valida o red no lista)",
+   "de": "Thread-Netz: Senden fehlgeschlagen (ungueltige IPv6-Adresse oder Netz nicht bereit)",
+   "scope": "fw",
+   "zh": "Thread 网络：发送失败（IPv6 地址无效或网络未就绪）"
+  },
+  {
+   "it": "Rete Thread: memoria insufficiente",
+   "en": "Thread network: not enough memory",
+   "es": "Red Thread: memoria insuficiente",
+   "de": "Thread-Netz: zu wenig Speicher",
+   "scope": "fw",
+   "zh": "Thread 网络：内存不足"
+  },
+  {
+   "it": "Rete Thread: messaggio UDP da 1 a %d byte",
+   "en": "Thread network: UDP message of 1 to %d bytes",
+   "es": "Red Thread: mensaje UDP de 1 a %d bytes",
+   "de": "Thread-Netz: UDP-Nachricht mit 1 bis %d Byte",
+   "scope": "fw",
+   "zh": "Thread 网络：UDP 消息 1 至 %d 字节"
+  },
+  {
+   "it": "Rete Thread: nessun dataset salvato",
+   "en": "Thread network: no dataset saved",
+   "es": "Red Thread: ningun dataset guardado",
+   "de": "Thread-Netz: kein Datensatz gespeichert",
+   "scope": "fw",
+   "zh": "Thread 网络：没有保存的数据集"
+  },
+  {
+   "it": "Rete Thread: non fa da router",
+   "en": "Thread network: does not act as router",
+   "es": "Red Thread: no actua como router",
+   "de": "Thread-Netz: arbeitet nicht als Router",
+   "scope": "fw",
+   "zh": "Thread 网络：不作为路由器"
+  },
+  {
+   "it": "Rete Thread: operazione non riuscita",
+   "en": "Thread network: operation failed",
+   "es": "Red Thread: operacion fallida",
+   "de": "Thread-Netz: Vorgang fehlgeschlagen",
+   "scope": "fw",
+   "zh": "Thread 网络：操作失败"
+  },
+  {
+   "it": "Rete Thread: porta UDP non aperta",
+   "en": "Thread network: UDP port not open",
+   "es": "Red Thread: puerto UDP no abierto",
+   "de": "Thread-Netz: UDP-Port nicht offen",
+   "scope": "fw",
+   "zh": "Thread 网络：UDP 端口未打开"
+  },
+  {
+   "it": "Rete Thread: porta UDP non aperta (gia usata dalla rete?)",
+   "en": "Thread network: UDP port not opened (already used by the network?)",
+   "es": "Red Thread: puerto UDP no abierto (ya usado por la red?)",
+   "de": "Thread-Netz: UDP-Port nicht geoeffnet (bereits vom Netz belegt?)",
+   "scope": "fw",
+   "zh": "Thread 网络：UDP 端口未能打开（已被网络使用？）"
+  },
+  {
+   "it": "Rete Thread: puo fare da router",
+   "en": "Thread network: may act as router",
+   "es": "Red Thread: puede actuar como router",
+   "de": "Thread-Netz: darf als Router arbeiten",
+   "scope": "fw",
+   "zh": "Thread 网络：可以作为路由器"
+  },
+  {
+   "it": "Rete Thread: solo un programma con il permesso puo usarla",
+   "en": "Thread network: only a program with the permission can use it",
+   "es": "Red Thread: solo un programa con el permiso puede usarla",
+   "de": "Thread-Netz: nur ein Programm mit der Berechtigung darf es nutzen",
+   "scope": "fw",
+   "zh": "Thread 网络：只有具有权限的程序才能使用"
+  },
+  {
+   "it": "Usare la rete Thread (stato, indirizzi, messaggi UDP); accenderla e impostarla solo l'Amministratore.",
+   "en": "Use the Thread network (status, addresses, UDP messages); only the Administrator can turn it on and configure it.",
+   "es": "Usar la red Thread (estado, direcciones, mensajes UDP); solo el Administrador puede encenderla y configurarla.",
+   "de": "Das Thread-Netz nutzen (Status, Adressen, UDP-Nachrichten); einschalten und einrichten nur der Administrator.",
+   "scope": "fw",
+   "zh": "使用 Thread 网络（状态、地址、UDP 消息）；只有管理员可以开启和设置。"
+  },
+  {
+   "it": "modo aereo o sonno",
+   "en": "airplane mode or sleep",
+   "es": "modo avion o reposo",
+   "de": "Flugmodus oder Ruhezustand",
+   "scope": "fw",
+   "zh": "飞行模式或休眠"
+  },
+  {
+   "it": "Tasto BOOT 8 s: password degli amministratori e codice di abbinamento Bluetooth azzerati",
+   "en": "BOOT button 8 s: administrator passwords and Bluetooth pairing code reset",
+   "es": "Boton BOOT 8 s: contrasenas de los administradores y codigo de emparejamiento Bluetooth restablecidos",
+   "de": "BOOT-Taste 8 s: Administrator-Passwoerter und Bluetooth-Kopplungscode zurueckgesetzt",
+   "scope": "fw",
+   "zh": "BOOT 键 8 秒：管理员密码和蓝牙配对码已重置"
+  },
+  {
+   "it": "1 click: esce dal modo aereo. 2 click: WPS dove c'e il Wi-Fi, altrimenti libero. Si cambiano con btn.",
+   "en": "1 click: leaves airplane mode. 2 clicks: WPS where there is Wi-Fi, otherwise free. Change them with btn.",
+   "es": "1 clic: sale del modo avion. 2 clics: WPS donde hay Wi-Fi, si no libre. Se cambian con btn.",
+   "de": "1 Klick: beendet den Flugmodus. 2 Klicks: WPS, wo es WLAN gibt, sonst frei. Aendern mit btn.",
+   "scope": "fw",
+   "zh": "1 次点击：退出飞行模式。2 次点击：有 Wi-Fi 时为 WPS，否则空闲。用 btn 更改。"
+  },
+  {
+   "it": "3 click: finestra Bluetooth per 2 minuti (fisso). 4 click: ingresso Thread (C6, H2).",
+   "en": "3 clicks: Bluetooth window for 2 minutes (fixed). 4 clicks: join Thread (C6, H2).",
+   "es": "3 clics: ventana Bluetooth durante 2 minutos (fijo). 4 clics: acceso a Thread (C6, H2).",
+   "de": "3 Klicks: Bluetooth-Fenster fuer 2 Minuten (fest). 4 Klicks: Thread-Beitritt (C6, H2).",
+   "scope": "fw",
+   "zh": "3 次点击：蓝牙窗口 2 分钟（固定）。4 次点击：加入 Thread（C6、H2）。"
+  },
+  {
+   "it": "In modo aereo le radio sono spente: 3 e 4 click rifiutati.",
+   "en": "In airplane mode the radios are off: 3 and 4 clicks are refused.",
+   "es": "En modo avion las radios estan apagadas: 3 y 4 clics se rechazan.",
+   "de": "Im Flugmodus sind die Funkteile aus: 3 und 4 Klicks werden abgelehnt.",
+   "scope": "fw",
+   "zh": "飞行模式下无线电关闭：3 次和 4 次点击会被拒绝。"
+  },
+  {
+   "it": "Un gesto finisce dopo mezzo secondo senza premere.",
+   "en": "A gesture ends after half a second without pressing.",
+   "es": "Un gesto termina tras medio segundo sin pulsar.",
+   "de": "Eine Geste endet nach einer halben Sekunde ohne Druck.",
+   "scope": "fw",
+   "zh": "松开半秒后手势结束。"
+  },
+  {
+   "it": "Prima accensione con Wi-Fi: una pressione breve accende l'hotspot aperto per 10 minuti.",
+   "en": "First power-on with Wi-Fi: a short press turns on the open hotspot for 10 minutes.",
+   "es": "Primer encendido con Wi-Fi: una pulsacion corta enciende el hotspot abierto 10 minutos.",
+   "de": "Erstes Einschalten mit WLAN: ein kurzer Druck startet den offenen Hotspot fuer 10 Minuten.",
+   "scope": "fw",
+   "zh": "首次开机（有 Wi-Fi）：短按开启开放热点 10 分钟。"
+  },
+  {
+   "it": "2-7 s (LED azzurro): spegne il filtro IP.",
+   "en": "2-7 s (light blue LED): turns off the IP filter.",
+   "es": "2-7 s (LED celeste): apaga el filtro IP.",
+   "de": "2-7 s (hellblaue LED): schaltet den IP-Filter aus.",
+   "scope": "fw",
+   "zh": "2-7 秒（浅蓝 LED）：关闭 IP 过滤。"
+  },
+  {
+   "it": "8-19 s (LED giallo): azzera password degli amministratori e codice Bluetooth.",
+   "en": "8-19 s (yellow LED): resets administrator passwords and the Bluetooth code.",
+   "es": "8-19 s (LED amarillo): restablece contrasenas de administradores y codigo Bluetooth.",
+   "de": "8-19 s (gelbe LED): setzt Administrator-Passwoerter und Bluetooth-Code zurueck.",
+   "scope": "fw",
+   "zh": "8-19 秒（黄色 LED）：重置管理员密码和蓝牙代码。"
+  },
+  {
+   "it": "20 s o piu (LED rosso): ripristino di fabbrica.",
+   "en": "20 s or more (red LED): factory reset.",
+   "es": "20 s o mas (LED rojo): restablecimiento de fabrica.",
+   "de": "20 s oder mehr (rote LED): Werksreset.",
+   "scope": "fw",
+   "zh": "20 秒或更长（红色 LED）：恢复出厂设置。"
+  },
+  {
+   "it": "Entra nella rete Thread (codice di ingresso)",
+   "en": "Joins the Thread network (joining code)",
+   "es": "Entra en la red Thread (codigo de acceso)",
+   "de": "Tritt dem Thread-Netz bei (Beitrittscode)",
+   "scope": "fw",
+   "zh": "加入 Thread 网络（加入码）"
+  },
+  {
+   "it": "Uso: btn [1|2|3|4 none|airplane|wps|find|thread-join]",
+   "en": "Usage: btn [1|2|3|4 none|airplane|wps|find|thread-join]",
+   "es": "Uso: btn [1|2|3|4 none|airplane|wps|find|thread-join]",
+   "de": "Verwendung: btn [1|2|3|4 none|airplane|wps|find|thread-join]",
+   "scope": "fw",
+   "zh": "用法：btn [1|2|3|4 none|airplane|wps|find|thread-join]"
+  },
+  {
+   "it": "Uso: btn [1|2|3|4 none|airplane|wps|find]",
+   "en": "Usage: btn [1|2|3|4 none|airplane|wps|find]",
+   "es": "Uso: btn [1|2|3|4 none|airplane|wps|find]",
+   "de": "Verwendung: btn [1|2|3|4 none|airplane|wps|find]",
+   "scope": "fw",
+   "zh": "用法：btn [1|2|3|4 none|airplane|wps|find]"
+  },
+  {
+   "it": "Ingresso nella rete Thread in corso: riprova tra poco",
+   "en": "Joining the Thread network in progress: try again shortly",
+   "es": "Acceso a la red Thread en curso: vuelve a intentarlo en breve",
+   "de": "Beitritt zum Thread-Netz laeuft: bitte gleich erneut versuchen",
+   "scope": "fw",
+   "zh": "正在加入 Thread 网络：请稍后重试"
+  },
+  {
+   "it": "Codice di ingresso Thread: da %d a %d caratteri, cifre e lettere maiuscole senza I, O, Q, Z",
+   "en": "Thread joining code: %d to %d characters, digits and capital letters without I, O, Q, Z",
+   "es": "Codigo de acceso Thread: de %d a %d caracteres, cifras y letras mayusculas sin I, O, Q, Z",
+   "de": "Thread-Beitrittscode: %d bis %d Zeichen, Ziffern und Grossbuchstaben ohne I, O, Q, Z",
+   "scope": "fw",
+   "zh": "Thread 加入码：%d 到 %d 个字符，数字和大写字母（不含 I、O、Q、Z）"
+  },
+  {
+   "it": "Codice di ingresso Thread cambiato (%s)",
+   "en": "Thread joining code changed (%s)",
+   "es": "Codigo de acceso Thread cambiado (%s)",
+   "de": "Thread-Beitrittscode geaendert (%s)",
+   "scope": "fw",
+   "zh": "Thread 加入码已更改（%s）"
+  },
+  {
+   "it": "Codice di ingresso Thread cancellato (%s)",
+   "en": "Thread joining code deleted (%s)",
+   "es": "Codigo de acceso Thread borrado (%s)",
+   "de": "Thread-Beitrittscode geloescht (%s)",
+   "scope": "fw",
+   "zh": "Thread 加入码已删除（%s）"
+  },
+  {
+   "it": "Ingresso nella rete Thread gia in corso",
+   "en": "Joining the Thread network already in progress",
+   "es": "Acceso a la red Thread ya en curso",
+   "de": "Beitritt zum Thread-Netz laeuft bereits",
+   "scope": "fw",
+   "zh": "已在加入 Thread 网络"
+  },
+  {
+   "it": "Codice di ingresso Thread non impostato",
+   "en": "Thread joining code not set",
+   "es": "Codigo de acceso Thread no configurado",
+   "de": "Thread-Beitrittscode nicht festgelegt",
+   "scope": "fw",
+   "zh": "未设置 Thread 加入码"
+  },
+  {
+   "it": "Ingresso nella rete Thread non avviato",
+   "en": "Joining the Thread network not started",
+   "es": "Acceso a la red Thread no iniciado",
+   "de": "Beitritt zum Thread-Netz nicht gestartet",
+   "scope": "fw",
+   "zh": "未能开始加入 Thread 网络"
+  },
+  {
+   "it": "Richiesta di ingresso nella rete Thread (%s)",
+   "en": "Request to join the Thread network (%s)",
+   "es": "Solicitud de acceso a la red Thread (%s)",
+   "de": "Anfrage zum Beitritt zum Thread-Netz (%s)",
+   "scope": "fw",
+   "zh": "请求加入 Thread 网络（%s）"
+  },
+  {
+   "it": "Ingresso nella rete Thread riuscito (%s)",
+   "en": "Joined the Thread network (%s)",
+   "es": "Acceso a la red Thread correcto (%s)",
+   "de": "Beitritt zum Thread-Netz erfolgreich (%s)",
+   "scope": "fw",
+   "zh": "已成功加入 Thread 网络（%s）"
+  },
+  {
+   "it": "Ingresso nella rete Thread fallito: %s (%s)",
+   "en": "Joining the Thread network failed: %s (%s)",
+   "es": "Acceso a la red Thread fallido: %s (%s)",
+   "de": "Beitritt zum Thread-Netz fehlgeschlagen: %s (%s)",
+   "scope": "fw",
+   "zh": "加入 Thread 网络失败：%s（%s）"
+  },
+  {
+   "it": "Finestra di ingresso Thread chiusa: %s (%s)",
+   "en": "Thread joining window closed: %s (%s)",
+   "es": "Ventana de acceso Thread cerrada: %s (%s)",
+   "de": "Thread-Beitrittsfenster geschlossen: %s (%s)",
+   "scope": "fw",
+   "zh": "Thread 加入窗口已关闭：%s（%s）"
+  },
+  {
+   "it": "Finestra di ingresso Thread gia aperta",
+   "en": "Thread joining window already open",
+   "es": "Ventana de acceso Thread ya abierta",
+   "de": "Thread-Beitrittsfenster bereits offen",
+   "scope": "fw",
+   "zh": "Thread 加入窗口已打开"
+  },
+  {
+   "it": "Rete Thread non collegata: la finestra di ingresso si apre solo da una scheda gia nella rete",
+   "en": "Thread network not connected: the joining window opens only from a board already in the network",
+   "es": "Red Thread no conectada: la ventana de acceso solo se abre desde una placa que ya esta en la red",
+   "de": "Thread-Netz nicht verbunden: Das Beitrittsfenster oeffnet sich nur von einer Platine, die schon im Netz ist",
+   "scope": "fw",
+   "zh": "Thread 网络未连接：只有已在网络中的开发板才能打开加入窗口"
+  },
+  {
+   "it": "Finestra di ingresso Thread: da %d a %d minuti",
+   "en": "Thread joining window: %d to %d minutes",
+   "es": "Ventana de acceso Thread: de %d a %d minutos",
+   "de": "Thread-Beitrittsfenster: %d bis %d Minuten",
+   "scope": "fw",
+   "zh": "Thread 加入窗口：%d 到 %d 分钟"
+  },
+  {
+   "it": "Finestra di ingresso Thread non aperta",
+   "en": "Thread joining window not opened",
+   "es": "Ventana de acceso Thread no abierta",
+   "de": "Thread-Beitrittsfenster nicht geoeffnet",
+   "scope": "fw",
+   "zh": "未能打开 Thread 加入窗口"
+  },
+  {
+   "it": "Finestra di ingresso Thread aperta per %d minuti (%s)",
+   "en": "Thread joining window open for %d minutes (%s)",
+   "es": "Ventana de acceso Thread abierta durante %d minutos (%s)",
+   "de": "Thread-Beitrittsfenster fuer %d Minuten offen (%s)",
+   "scope": "fw",
+   "zh": "Thread 加入窗口已打开 %d 分钟（%s）"
+  },
+  {
+   "it": "Al massimo %d dispositivi con un nome: togline uno",
+   "en": "At most %d devices with a name: remove one",
+   "es": "Como maximo %d dispositivos con nombre: quita uno",
+   "de": "Hoechstens %d Geraete mit Namen: entferne einen",
+   "scope": "fw",
+   "zh": "最多 %d 个设备有名称：请删除一个"
+  },
+  {
+   "it": "Dispositivo non valido",
+   "en": "Invalid device",
+   "es": "Dispositivo no valido",
+   "de": "Ungueltiges Geraet",
+   "scope": "fw",
+   "zh": "设备无效"
+  },
+  {
+   "it": "Finestra di ingresso Thread non attiva",
+   "en": "Thread joining window not active",
+   "es": "Ventana de acceso Thread no activa",
+   "de": "Thread-Beitrittsfenster nicht aktiv",
+   "scope": "fw",
+   "zh": "Thread 加入窗口未激活"
+  },
+  {
+   "it": "Indirizzo del dispositivo non valido",
+   "en": "Invalid device address",
+   "es": "Direccion del dispositivo no valida",
+   "de": "Ungueltige Geraeteadresse",
+   "scope": "fw",
+   "zh": "设备地址无效"
+  },
+  {
+   "it": "Ingresso Thread in attesa annullato (%s)",
+   "en": "Pending Thread join cancelled (%s)",
+   "es": "Acceso Thread pendiente cancelado (%s)",
+   "de": "Ausstehender Thread-Beitritt abgebrochen (%s)",
+   "scope": "fw",
+   "zh": "待处理的 Thread 加入已取消（%s）"
+  },
+  {
+   "it": "Ingresso in attesa non trovato",
+   "en": "Pending join not found",
+   "es": "Acceso pendiente no encontrado",
+   "de": "Ausstehender Beitritt nicht gefunden",
+   "scope": "fw",
+   "zh": "未找到待处理的加入"
+  },
+  {
+   "it": "Nome non valido: al massimo %d byte, senza spazi ai lati e senza caratteri speciali come < e >",
+   "en": "Invalid name: at most %d bytes, no spaces at the ends and no special characters such as < and >",
+   "es": "Nombre no valido: como maximo %d bytes, sin espacios a los lados y sin caracteres especiales como < y >",
+   "de": "Ungueltiger Name: hoechstens %d Byte, keine Leerzeichen am Rand und keine Sonderzeichen wie < und >",
+   "scope": "fw",
+   "zh": "名称无效：最多 %d 字节，两端不能有空格，不能有 < 和 > 等特殊字符"
+  },
+  {
+   "it": "Ping non partito: forse ce n'e gia uno in corso",
+   "en": "Ping not started: maybe one is already running",
+   "es": "Ping no iniciado: quiza ya hay uno en curso",
+   "de": "Ping nicht gestartet: vielleicht laeuft schon einer",
+   "scope": "fw",
+   "zh": "Ping 未启动：可能已有一个在进行"
+  },
+  {
+   "it": "Rete Thread non collegata",
+   "en": "Thread network not connected",
+   "es": "Red Thread no conectada",
+   "de": "Thread-Netz nicht verbunden",
+   "scope": "fw",
+   "zh": "Thread 网络未连接"
+  },
+  {
+   "it": "Scansione della rete Thread gia in corso",
+   "en": "Thread network scan already running",
+   "es": "Escaneo de la red Thread ya en curso",
+   "de": "Scan des Thread-Netzes laeuft bereits",
+   "scope": "fw",
+   "zh": "Thread 网络扫描已在进行"
+  },
+  {
+   "it": "Scansione della rete Thread non partita",
+   "en": "Thread network scan not started",
+   "es": "Escaneo de la red Thread no iniciado",
+   "de": "Scan des Thread-Netzes nicht gestartet",
+   "scope": "fw",
+   "zh": "Thread 网络扫描未启动"
+  },
+  {
+   "it": "nomi dei dispositivi Thread cambiati (%s)",
+   "en": "Thread device names changed (%s)",
+   "es": "nombres de dispositivos Thread cambiados (%s)",
+   "de": "Namen der Thread-Geraete geaendert (%s)",
+   "scope": "fw",
+   "zh": "Thread 设备名称已更改（%s）"
+  },
+  {
+   "it": "Collegata con lo standard {0}",
+   "en": "Connected with the {0} standard",
+   "es": "Conectada con el estandar {0}",
+   "de": "Verbunden mit dem Standard {0}",
+   "scope": "web",
+   "zh": "以 {0} 标准连接"
+  },
+  {
+   "it": "lungo raggio a bassa velocita",
+   "en": "long range at low speed",
+   "es": "largo alcance a baja velocidad",
+   "de": "grosse Reichweite bei niedriger Geschwindigkeit",
+   "scope": "web",
+   "zh": "低速远距离"
+  },
+  {
+   "it": "Non disponibile su questa scheda.",
+   "en": "Not available on this board.",
+   "es": "No disponible en esta placa.",
+   "de": "Auf dieser Platine nicht verfuegbar.",
+   "scope": "web",
+   "zh": "此板卡不可用。"
+  },
+  {
+   "it": "Comandi: scrivi  help",
+   "en": "Commands: type  help",
+   "es": "Comandos: escribe  help",
+   "de": "Befehle: tippe  help",
+   "scope": "fw",
+   "zh": "命令：输入  help"
+  },
+  {
+   "it": "Funzionalita non disponibile su questa scheda",
+   "en": "Feature not available on this board",
+   "es": "Funcionalidad no disponible en esta placa",
+   "de": "Funktion auf dieser Platine nicht verfuegbar",
+   "scope": "fw",
+   "zh": "此板卡不支持该功能"
+  },
+  {
+   "it": "Rete Thread spenta: accendila prima di creare una rete nuova",
+   "en": "Thread network off: turn it on before creating a new network",
+   "es": "Red Thread apagada: enciendela antes de crear una red nueva",
+   "de": "Thread-Netz aus: vor dem Erstellen eines neuen Netzes einschalten",
+   "scope": "fw",
+   "zh": "Thread 网络已关闭：请先开启再创建新网络"
+  },
+  {
+   "it": "Per creare una rete nuova la scheda deve poter fare da router: abilita prima il router",
+   "en": "To create a new network the board must be able to act as a router: enable the router first",
+   "es": "Para crear una red nueva la placa debe poder hacer de router: activa antes el router",
+   "de": "Fuer ein neues Netz muss die Platine als Router arbeiten duerfen: zuerst den Router aktivieren",
+   "scope": "fw",
+   "zh": "要创建新网络，板卡必须能作为路由器：请先启用路由器"
+  },
+  {
+   "it": "Nome della rete Thread: da 1 a %d caratteri semplici (lettere senza accenti, cifre, segni), senza spazi ai lati",
+   "en": "Thread network name: 1 to %d plain characters (letters without accents, digits, symbols), no spaces at the ends",
+   "es": "Nombre de la red Thread: de 1 a %d caracteres simples (letras sin acentos, cifras, signos), sin espacios a los lados",
+   "de": "Name des Thread-Netzes: 1 bis %d einfache Zeichen (Buchstaben ohne Akzente, Ziffern, Zeichen), ohne Leerzeichen am Rand",
+   "scope": "fw",
+   "zh": "Thread 网络名称：1 到 %d 个普通字符（无重音字母、数字、符号），两端不能有空格"
+  },
+  {
+   "it": "Rete Thread nuova non creata: la rete salvata resta quella di prima",
+   "en": "New Thread network not created: the saved network is still the previous one",
+   "es": "Red Thread nueva no creada: la red guardada sigue siendo la anterior",
+   "de": "Neues Thread-Netz nicht erstellt: das gespeicherte Netz bleibt das bisherige",
+   "scope": "fw",
+   "zh": "未创建新的 Thread 网络：保存的网络仍是原来的"
+  },
+  {
+   "it": "Rete Thread nuova \"%s\" creata (%s)",
+   "en": "New Thread network \"%s\" created (%s)",
+   "es": "Red Thread nueva \"%s\" creada (%s)",
+   "de": "Neues Thread-Netz \"%s\" erstellt (%s)",
+   "scope": "fw",
+   "zh": "已创建新的 Thread 网络“%s”（%s）"
+  },
+  {
+   "it": "Controllo in sola lettura: lo scrive solo l'app",
+   "en": "Read-only control: only the app writes it",
+   "es": "Control de solo lectura: solo lo escribe la app",
+   "de": "Nur lesbares Bedienelement: nur die App schreibt es",
+   "scope": "fw",
+   "zh": "只读控件：只有应用可以写入"
+  },
+  {
+   "it": "Controlli dell'app %s:",
+   "en": "Controls of app %s:",
+   "es": "Controles de la app %s:",
+   "de": "Bedienelemente der App %s:",
+   "scope": "fw",
+   "zh": "应用 %s 的控件："
+  },
+  {
+   "it": "Al massimo un radar per app",
+   "en": "At most one radar per app",
+   "es": "Como maximo un radar por app",
+   "de": "Hoechstens ein Radar pro App",
+   "scope": "fw",
+   "zh": "每个应用最多一个雷达"
+  },
+  {
+   "it": "  %s: %d nodi",
+   "en": "  %s: %d nodes",
+   "es": "  %s: %d nodos",
+   "de": "  %s: %d Knoten",
+   "scope": "fw",
+   "zh": "  %s：%d 个节点"
+  },
+  {
+   "it": "pessimo",
+   "en": "very poor",
+   "es": "muy malo",
+   "de": "sehr schlecht",
+   "scope": "fw",
+   "zh": "很差"
+  },
+  {
+   "it": "nome",
+   "en": "name",
+   "es": "nombre",
+   "de": "Name",
+   "scope": "fw",
+   "zh": "名称"
+  },
+  {
+   "it": "salti",
+   "en": "hops",
+   "es": "saltos",
+   "de": "Hops",
+   "scope": "fw",
+   "zh": "跳数"
+  },
+  {
+   "it": "padre",
+   "en": "parent",
+   "es": "padre",
+   "de": "Eltern",
+   "scope": "fw",
+   "zh": "上级"
+  },
+  {
+   "it": "segnale",
+   "en": "signal",
+   "es": "senal",
+   "de": "Signal",
+   "scope": "fw",
+   "zh": "信号"
+  },
+  {
+   "it": "ruolo",
+   "en": "role",
+   "es": "rol",
+   "de": "Rolle",
+   "scope": "fw",
+   "zh": "角色"
+  },
+  {
+   "it": "router",
+   "en": "router",
+   "es": "router",
+   "de": "Router",
+   "scope": "fw",
+   "zh": "路由器"
+  },
+  {
+   "it": "capo",
+   "en": "leader",
+   "es": "lider",
+   "de": "Leiter",
+   "scope": "fw",
+   "zh": "领导者"
+  },
+  {
+   "it": "ponte",
+   "en": "border router",
+   "es": "router de borde",
+   "de": "Border-Router",
+   "scope": "fw",
+   "zh": "边界路由器"
+  },
+  {
+   "it": "ottimo",
+   "en": "excellent",
+   "es": "excelente",
+   "de": "ausgezeichnet",
+   "scope": "web",
+   "zh": "优秀"
+  },
+  {
+   "it": "buono",
+   "en": "good",
+   "es": "bueno",
+   "de": "gut",
+   "scope": "web",
+   "zh": "良好"
+  },
+  {
+   "it": "debole",
+   "en": "weak",
+   "es": "débil",
+   "de": "schwach",
+   "scope": "web",
+   "zh": "弱"
+  },
+  {
+   "it": "pessimo",
+   "en": "very poor",
+   "es": "muy malo",
+   "de": "sehr schlecht",
+   "scope": "web",
+   "zh": "很差"
+  },
+  {
+   "it": "router",
+   "en": "router",
+   "es": "router",
+   "de": "Router",
+   "scope": "web",
+   "zh": "路由器"
+  },
+  {
+   "it": "capo",
+   "en": "leader",
+   "es": "líder",
+   "de": "Leiter",
+   "scope": "web",
+   "zh": "领导者"
+  },
+  {
+   "it": "ponte",
+   "en": "border router",
+   "es": "router de borde",
+   "de": "Border-Router",
+   "scope": "web",
+   "zh": "边界路由器"
+  },
+  {
+   "it": "questa scheda",
+   "en": "this board",
+   "es": "esta placa",
+   "de": "diese Platine",
+   "scope": "web",
+   "zh": "本开发板"
+  },
+  {
+   "it": "Padre",
+   "en": "Parent",
+   "es": "Padre",
+   "de": "Eltern",
+   "scope": "web",
+   "zh": "上级"
+  },
+  {
+   "it": "Nessun nodo",
+   "en": "No nodes",
+   "es": "Ningún nodo",
+   "de": "Keine Knoten",
+   "scope": "web",
+   "zh": "没有节点"
+  },
+  {
+   "it": "Cerchio vuoto = router, pieno = dispositivo; numero nel simbolo = salti",
+   "en": "Empty circle = router, filled = device; number in the symbol = hops",
+   "es": "Círculo vacío = router, lleno = dispositivo; número en el símbolo = saltos",
+   "de": "Leerer Kreis = Router, gefüllt = Gerät; Zahl im Symbol = Hops",
+   "scope": "web",
+   "zh": "空心圆 = 路由器，实心圆 = 设备；符号中的数字 = 跳数"
+  },
+  {
+   "it": "cornetto prima del nome = scheda VesevOS",
+   "en": "horn before the name = VesevOS board",
+   "es": "cuerno antes del nombre = placa VesevOS",
+   "de": "Horn vor dem Namen = VesevOS-Platine",
+   "scope": "web",
+   "zh": "名称前的角形 = VesevOS 开发板"
+  },
+  {
+   "it": "Rete Thread spenta: accendila prima del ponte",
+   "en": "Thread network off: turn it on before the bridge",
+   "es": "Red Thread apagada: enciendela antes del puente",
+   "de": "Thread-Netz aus: vor der Bruecke einschalten",
+   "scope": "fw",
+   "zh": "Thread 网络已关闭：请先开启再启用网桥"
+  },
+  {
+   "it": "Ponte Thread gia acceso",
+   "en": "Thread bridge already on",
+   "es": "Puente Thread ya encendido",
+   "de": "Thread-Bruecke bereits an",
+   "scope": "fw",
+   "zh": "Thread 网桥已开启"
+  },
+  {
+   "it": "Ponte Thread: serve il Wi-Fi collegato alla rete di casa",
+   "en": "Thread bridge: Wi-Fi must be connected to the home network",
+   "es": "Puente Thread: el Wi-Fi debe estar conectado a la red de casa",
+   "de": "Thread-Bruecke: WLAN muss mit dem Heimnetz verbunden sein",
+   "scope": "fw",
+   "zh": "Thread 网桥：需要 Wi-Fi 已连接到家庭网络"
+  },
+  {
+   "it": "Ponte Thread: serve il servizio mDNS acceso (Servizi)",
+   "en": "Thread bridge: the mDNS service must be on (Services)",
+   "es": "Puente Thread: el servicio mDNS debe estar encendido (Servicios)",
+   "de": "Thread-Bruecke: der mDNS-Dienst muss an sein (Dienste)",
+   "scope": "fw",
+   "zh": "Thread 网桥：需要开启 mDNS 服务（服务）"
+  },
+  {
+   "it": "Ponte Thread: memoria insufficiente",
+   "en": "Thread bridge: not enough memory",
+   "es": "Puente Thread: memoria insuficiente",
+   "de": "Thread-Bruecke: zu wenig Speicher",
+   "scope": "fw",
+   "zh": "Thread 网桥：内存不足"
+  },
+  {
+   "it": "Ponte Thread: accensione non riuscita",
+   "en": "Thread bridge: could not turn on",
+   "es": "Puente Thread: no se pudo encender",
+   "de": "Thread-Bruecke: Einschalten fehlgeschlagen",
+   "scope": "fw",
+   "zh": "Thread 网桥：开启失败"
+  },
+  {
+   "it": "Ponte Thread acceso (%s)",
+   "en": "Thread bridge on (%s)",
+   "es": "Puente Thread encendido (%s)",
+   "de": "Thread-Bruecke an (%s)",
+   "scope": "fw",
+   "zh": "Thread 网桥已开启 (%s)"
+  },
+  {
+   "it": "Ponte Thread spento (%s)",
+   "en": "Thread bridge off (%s)",
+   "es": "Puente Thread apagado (%s)",
+   "de": "Thread-Bruecke aus (%s)",
+   "scope": "fw",
+   "zh": "Thread 网桥已关闭 (%s)"
+  },
+  {
+   "it": "Questa scheda non puo fare da ponte: servono il Wi-Fi e la rete Thread",
+   "en": "This board cannot act as a bridge: it needs Wi-Fi and the Thread network",
+   "es": "Esta placa no puede hacer de puente: necesita Wi-Fi y la red Thread",
+   "de": "Diese Platine kann keine Bruecke sein: sie braucht WLAN und das Thread-Netz",
+   "scope": "fw",
+   "zh": "此开发板不能作为网桥：需要 Wi-Fi 和 Thread 网络"
+  },
+  {
+   "it": "Azione del tasto non presente su questa scheda",
+   "en": "Button action not available on this board",
+   "es": "Accion del boton no disponible en esta placa",
+   "de": "Tastenaktion auf dieser Platine nicht vorhanden",
+   "scope": "fw",
+   "zh": "此开发板没有该按键动作"
+  },
+  {
+   "it": "Mentre gira un'app non parte nessuno script",
+   "en": "While an app runs no script starts",
+   "es": "Mientras funciona una app no arranca ningun script",
+   "de": "Waehrend eine App laeuft, startet kein Skript",
+   "scope": "fw",
+   "zh": "应用程序运行时不会启动任何脚本"
+  },
+  {
+   "it": "RAM insufficiente per avviare un'altra app (libera %u KB, blocco piu grande %u KB)",
+   "en": "Not enough RAM to start another app (free %u KB, largest block %u KB)",
+   "es": "RAM insuficiente para iniciar otra app (libre %u KB, bloque mayor %u KB)",
+   "de": "Nicht genug RAM fuer eine weitere App (frei %u KB, groesster Block %u KB)",
+   "scope": "fw",
+   "zh": "RAM 不足，无法启动另一个应用程序（可用 %u KB，最大块 %u KB）"
+  },
+  {
+   "it": "Limite raggiunto: al massimo %d app avviate insieme (lo cambia l'Amministratore)",
+   "en": "Limit reached: at most %d apps started together (the Administrator can change it)",
+   "es": "Limite alcanzado: como maximo %d apps iniciadas a la vez (lo cambia el Administrador)",
+   "de": "Grenze erreicht: hoechstens %d gleichzeitig gestartete Apps (der Administrator kann sie aendern)",
+   "scope": "fw",
+   "zh": "已达上限：最多同时启动 %d 个应用程序（由管理员修改）"
+  },
+  {
+   "it": "La risorsa %s e gia usata dall'app %s",
+   "en": "The resource %s is already used by the app %s",
+   "es": "El recurso %s ya lo usa la app %s",
+   "de": "Die Ressource %s wird bereits von der App %s verwendet",
+   "scope": "fw",
+   "zh": "资源 %s 已被应用程序 %s 使用"
+  },
+  {
+   "it": "L'app non risponde",
+   "en": "The app does not respond",
+   "es": "La app no responde",
+   "de": "Die App antwortet nicht",
+   "scope": "fw",
+   "zh": "应用程序无响应"
+  },
+  {
+   "it": "In corso: app (%d)",
+   "en": "Running: apps (%d)",
+   "es": "En curso: apps (%d)",
+   "de": "Laeuft: Apps (%d)",
+   "scope": "fw",
+   "zh": "运行中：应用程序（%d）"
+  },
+  {
+   "it": "Nessuna app avviata",
+   "en": "No app started",
+   "es": "Ninguna app iniciada",
+   "de": "Keine App gestartet",
+   "scope": "fw",
+   "zh": "没有已启动的应用程序"
+  },
+  {
+   "it": "Valore non valido: da 0 (senza limite) a %d",
+   "en": "Invalid value: from 0 (no limit) to %d",
+   "es": "Valor no valido: de 0 (sin limite) a %d",
+   "de": "Ungueltiger Wert: von 0 (ohne Grenze) bis %d",
+   "scope": "fw",
+   "zh": "无效值：从 0（无限制）到 %d"
+  },
+  {
+   "it": "App avviate insieme: senza limite (il limite vero e la RAM)",
+   "en": "Apps started together: no limit (the real limit is the RAM)",
+   "es": "Apps iniciadas a la vez: sin limite (el limite real es la RAM)",
+   "de": "Gleichzeitig gestartete Apps: ohne Grenze (die echte Grenze ist der RAM)",
+   "scope": "fw",
+   "zh": "同时启动的应用程序：无限制（实际限制是 RAM）"
+  },
+  {
+   "it": "App avviate insieme: al massimo %d",
+   "en": "Apps started together: at most %d",
+   "es": "Apps iniciadas a la vez: como maximo %d",
+   "de": "Gleichzeitig gestartete Apps: hoechstens %d",
+   "scope": "fw",
+   "zh": "同时启动的应用程序：最多 %d 个"
+  },
+  {
+   "it": "App avviate adesso: %d",
+   "en": "Apps started now: %d",
+   "es": "Apps iniciadas ahora: %d",
+   "de": "Jetzt gestartete Apps: %d",
+   "scope": "fw",
+   "zh": "当前已启动的应用程序：%d"
+  },
+  {
+   "it": "App avviate insieme",
+   "en": "Apps started together",
+   "es": "Apps iniciadas a la vez",
+   "de": "Gleichzeitig gestartete Apps",
+   "scope": "web",
+   "zh": "同时启动的应用程序"
+  },
+  {
+   "it": "Quante app possono restare avviate insieme. 0 = senza limite: il limite vero e la RAM, e un'app che non ci sta non parte (con un messaggio).",
+   "en": "How many apps can stay started together. 0 = no limit: the real limit is the RAM, and an app that does not fit does not start (with a message).",
+   "es": "Cuántas apps pueden quedar iniciadas a la vez. 0 = sin límite: el límite real es la RAM, y una app que no cabe no arranca (con un mensaje).",
+   "de": "Wie viele Apps gleichzeitig gestartet bleiben koennen. 0 = ohne Grenze: die echte Grenze ist der RAM, und eine App, die nicht passt, startet nicht (mit einer Meldung).",
+   "scope": "web",
+   "zh": "可以同时保持启动的应用程序数量。0 = 无限制：实际限制是 RAM，放不下的应用程序不会启动（并显示消息）。"
+  },
+  {
+   "it": "Al massimo (da 0 a 32)",
+   "en": "At most (from 0 to 32)",
+   "es": "Como máximo (de 0 a 32)",
+   "de": "Hoechstens (von 0 bis 32)",
+   "scope": "web",
+   "zh": "最多（0 到 32）"
+  },
+  {
+   "it": "Limite: {0} app.",
+   "en": "Limit: {0} apps.",
+   "es": "Límite: {0} apps.",
+   "de": "Grenze: {0} Apps.",
+   "scope": "web",
+   "zh": "限制：{0} 个应用程序。"
+  },
+  {
+   "it": "Senza limite.",
+   "en": "No limit.",
+   "es": "Sin límite.",
+   "de": "Ohne Grenze.",
+   "scope": "web",
+   "zh": "无限制。"
+  },
+  {
+   "it": "App avviate adesso: {0}.",
+   "en": "Apps started now: {0}.",
+   "es": "Apps iniciadas ahora: {0}.",
+   "de": "Jetzt gestartete Apps: {0}.",
+   "scope": "web",
+   "zh": "当前已启动的应用程序：{0}。"
+  },
+  {
+   "it": "Piu app restano avviate insieme e girano a turno; le reti lavorano anche mentre un'app aspetta.",
+   "en": "Several apps stay started together and run in turns; the networks keep working while an app waits.",
+   "es": "Varias apps quedan iniciadas a la vez y funcionan por turnos; las redes siguen trabajando mientras una app espera.",
+   "de": "Mehrere Apps bleiben gleichzeitig gestartet und laufen abwechselnd; die Netze arbeiten weiter, waehrend eine App wartet.",
+   "scope": "fw",
+   "zh": "多个应用程序同时保持启动并轮流运行；某个应用程序等待时网络仍继续工作。"
+  },
+  {
+   "it": "sleep o calcoli lunghi in un'app fermano anche le altre; senza pause per 3 s l'app e fermata.",
+   "en": "sleep or long calculations in an app also stop the others; without pauses for 3 s the app is stopped.",
+   "es": "sleep o calculos largos en una app detienen tambien las demas; sin pausas durante 3 s la app se detiene.",
+   "de": "sleep oder lange Berechnungen in einer App halten auch die anderen an; ohne Pausen fuer 3 s wird die App gestoppt.",
+   "scope": "fw",
+   "zh": "应用程序中的 sleep 或长时间计算也会暂停其他应用程序；3 秒内没有暂停的应用程序会被停止。"
+  },
+  {
+   "it": "Senza RAM l'app non parte. app limit N: al massimo N insieme, 0 = senza limite (Admin).",
+   "en": "Without RAM the app does not start. app limit N: at most N together, 0 = no limit (Admin).",
+   "es": "Sin RAM la app no arranca. app limit N: como maximo N a la vez, 0 = sin limite (Admin).",
+   "de": "Ohne RAM startet die App nicht. app limit N: hoechstens N gleichzeitig, 0 = ohne Grenze (Admin).",
+   "scope": "fw",
+   "zh": "RAM 不足时应用程序不会启动。app limit N：最多同时 N 个，0 = 无限制（管理员）。"
+  },
+  {
+   "it": "memoria dell'app esaurita",
+   "en": "app memory exhausted",
+   "es": "memoria de la app agotada",
+   "de": "Speicher der App erschoepft",
+   "scope": "fw",
+   "zh": "应用程序内存已耗尽"
+  },
+  {
+   "it": "RAM insufficiente per la memoria dell'app (%u KB in un blocco unico)",
+   "en": "Not enough RAM for the app memory (%u KB in a single block)",
+   "es": "RAM insuficiente para la memoria de la app (%u KB en un solo bloque)",
+   "de": "Nicht genug RAM fuer den Speicher der App (%u KB in einem einzigen Block)",
+   "scope": "fw",
+   "zh": "RAM 不足，无法分配应用程序内存（单个块 %u KB）"
+  },
+  {
+   "it": "HTTPS non disponibile nelle app su questa scheda (memoria)",
+   "en": "HTTPS not available in apps on this board (memory)",
+   "es": "HTTPS no disponible en las apps de esta placa (memoria)",
+   "de": "HTTPS in Apps auf dieser Platine nicht verfuegbar (Speicher)",
+   "scope": "fw",
+   "zh": "此开发板上的应用程序无法使用 HTTPS（内存）"
+  },
+  {
+   "it": "HTTPS non disponibile negli script su questa scheda (memoria)",
+   "en": "HTTPS not available in scripts on this board (memory)",
+   "es": "HTTPS no disponible en los scripts de esta placa (memoria)",
+   "de": "HTTPS in Skripten auf dieser Platine nicht verfuegbar (Speicher)",
+   "scope": "fw",
+   "zh": "此开发板上的脚本无法使用 HTTPS（内存）"
+  },
+  {
+   "it": "Entra o esce dalla modalita Thread (riavvio)",
+   "en": "Enters or leaves Thread mode (restart)",
+   "es": "Entra o sale del modo Thread (reinicio)",
+   "de": "Thread-Modus ein- oder ausschalten (Neustart)",
+   "scope": "fw",
+   "zh": "进入或退出 Thread 模式（重启）"
+  },
+  {
+   "it": "La scheda e gia in modalita Thread",
+   "en": "The board is already in Thread mode",
+   "es": "La placa ya esta en modo Thread",
+   "de": "Die Platine ist bereits im Thread-Modus",
+   "scope": "fw",
+   "zh": "开发板已处于 Thread 模式"
+  },
+  {
+   "it": "La scheda e gia in modo normale",
+   "en": "The board is already in normal mode",
+   "es": "La placa ya esta en modo normal",
+   "de": "Die Platine ist bereits im Normalmodus",
+   "scope": "fw",
+   "zh": "开发板已处于普通模式"
+  },
+  {
+   "it": "Modalita Thread non presente su questa scheda",
+   "en": "Thread mode not available on this board",
+   "es": "Modo Thread no disponible en esta placa",
+   "de": "Thread-Modus auf dieser Platine nicht vorhanden",
+   "scope": "fw",
+   "zh": "此开发板没有 Thread 模式"
+  },
+  {
+   "it": "Modalita Thread: codice di ingresso non impostato",
+   "en": "Thread mode: joining code not set",
+   "es": "Modo Thread: codigo de acceso no configurado",
+   "de": "Thread-Modus: Beitrittscode nicht festgelegt",
+   "scope": "fw",
+   "zh": "Thread 模式：未设置加入码"
+  },
+  {
+   "it": "Modalita Thread: finisci prima la guida iniziale",
+   "en": "Thread mode: finish the initial setup first",
+   "es": "Modo Thread: termina primero la guia inicial",
+   "de": "Thread-Modus: zuerst die Ersteinrichtung abschliessen",
+   "scope": "fw",
+   "zh": "Thread 模式：请先完成初始设置"
+  },
+  {
+   "it": "Modalita Thread: ingresso nella rete %s non riuscito (%s). Riavvio in modo normale",
+   "en": "Thread mode: joining network %s failed (%s). Restarting in normal mode",
+   "es": "Modo Thread: acceso a la red %s fallido (%s). Reinicio en modo normal",
+   "de": "Thread-Modus: Beitritt zum Netz %s fehlgeschlagen (%s). Neustart im Normalmodus",
+   "scope": "fw",
+   "zh": "Thread 模式：加入网络 %s 失败（%s）。以普通模式重启"
+  },
+  {
+   "it": "Modalita Thread: parametri non salvati (nome della rete)",
+   "en": "Thread mode: settings not saved (network name)",
+   "es": "Modo Thread: parametros no guardados (nombre de la red)",
+   "de": "Thread-Modus: Einstellungen nicht gespeichert (Netzname)",
+   "scope": "fw",
+   "zh": "Thread 模式：参数未保存（网络名称）"
+  },
+  {
+   "it": "Modalita Thread: parametri salvati, rete %s (%s)",
+   "en": "Thread mode: settings saved, network %s (%s)",
+   "es": "Modo Thread: parametros guardados, red %s (%s)",
+   "de": "Thread-Modus: Einstellungen gespeichert, Netz %s (%s)",
+   "scope": "fw",
+   "zh": "Thread 模式：参数已保存，网络 %s（%s）"
+  },
+  {
+   "it": "Riavvio in modalita Thread (%s)",
+   "en": "Restart in Thread mode (%s)",
+   "es": "Reinicio en modo Thread (%s)",
+   "de": "Neustart im Thread-Modus (%s)",
+   "scope": "fw",
+   "zh": "以 Thread 模式重启（%s）"
+  },
+  {
+   "it": "Riavvio in modo normale (%s)",
+   "en": "Restart in normal mode (%s)",
+   "es": "Reinicio en modo normal (%s)",
+   "de": "Neustart im Normalmodus (%s)",
+   "scope": "fw",
+   "zh": "以普通模式重启（%s）"
+  },
+  {
+   "it": "Uso: btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]",
+   "en": "Usage: btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]",
+   "es": "Uso: btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]",
+   "de": "Verwendung: btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]",
+   "scope": "fw",
+   "zh": "用法：btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]"
+  },
+  {
+   "it": "Uso: vesevos-thread [status|set|on|off]",
+   "en": "Usage: vesevos-thread [status|set|on|off]",
+   "es": "Uso: vesevos-thread [status|set|on|off]",
+   "de": "Verwendung: vesevos-thread [status|set|on|off]",
+   "scope": "fw",
+   "zh": "用法：vesevos-thread [status|set|on|off]"
+  },
+  {
+   "it": "Uso: vesevos-thread set <client|ponte> <codice|-> <nome della rete>",
+   "en": "Usage: vesevos-thread set <client|ponte> <code|-> <network name>",
+   "es": "Uso: vesevos-thread set <client|ponte> <codigo|-> <nombre de la red>",
+   "de": "Verwendung: vesevos-thread set <client|ponte> <Code|-> <Netzname>",
+   "scope": "fw",
+   "zh": "用法：vesevos-thread set <client|ponte> <加入码|-> <网络名称>"
+  },
+  {
+   "it": "modalita Thread client o ponte: parametri, entra (on) ed esce (off) con un riavvio",
+   "en": "Thread client or bridge mode: settings, enter (on) and leave (off) with a restart",
+   "es": "modo Thread cliente o puente: parametros, entrar (on) y salir (off) con un reinicio",
+   "de": "Thread-Client- oder Bruecken-Modus: Einstellungen, ein (on) und aus (off) mit Neustart",
+   "scope": "fw",
+   "zh": "Thread 客户端或网桥模式：参数，进入（on）和退出（off）需重启"
+  },
+  {
+   "it": "Modalita: %s. Modalita Thread salvata: %s. Rete: %s. Codice impostato: %s. Gia entrata: %s",
+   "en": "Mode: %s. Saved Thread mode: %s. Network: %s. Code set: %s. Already joined: %s",
+   "es": "Modo: %s. Modo Thread guardado: %s. Red: %s. Codigo configurado: %s. Ya ha entrado: %s",
+   "de": "Modus: %s. Gespeicherter Thread-Modus: %s. Netz: %s. Code festgelegt: %s. Schon beigetreten: %s",
+   "scope": "fw",
+   "zh": "模式：%s。已保存的 Thread 模式：%s。网络：%s。已设置加入码：%s。已加入过：%s"
+  },
+  {
+   "it": "Parametri salvati. Per entrare: vesevos-thread on",
+   "en": "Settings saved. To enter: vesevos-thread on",
+   "es": "Parametros guardados. Para entrar: vesevos-thread on",
+   "de": "Einstellungen gespeichert. Zum Eintreten: vesevos-thread on",
+   "scope": "fw",
+   "zh": "参数已保存。进入：vesevos-thread on"
+  },
+  {
+   "it": "ID TIPO       STATO",
+   "en": "ID TYPE       STATE",
+   "es": "ID TIPO       ESTADO",
+   "de": "ID TYP        STATUS",
+   "scope": "fw",
+   "zh": "ID 类型       状态"
+  },
+  {
+   "it": "Modalita Thread: radio Thread bloccata (rfkill)",
+   "en": "Thread mode: Thread radio blocked (rfkill)",
+   "es": "Modo Thread: radio Thread bloqueada (rfkill)",
+   "de": "Thread-Modus: Thread-Funk gesperrt (rfkill)",
+   "scope": "fw",
+   "zh": "Thread 模式：Thread 无线电已阻止（rfkill）"
+  },
+  {
+   "it": "Radio bloccata: rfkill unblock per sbloccarla",
+   "en": "Radio blocked: rfkill unblock to unblock it",
+   "es": "Radio bloqueada: rfkill unblock para desbloquearla",
+   "de": "Funk gesperrt: rfkill unblock zum Entsperren",
+   "scope": "fw",
+   "zh": "无线电已阻止：用 rfkill unblock 解除"
+  },
+  {
+   "it": "Radio non presente su questa scheda",
+   "en": "Radio not present on this board",
+   "es": "Radio no presente en esta placa",
+   "de": "Funk auf dieser Platine nicht vorhanden",
+   "scope": "fw",
+   "zh": "此板上没有该无线电"
+  },
+  {
+   "it": "Radio sconosciuta: wifi, hotspot, bluetooth, thread, espnow oppure all",
+   "en": "Unknown radio: wifi, hotspot, bluetooth, thread, espnow or all",
+   "es": "Radio desconocida: wifi, hotspot, bluetooth, thread, espnow o all",
+   "de": "Unbekannter Funk: wifi, hotspot, bluetooth, thread, espnow oder all",
+   "scope": "fw",
+   "zh": "未知无线电：wifi、hotspot、bluetooth、thread、espnow 或 all"
+  },
+  {
+   "it": "Uso: rfkill [list] | rfkill block|unblock <wifi|hotspot|bluetooth|thread|espnow|all>",
+   "en": "Usage: rfkill [list] | rfkill block|unblock <wifi|hotspot|bluetooth|thread|espnow|all>",
+   "es": "Uso: rfkill [list] | rfkill block|unblock <wifi|hotspot|bluetooth|thread|espnow|all>",
+   "de": "Aufruf: rfkill [list] | rfkill block|unblock <wifi|hotspot|bluetooth|thread|espnow|all>",
+   "scope": "fw",
+   "zh": "用法：rfkill [list] | rfkill block|unblock <wifi|hotspot|bluetooth|thread|espnow|all>"
+  },
+  {
+   "it": "Wi-Fi spento",
+   "en": "Wi-Fi off",
+   "es": "Wi-Fi apagado",
+   "de": "WLAN aus",
+   "scope": "fw",
+   "zh": "Wi-Fi 已关闭"
+  },
+  {
+   "it": "attiva",
+   "en": "unblocked",
+   "es": "activa",
+   "de": "aktiv",
+   "scope": "fw",
+   "zh": "已启用"
+  },
+  {
+   "it": "bloccata",
+   "en": "blocked",
+   "es": "bloqueada",
+   "de": "gesperrt",
+   "scope": "fw",
+   "zh": "已阻止"
+  },
+  {
+   "it": "non nel firmware",
+   "en": "not in firmware",
+   "es": "no en el firmware",
+   "de": "nicht in der Firmware",
+   "scope": "fw",
+   "zh": "固件中没有"
+  },
+  {
+   "it": "blocca o sblocca ogni radio (wifi, hotspot, bluetooth, thread)",
+   "en": "block or unblock each radio (wifi, hotspot, bluetooth, thread)",
+   "es": "bloquea o desbloquea cada radio (wifi, hotspot, bluetooth, thread)",
+   "de": "sperrt oder entsperrt jeden Funk (wifi, hotspot, bluetooth, thread)",
+   "scope": "fw",
+   "zh": "阻止或解除每个无线电（wifi、hotspot、bluetooth、thread）"
+  },
+  {
+   "it": "Blocca",
+   "en": "Block",
+   "es": "Bloquear",
+   "de": "Sperren",
+   "scope": "web",
+   "zh": "阻止"
+  },
+  {
+   "it": "Bloccare questa radio?",
+   "en": "Block this radio?",
+   "es": "Bloquear esta radio?",
+   "de": "Diesen Funk sperren?",
+   "scope": "web",
+   "zh": "阻止此无线电？"
+  },
+  {
+   "it": "Ogni radio si blocca da sola, anche al riavvio (comando rfkill). Con Wi-Fi di casa e hotspot bloccati la pagina non si raggiunge: 1 click del tasto fisico li sblocca.",
+   "en": "Each radio can be blocked on its own, also after a restart (rfkill command). With home Wi-Fi and hotspot blocked the page cannot be reached: 1 click of the physical button unblocks them.",
+   "es": "Cada radio se bloquea por separado, tambien tras reiniciar (comando rfkill). Con el Wi-Fi de casa y el hotspot bloqueados la pagina no se alcanza: 1 clic del boton fisico los desbloquea.",
+   "de": "Jeder Funk laesst sich einzeln sperren, auch nach einem Neustart (Befehl rfkill). Sind Heim-WLAN und Hotspot gesperrt, ist die Seite nicht erreichbar: 1 Klick auf die Taste entsperrt sie.",
+   "scope": "web",
+   "zh": "每个无线电可单独阻止，重启后仍有效（rfkill 命令）。家庭 Wi-Fi 和热点都被阻止时无法访问页面：按一下实体按键即可解除。"
+  },
+  {
+   "it": "Se la pagina passa da questa radio non si raggiungera piu. Per sbloccarla: 1 click del tasto fisico o rfkill unblock dalla seriale.",
+   "en": "If the page goes through this radio it will no longer be reachable. To unblock it: 1 click of the physical button or rfkill unblock from the serial port.",
+   "es": "Si la pagina pasa por esta radio ya no se alcanzara. Para desbloquearla: 1 clic del boton fisico o rfkill unblock desde la serie.",
+   "de": "Laeuft die Seite ueber diesen Funk, ist sie nicht mehr erreichbar. Zum Entsperren: 1 Klick auf die Taste oder rfkill unblock ueber die serielle Schnittstelle.",
+   "scope": "web",
+   "zh": "如果页面经过此无线电，将无法再访问。解除方法：按一下实体按键，或在串口输入 rfkill unblock。"
+  },
+  {
+   "it": "Thread",
+   "en": "Thread",
+   "es": "Thread",
+   "de": "Thread",
+   "scope": "web",
+   "zh": "Thread"
+  },
+  {
+   "it": "Wi-Fi di casa",
+   "en": "Home Wi-Fi",
+   "es": "Wi-Fi de casa",
+   "de": "Heim-WLAN",
+   "scope": "web",
+   "zh": "家庭 Wi-Fi"
+  },
+  {
+   "it": "Blocca o sblocca ogni radio da sola: wifi (anche wlan), hotspot, bluetooth, thread, espnow.",
+   "en": "Blocks or unblocks each radio on its own: wifi (also wlan), hotspot, bluetooth, thread, espnow.",
+   "es": "Bloquea o desbloquea cada radio por separado: wifi (tambien wlan), hotspot, bluetooth, thread, espnow.",
+   "de": "Sperrt oder entsperrt jeden Funk einzeln: wifi (auch wlan), hotspot, bluetooth, thread, espnow.",
+   "scope": "fw",
+   "zh": "单独阻止或解除每个无线电：wifi（也可写 wlan）、hotspot、bluetooth、thread、espnow。"
+  },
+  {
+   "it": "La scelta resta al riavvio. all = tutte, come il modo aereo. Bloccare e solo per l'Admin.",
+   "en": "The choice survives a restart. all = every radio, like airplane mode. Blocking is for the Admin only.",
+   "es": "La eleccion se mantiene al reiniciar. all = todas, como el modo avion. Bloquear es solo para el Admin.",
+   "de": "Die Wahl bleibt nach dem Neustart. all = alle, wie der Flugmodus. Sperren nur fuer den Admin.",
+   "scope": "fw",
+   "zh": "选择在重启后仍然有效。all = 全部，如同飞行模式。只有管理员可以阻止。"
+  },
+  {
+   "it": "Wi-Fi e hotspot bloccati: 1 click del tasto BOOT li sblocca.",
+   "en": "Wi-Fi and hotspot blocked: 1 click of the BOOT button unblocks them.",
+   "es": "Wi-Fi y hotspot bloqueados: 1 clic del boton BOOT los desbloquea.",
+   "de": "WLAN und Hotspot gesperrt: 1 Klick auf die BOOT-Taste entsperrt sie.",
+   "scope": "fw",
+   "zh": "Wi-Fi 和热点被阻止时：按一下 BOOT 键即可解除。"
   }
  ]
 }

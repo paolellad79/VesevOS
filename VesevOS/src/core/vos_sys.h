@@ -38,4 +38,5 @@ void     sysTaskRegister(const char* name, SysTaskStart start, SysTaskStart stop
 bool     sysTaskRestart(const char* name, char* err, size_t errLen);   // ferma (se gira) e fa ripartire
 bool     sysTaskRunning(const char* name);
 void     sysTaskSospendiTutti();     // sonno: ferma tutti i task registrati (non il watchdog), in ordine inverso, e ricorda quali giravano
+uint8_t  sysRadioChip();             // radio presenti nel chip (esp_chip_info), come bit RB_* di core/vos_config.h
 bool     sysTaskRiprendiUno();       // risveglio: rimette in moto UN task fermato dal sonno, true = ne restano altri

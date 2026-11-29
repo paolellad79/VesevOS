@@ -2,34 +2,14 @@
 // Copyright (C) 2026 Domenico Paolella
 // VesevOS - vos_net.cpp
 #include "vos_net.h"
-#include "../core/vos_apwin.h"
-#include "../core/vos_primo_avvio.h"
-#include "../drivers/vos_drv_task.h"
-#include "../core/vos_eventbus.h"
-#include "../core/vos_azioni.h"
-#include "../core/vos_i18n.h"
-#include "../core/vos_config.h"
-#include "../core/vos_util.h"
-#include "../core/vos_log.h"
-#include "../core/vos_time.h"
-#include "../core/vos_cpuboost.h"
-#include "../devices/vos_led.h"
-#include "../core/vos_hooks.h"
-#include "../core/vos_region.h"
-#include "../core/vos_fw.h"
-#include "../core/vos_wd.h"
+#include "vos_net_int.h"
 #include "vos_wps.h"
 #include "vos_net_ip6.h"
 #include "vos_net_mdns.h"
-#include "../drivers/vos_drv_wifi.h"
-#include "../drivers/vos_drv_mdns.h"
-#include "../drivers/vos_drv_dhcp.h"
 #include "vos_dns.h"
-#include "../core/vos_service.h"
-#include "../core/vos_strbuf.h"
+#include "vos_net_regole.h"
 #include <esp_netif.h>
 #include <time.h>
-#include "../drivers/vos_drv_time.h"
 
 static volatile NetState g_state = NET_BOOT;
 static volatile bool g_reconf = true;
@@ -87,71 +67,19 @@ static void dhcpApply() {                            // solo con l'hotspot acces
   esp_netif_dhcps_start(ap);
 }
 
-// ---- modalita aereo ----
-static volatile bool g_airReq = false, g_airOffReq = false;
-bool netAirplane() { return cfg.airOn; }
-
-bool netAirplaneOn(int ex, uint32_t param, ErrBuf& err) {
-  if (ex < 0 || ex > 3) { err = tr("Modo di uscita non valido"); return false; }
-  if (ex == 1 && (param < 10 || param > 7UL * 86400UL)) { err = tr("Tempo da 10 secondi a 7 giorni"); return false; }
-  if (ex == 2 && param > 1439) { err = tr("Orario non valido"); return false; }
-  cfg.airExit = ex; cfg.airAt = (ex == 2) ? param : 0;
-  time_t now = time(NULL);
-  cfg.airUntil = (ex == 1) ? (now > 1700000000 ? (uint32_t)now + param : (uint32_t)(drvMillis() / 1000) + param) : 0;
-  cfg.airOn = 1;
-  cfgSave();
-  g_airReq = true;
-  static const char* const EX[] = {"al prossimo avvio", "dopo un tempo", "a un orario", "solo a mano"};
-  vlog("NET: modalita aereo ATTIVA (riattivazione: %s)", EX[ex]);
-  return true;
-}
-
-void netAirplaneOff(const char* why) {
-  if (!cfg.airOn) return;
-  cfg.airOn = 0; cfgSave();
-  g_airOffReq = true;
-  vlog("NET: modalita aereo spenta (%s)", why);
-}
-
-std::string netAirplaneText() {
-  if (!cfg.airOn) return tr("Modalita aereo: spenta");
-  char w[64];
-  if (cfg.airExit == 0) snprintf(w, sizeof(w), "%s", tr("al prossimo avvio"));
-  else if (cfg.airExit == 1) {
-    time_t now = time(NULL);
-    long left = (cfg.airUntil > 1700000000UL) ? (long)cfg.airUntil - (long)now : (long)cfg.airUntil - (long)(drvMillis() / 1000);
-    snprintf(w, sizeof(w), tr("tra %ld s"), left < 0 ? 0L : left);
-  } else if (cfg.airExit == 2) {
-    char b[12]; timeFmtMinutes(cfg.airAt, b, sizeof(b));
-    snprintf(w, sizeof(w), tr("alle %s"), b);
-  }
-  else snprintf(w, sizeof(w), "%s", tr("solo a mano"));
-  StrText t(256);
-  t.buf().addf(tr("Modalita aereo: ATTIVA (finisce %s; per uscire prima: 'airplane off' dalla seriale)"), w);
-  return t.take();
-}
-
-// controllo ogni secondo: e ora di riaccendere?
-static void airCheck() {
-  if (!cfg.airOn) return;
-  time_t now = time(NULL);
-  if (cfg.airExit == 1) {
-    bool due = (cfg.airUntil > 1700000000UL) ? ((uint32_t)now >= cfg.airUntil) : ((uint32_t)(drvMillis() / 1000) >= cfg.airUntil);
-    if (due) netAirplaneOff("tempo scaduto");
-  } else if (cfg.airExit == 2 && now > 1700000000) {
-    struct tm t; localtime_r(&now, &t);
-    if ((uint16_t)(t.tm_hour * 60 + t.tm_min) == cfg.airAt) netAirplaneOff("orario raggiunto");
-  }
-}
-
-static void airEnter() {
+// ---- radio Wi-Fi spenta: modo aereo (vos_net_aereo.cpp), rfkill (Wi-Fi di casa e hotspot bloccati) o modalita Thread client ----
+static void wifiSpegni() {
   wpsAbort();
-  hookCall(g_hooks.radiosOff);        // ESP-NOW e Bluetooth
   dnsStop();
   netMdnsStop();
   drvWifiDisconnect(true, false);
   drvWifiSetMode(DW_OFF);
   setState(NET_AIR);
+}
+static void airEnter() {
+  wpsAbort();
+  hookCall(g_hooks.radiosOff);        // ESP-NOW, Bluetooth e Thread
+  wifiSpegni();
 }
 // Sonno: stessa chiusura del modo aereo (WPS, ESP-NOW, Bluetooth, portale, mDNS, radio); al risveglio la rete riparte dalla configurazione
 void netSospendi() { hookCall(g_hooks.webSospendi); airEnter(); }
@@ -173,7 +101,7 @@ static void jStr(HeapBuf& o, const char* key, const char* v) {
 }
 
 bool netStatusJson(HeapBuf& j) {
-  const char* mode = (g_state == NET_ATTESA) ? tr("In attesa del tasto") : (g_state == NET_AIR) ? tr("Modo aereo") : (g_state == NET_AP) ? "AP" : (g_state == NET_CLIENT_OK) ? "Client"
+  const char* mode = (g_state == NET_ATTESA) ? tr("In attesa del tasto") : (g_state == NET_AIR) ? (cfg.airOn ? tr("Modo aereo") : tr("Wi-Fi spento")) : (g_state == NET_AP) ? "AP" : (g_state == NET_CLIENT_OK) ? "Client"
                    : (g_state == NET_CLIENT_TRY) ? tr("Connessione...") : tr("Avvio");
   char ipb[16], mac1[20], mac2[20];
   netIpTo(ipb, sizeof ipb); netMacTo(false, mac1, sizeof mac1); netMacTo(true, mac2, sizeof mac2);
@@ -190,6 +118,7 @@ bool netStatusJson(HeapBuf& j) {
   if (g_state == NET_CLIENT_OK) {
     jStr(j, "ssid", drvWifiSsid().s);
     jNum(j, "rssi", drvWifiRssi());
+    jStr(j, "phy", drvWifiStandard());          // standard del collegamento (drvWifiStandard): "" se non si legge
     if (drvWifiGateway()) ipTo(drvWifiGateway(), gw, sizeof gw);
     if (drvWifiMask())    maskTo(drvWifiMask(), mk, sizeof mk);
     if (drvWifiDns(0))    ipTo(drvWifiDns(0), d1, sizeof d1);
@@ -248,8 +177,11 @@ bool netScanJson(HeapBuf& out) {
   return out.add('}');
 }
 
-// L'hotspot parte se il servizio e acceso, oppure se non c'e nessuna Wi-Fi di casa (altrimenti la scheda sarebbe irraggiungibile).
-static bool apAllowed() { return cfg.apOn || !cfg.staEnabled || !cfg.staSsid.length(); }
+// Regole in vos_net_regole.h. Hotspot bloccato con rfkill: restano la seriale e 1 click del tasto BOOT (sblocca Wi-Fi e hotspot).
+static bool wifiCasaOk() { return regolaWifiCasa(cfg.staEnabled, cfg.staSsid.length() > 0, cfg.radioBloccate & RB_WIFI); }
+static bool apAllowed() { return regolaHotspot(cfg.apOn, wifiCasaOk(), cfg.radioBloccate & RB_HOTSPOT); }
+// Thread e Bluetooth restano come sono: si spegne solo la radio Wi-Fi.
+static bool wifiTenutaSpenta() { return regolaWifiSpento(hookWifiTenutaSpenta(), wifiCasaOk(), apAllowed()); }
 
 static void startAp() {
   netMdnsStop();                                         // la radio puo spegnersi qui sotto: mDNS va fermato prima
@@ -430,21 +362,25 @@ static void netTask(void*) {
       g_apChReq = false;
       if (g_state == NET_AP) { drvWifiApRetune(cfg.apSsid.c_str(), apWinIsOpen() ? "" : cfg.apPass.c_str(), g_apCh); vlog("NET: hotspot sul canale %d", (int)g_apCh); }
     }
-    if (g_airOffReq) { g_airOffReq = false; g_reconf = true; }
-    if (g_airReq || (cfg.airOn && g_state != NET_AIR)) {
-      g_airReq = false;
+    if (netAereoFinito()) g_reconf = true;
+    if (netAereoRichiesto() || (cfg.airOn && g_state != NET_AIR)) {
       if (cfg.airOn) { airEnter(); hookCall(g_hooks.webStart); }
     }
-    if (cfg.airOn) { airCheck(); vTaskDelay(pdMS_TO_TICKS(1000)); continue; }
+    if (cfg.airOn) { netAereoControlla(); vTaskDelay(pdMS_TO_TICKS(1000)); continue; }
     if (g_reconf) {
       wpsAbort();                                    // una prova WPS in corso non regge un cambio di rete
       g_reconf = false; fails = 0;
-      if (cfg.staEnabled && cfg.staSsid.length()) {
-        if (!tryClient() && apAllowed()) startAp();     // se fallisce torna AP (se il servizio AP e acceso)
-      } else startAp();
-      netMdnsApply();
+      if (wifiTenutaSpenta()) {
+        wifiSpegni();
+        vlog("NET: radio Wi-Fi spenta (rfkill o modalita Thread client)");
+      } else {
+        if (!wifiCasaOk()) startAp();
+        else if (!tryClient() && apAllowed()) startAp();   // se fallisce torna AP (se il servizio AP e acceso)
+        netMdnsApply();
+      }
       hookCall(g_hooks.webStart);                       // il server parte solo ora che la rete e pronta
     }
+    if (g_state == NET_AIR) { drvDelayMs(1000); continue; }   // radio Wi-Fi spenta: niente servizi, WPS, scansioni
     if (g_svcReq) {                                  // DHCP, portale automatico e mDNS: si applicano subito, senza riavvio
       g_svcReq = false;
       if (g_state == NET_AP) {
@@ -467,7 +403,7 @@ static void netTask(void*) {
       setState(NET_CLIENT_TRY);
     }
     if (g_state == NET_CLIENT_TRY) {
-      if (drvWifiStaStatus() == DWS_CONNECTED) setState(NET_CLIENT_OK);
+      if (drvWifiStaStatus() == DWS_CONNECTED) { setState(NET_CLIENT_OK); hookCall(g_hooks.webStart); }   // pagina ferma per rete non pronta: parte ora
       else if (++fails >= 60) {
         fails = 0;
         if (apAllowed()) { vlog("NET: troppi tentativi, torno in AP"); startAp(); }
@@ -487,6 +423,7 @@ static const ServiceOps NET_OPS = { "wifi", "Wi-Fi", "Rete", "net", ROLE_OPER, R
                                     svcState, svcBegin, svcStop, nullptr, netStatusJson, nullptr, nullptr };
 
 void netInit() {
+  if (!VOS_HAS_WIFI) { setState(NET_AIR); return; }   // senza Wi-Fi (H2): niente task di rete, quindi niente hotspot, pagina, NTP, mDNS (pila IP: vos_main.cpp)
   serviceRegister(&NET_OPS);
   wpsInit();
   netClientiInit();

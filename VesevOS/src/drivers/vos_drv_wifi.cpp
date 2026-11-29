@@ -5,6 +5,7 @@
 // Le impostazioni sono quelle che usava Arduino-ESP32 3.3: stessi buffer, stesse regole di riconnessione,
 // stessa configurazione di client e hotspot. Qui la riconnessione ha in piu una pausa che cresce a ogni errore.
 #include "vos_drv_wifi.h"
+#if VOS_HAS_WIFI   // senza Wi-Fi (H2) le stesse funzioni stanno in vos_drv_wifi_assente.cpp
 #include "vos_drv_dhcp.h"
 #include <string.h>
 #include <stdio.h>
@@ -262,6 +263,22 @@ int drvWifiRssi() {
   return (s_started && esp_wifi_sta_get_ap_info(&info) == ESP_OK) ? info.rssi : 0;
 }
 
+const char* drvWifiStandard() {
+  wifi_phy_mode_t modo;
+  if (!s_started || esp_wifi_sta_get_negotiated_phymode(&modo) != ESP_OK) return "";   // anche ESP_ERR_WIFI_NOT_CONNECT
+  switch (modo) {
+    case WIFI_PHY_MODE_11B:   return "b";
+    case WIFI_PHY_MODE_11G:   return "g";
+    case WIFI_PHY_MODE_11A:   return "a";
+    case WIFI_PHY_MODE_HT20:  return "n20";
+    case WIFI_PHY_MODE_HT40:  return "n40";
+    case WIFI_PHY_MODE_HE20:  return "ax20";
+    case WIFI_PHY_MODE_VHT20: return "ac20";
+    case WIFI_PHY_MODE_LR:    return "lr";
+    default:                  return "";
+  }
+}
+
 static uint32_t ipInfo(esp_netif_t* nif, int which) {       // 0 indirizzo, 1 gateway, 2 maschera
   esp_netif_ip_info_t info;
   if (!nif || esp_netif_get_ip_info(nif, &info) != ESP_OK) return 0;
@@ -411,3 +428,4 @@ void drvWifiMac(bool ap, char* out, size_t n) {
   if (esp_read_mac(m, ap ? ESP_MAC_WIFI_SOFTAP : ESP_MAC_WIFI_STA) != ESP_OK) { out[0] = 0; return; }
   snprintf(out, n, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
 }
+#endif  // VOS_HAS_WIFI

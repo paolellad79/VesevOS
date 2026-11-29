@@ -6,6 +6,7 @@
 // Lo stato di ogni file (OK / diverso / mancante) sta in RAM in un posto solo: lo scrive il controllo dopo l'avvio (vos_risorse_avviso.cpp) o la
 // prima richiesta del file (risFileApri), con lo stesso confronto (RisConfronto).
 #include "vos_risorse_file.h"
+#include "vos_common.h"   // VOS_WITH_WEB
 #include <atomic>
 #include <stdio.h>
 #include "vos_risorse_sha.h"
@@ -45,6 +46,11 @@ bool risNomeNotoFw(const char* nome, size_t lunghezza) {
   copia[lunghezza] = 0;
   RisFile f;
   return risFileDaNome(copia, f);
+}
+
+bool risFileServe(RisFile f) {
+  if (f == RF_HTML || f == RF_COMUNI) return VOS_WITH_WEB;
+  return (unsigned)f < RF_N;
 }
 
 const char* risFileNome(RisFile f) { return (unsigned)f < RF_N ? kNomiFile[f] : ""; }

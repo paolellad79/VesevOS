@@ -7,6 +7,7 @@
 // "Uso:" dei comandi. Se cambi un comando, aggiorna anche la tabella.
 // I RUOLI non stanno qui: chi puo usare cosa e deciso solo da vos_shell_roles.cpp (il Tab lo chiede li).
 #include "vos_shell_complete_data.h"
+#include "../packages/vos_btn.h"   // azioni del tasto (e interruttori VOS_WITH_*: l'ingresso Thread solo dove c'e)
 
 const SubRule kSubRules[] = {
   {"serial", 2, "eol", "crlf lf cr"},
@@ -16,7 +17,9 @@ const SubRule kSubRules[] = {
   {"cpu", 3, "fixed", "80 160 240"},
   {"cpu", 2, "freq", "80 160 240"},
   {"cpu", 2, "set", "up down hold"},
-  {"vesevos-services", 2, "http https ap captive dhcp mdns wifi wps mqtt mesh ntp rules script wd vdb vde", "start stop restart status"},
+  {"vesevos-services", 2, "http https ap captive dhcp mdns wifi wps mqtt mesh ntp rules script wd vdb vde shell-ble", "start stop restart status"},
+  {"vesevos-bluetooth", 2, "mode", "none fixed random"},
+  {"vesevos-bluetooth", 2, "remove", "all"},
   {"vesevos-config", 2, "setup", "done"},
   {"vesevos-config", 2, "system", "hostname domain lang"},
   {"vesevos-config", 2, "network", "wifi airplane"},
@@ -39,7 +42,14 @@ const SubRule kSubRules[] = {
   {"vesevos-cleaner", 5, "tmp crash log reboots cache", "tmp crash log reboots cache"},
   {"wps", 2, "pin", "on off"},
   {"wps", 2, "start", "pin"},
-  {"btn", 2, "1 2 3", "none airplane wps find"},
+#if VOS_WITH_MODO_THREAD
+  {"btn", 2, "1 2 3 4", "none airplane wps find thread-join thread-mode"},
+  {"vesevos-thread", 2, "set", "client ponte"},
+#elif VOS_WITH_THREAD_INGRESSO
+  {"btn", 2, "1 2 3 4", "none airplane wps find thread-join"},
+#else
+  {"btn", 2, "1 2 3 4", "none airplane wps find"},
+#endif
   {"svc", 2, "ap captive http https dhcp mdns", "on off"},
   {"led_rgb1", 2, "trigger", "none state heartbeat flash wifi cpu default-on"},
   {"led_rgb1", 2, "color", "flash-read flash-write wifi-rx wifi-tx cpu"},
@@ -50,6 +60,9 @@ const SubRule kSubRules[] = {
   {"pin", 3, "read", "up down"},
   {"user", 3, "add role", "admin oper guest"},
   {"region", 2, "antenna", "int ext"},
+#if VOS_WITH_RFKILL
+  {"rfkill", 2, "block unblock", "wifi hotspot bluetooth thread espnow all"},
+#endif
   {"wd", 2, "set", "twdt net monitor mesh mqtt led"},
   {"mesh", 2, "key", "new"},
   {"mesh", 2, "role", "0 1 2"},

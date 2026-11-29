@@ -8,6 +8,7 @@
 // Ogni API ha un livello: pubblica, Ospite, Operatore, Amministratore (controllo nel firmware, non solo nella pagina).
 // Il filtro IP (vos_fw) chiude la connessione senza risposta a chi non e ammesso.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "vos_web_csrf.h"
 #include "vos_http_redirect_srv.h"
 #include "vos_redirect_plan.h"
@@ -224,27 +225,7 @@ uint32_t webIdleSec() { return (drvMillis() - g_lastReq) / 1000; }
 // Il browser li riapre da solo quando serve. Chiamata dal monitor ogni 10 s.
 static void webRegistraRotteRestanti();
 
-// Sonno: il server HTTPS (senza modalita di sonno) si ferma prima della radio; la checklist del sonno (vos_power.cpp) lo riaccende a rete pronta.
-static bool g_webSospeso = false;
-static void startHttpRedirect(uint16_t port);
-void webSospendi() {
-  if (g_runHttpPort) {
-    httpRedirectSrvStop();
-    g_runHttpPort = 0;
-  }
-  if (!g_https || !g_tlsUp) return;
-  g_https->stop();
-  g_tlsUp = false;
-  g_webSospeso = true;
-  vlog("WEB: HTTPS fermato per il sonno");
-}
-void webRiprendi() {
-  if (!g_webSospeso || !g_https) return;
-  g_tlsUp = g_https->start() == ESP_OK;
-  g_webSospeso = false;
-  vlog("WEB: HTTPS %s dopo il sonno", g_tlsUp ? "ripartito" : "NON ripartito");
-  if (g_tlsUp && cfg.httpOn && !g_runHttpPort) startHttpRedirect(cfg.httpPort);
-}
+// Sonno (webSospendi, webRiprendi): in vos_web_sonno.cpp.
 void webTrimIdle() {
   webRegistraRotteRestanti();                        // riprova se la RAM non bastava (solo dopo che il task di rete ha dato il via)
   if (!g_https || !g_tlsUp || !g_https->server) return;
@@ -387,7 +368,7 @@ void webInit() {
 void webAllowFirstPass() { g_firstPassUntil = drvMillis() + 600000UL; if (!g_firstPassUntil) g_firstPassUntil = 1; }
 
 // Porta HTTP: solo il redirect verso HTTPS (server minimo, vos_http_redirect_srv.cpp). Parte solo se HTTPS e in funzione.
-static void startHttpRedirect(uint16_t port) {
+void webx::startHttpRedirect(uint16_t port) {
   if (httpRedirectSrvStart(port)) {
     g_runHttpPort = port;
     vlog("WEB: HTTP solo redirect verso HTTPS sulla porta %u", (unsigned)port);
@@ -418,6 +399,27 @@ static void connChiusa(PsychicClient* c) {
   vlog("WEB: connessione chiusa fd %d, aperte %u", c->socket(), n ? n - 1 : 0);
 }
 
+// Avvio vero del server HTTPS (percorsi gia registrati). Senza una rete con un indirizzo (Wi-Fi di casa non ancora collegato)
+// PsychicHttp rifiuta l'avvio: si aspetta e webStart riprova quando la rete e pronta (il task di rete lo chiama al collegamento).
+static bool g_httpsAttesaRete = false;
+static void httpsAccendi() {
+  if (!g_https->isConnected()) {
+    if (!g_httpsAttesaRete) vlog("WEB: rete non ancora pronta: HTTPS partira quando il Wi-Fi si collega");
+    g_httpsAttesaRete = true;
+    return;
+  }
+  g_httpsAttesaRete = false;
+  g_tlsUp = g_https->start() == ESP_OK;
+  ramTrace("https");
+  if (g_tlsUp) {
+    g_runHttpsPort = cfg.httpsPort;
+    vlog("WEB: HTTPS avviato sulla porta %u (impronta %.23s...)", (unsigned)cfg.httpsPort, tlsFingerprint());
+    return;
+  }
+  vlog("WEB: HTTPS non partito con la rete pronta, resta solo la seriale");
+  auditEvent(AUD_YELLOW, "httpsfail", tr("HTTPS non partito con la rete pronta (memoria o porta occupata): la pagina resta spenta"));
+}
+
 // Server HTTPS: parte una volta sola (la scelta del server HTTP dipende dal suo esito, g_tlsUp)
 static void startHttps() {
   ramTrace("web-pre");
@@ -426,8 +428,8 @@ static void startHttps() {
   g_https = new PsychicHttpsServer(cfg.httpsPort);
   // Due connessioni sono il minimo che la pagina regge: il browser ne tiene aperte piu di una e con max_open_sockets = 1 ogni
   // nuova chiudeva la precedente a meta risposta (guida iniziale sulla C3). 2 e una STIMA della RAM: circa 23 KB per sessione
-  // TLS attiva, 64 KB liberi a https avviato sulla C3; 3 non entrano. Il valore si corregge sulle righe "WEB: connessione"
-  // (esp_http_server riserva 3 socket e lwIP vuole LWIP_MAX_SOCKETS >= max_open_sockets + 3).
+  // TLS attiva, 64 KB liberi a https avviato sulla C3; 3 non entrano (esp_http_server riserva 3 socket, LWIP_MAX_SOCKETS >= 2+3).
+  g_https->config.stack_size = VOS_PILA_WEB;           // stack del task httpd: vedi boards/vos_board.h
   g_https->ssl_config.httpd.max_open_sockets = 2;
   g_https->ssl_config.httpd.lru_purge_enable = true;   // finiti i collegamenti chiude il piu vecchio invece di rifiutare il nuovo
   g_https->onOpen(connAperta);                         // diagnostica: una riga per apertura e per chiusura (vedi sopra)
@@ -438,10 +440,7 @@ static void startHttps() {
   g_rotteModo = primoAvvioMinimo() ? ROTTE_GUIDA : ROTTE_TUTTE;   // finestra della guida: solo i percorsi della guida (risparmia circa 35 KB sulla C3)
   routes(g_https, true);
   ramTrace(g_rotteModo == ROTTE_GUIDA ? "rotte-guida" : "rotte");
-  g_tlsUp = g_https->start() == ESP_OK;
-  ramTrace("https");
-  if (g_tlsUp) { g_runHttpsPort = cfg.httpsPort; vlog("WEB: HTTPS avviato sulla porta %u (impronta %.23s...)", (unsigned)cfg.httpsPort, tlsFingerprint()); }
-  else { vlog("WEB: HTTPS non partito, resta solo HTTP"); auditEvent(AUD_YELLOW, "httpsfail", tr("HTTPS non partito (memoria?): la pagina resta senza cifratura")); }
+  httpsAccendi();
 }
 
 // A guida finita registra i percorsi rimandati. PsychicHttp li cerca in un suo elenco (nel server di IDF restano solo i
@@ -480,6 +479,7 @@ bool webRotte() {
 void webStart() {
   static bool httpsTried = false;
   if (!httpsTried) { httpsTried = true; startHttps(); }
+  else if (g_httpsAttesaRete) httpsAccendi();               // la prima volta la rete non era pronta: si riprova adesso
   if (!primoAvvioMinimo() && !primoAvvioPendente()) g_rotteVia = true;   // guida finita da un pezzo (anche con la radio spenta): si puo registrare
   webRegistraRotteRestanti();                        // guida finita: arrivano anche tutti gli altri percorsi
   if (g_rotteModo == ROTTE_GUIDA && g_https && g_tlsUp && !primoAvvioMinimo()) return;   // percorsi ancora da registrare: HTTP resta spento finche non ci sono
@@ -488,7 +488,10 @@ void webStart() {
   if (g_runHttpPort) return;                                 // il redirect e gia partito
   if (!cfg.httpOn) vlog("WEB: HTTP spento (scelta dell'utente)");
   else if (g_tlsUp) { startHttpRedirect(cfg.httpPort); ramTrace("http"); }
+  else if (g_httpsAttesaRete) return;                        // HTTP parte insieme a HTTPS, quando la rete e pronta
   else vlog("WEB: HTTPS non in funzione: porta HTTP chiusa, resta solo la seriale");
 }
 
 bool webHttpsUp() { return g_tlsUp; }
+
+#endif  // VOS_WITH_WEB

@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "updated": "2026-11-22",
+  "updated": "2026-11-29",
   "description": "Ultime versioni pubblicate. Il blocco 'schede' ha una voce per ogni scheda (S3, C6, C3...); 'firmware' resta per le versioni vecchie, che sono solo per la S3. 'channel' e 'publisher' sono scritte non firmate: lo SHA-256 dice solo che il file non e rotto.",
   "firmware": {
-    "version": "1.8.30k",
+    "version": "1.8.38",
     "channel": "official",
     "publisher": "Domenico Paolella",
-    "date": "2026-11-22",
-    "size": 1978336,
-    "sha256": "944678a392649ad7b51bfdef6ec203bded09cf383eef167c275f0801fe470338",
-    "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.30k/VesevOS-S3-1.8.30k.bin",
+    "date": "2026-11-29",
+    "size": 2002048,
+    "sha256": "194baa43128ffbefa7bcbb113c8b4b941022ce385653a1fb2483c4630a46d823",
+    "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-S3-1.8.38.bin",
     "recovery": "0.5.4f"
   },
   "recovery": {
@@ -20,33 +20,33 @@
   },
   "schede": {
     "S3": {
-      "version": "1.8.30k",
+      "version": "1.8.38",
       "channel": "official",
       "publisher": "Domenico Paolella",
-      "date": "2026-11-22",
-      "size": 1978336,
-      "sha256": "944678a392649ad7b51bfdef6ec203bded09cf383eef167c275f0801fe470338",
-      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.30k/VesevOS-S3-1.8.30k.bin",
+      "date": "2026-11-29",
+      "size": 2002048,
+      "sha256": "194baa43128ffbefa7bcbb113c8b4b941022ce385653a1fb2483c4630a46d823",
+      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-S3-1.8.38.bin",
       "recovery": "0.5.4f"
     },
     "C6": {
-      "version": "1.8.30k",
+      "version": "1.8.38",
       "channel": "official",
       "publisher": "Domenico Paolella",
-      "date": "2026-11-22",
-      "size": 2127872,
-      "sha256": "4402ecdfdc900f380a322e8ed63619484ef9dde55fe0d1902dd7c5a02602518e",
-      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.30k/VesevOS-C6-1.8.30k.bin",
+      "date": "2026-11-29",
+      "size": 2424016,
+      "sha256": "21e4fae8b100daa02d9fc2c0ed56d61c475af3cf9e1b7e33907f856a34775518",
+      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-C6-1.8.38.bin",
       "recovery": "0.5.4f"
     },
     "C3": {
-      "version": "1.8.30k",
+      "version": "1.8.38",
       "channel": "official",
       "publisher": "Domenico Paolella",
-      "date": "2026-11-22",
-      "size": 2075072,
-      "sha256": "88ebf80b9728a6366429b6b896e39fcbc4d55b7bd56fb4b7f838d716c0152444",
-      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.30k/VesevOS-C3-1.8.30k.bin",
+      "date": "2026-11-29",
+      "size": 2099328,
+      "sha256": "cc16cff3cd6772e61ff451cf7f35c66d4add64606c43839acd204310bc71b7f0",
+      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-C3-1.8.38.bin",
       "recovery": "0.5.4f"
     }
   },

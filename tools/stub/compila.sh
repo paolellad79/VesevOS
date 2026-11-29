@@ -4,7 +4,7 @@
 #   ../psychic  = https://github.com/hoeken/PsychicHttp (v3.1.2)
 #   ../aj       = https://github.com/bblanchon/ArduinoJson (v7)
 #   ../mbed     = https://github.com/Mbed-TLS/mbedtls (v3.6, cartella include)
-# Uso: tools/stub/compila.sh     (dalla cartella del repo). Package spenti: VOS_EXTRA="-DVOS_WITH_FUNZIONI=0 -DVOS_WITH_BLE=0" tools/stub/compila.sh
+# Uso: tools/stub/compila.sh     (dalla cartella del repo). Package spenti: VOS_EXTRA="-DVOS_WITH_FUNZIONI=0 -DVOS_WITH_DRVCMD=0 -DVOS_WITH_BLE=0 -DVOS_WITH_BLE_SERIALE=0" tools/stub/compila.sh (prerequisiti: boards/vos_dipendenze.h)
 R=$(cd "$(dirname "$0")/../.." && pwd); L=$(dirname "$R")
 # Risorse (pagina, dati comuni, licenze minori, manuale e tabella radio stanno in /usr/share/vesevos, non nel firmware). Si rigenerano i file in
 # ../build/risorse/usr-share-vesevos e si rileggono (SHA256SUMS, html.vrs); serve prima: mkweb, mklang, mkcommon, mkpage, mklicense.

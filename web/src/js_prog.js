@@ -77,14 +77,15 @@ function fnLoad(){
 function fnDraw(){
   var h="";
   FN.list.forEach(function(f){
-    var lab=esc(f.id),dis=ROLE==2?"":" disabled";
+    /* disp false = funzione non compilata in questo firmware: si mostra "non disponibile" e non si puo attivare */
+    var lab=esc(f.id),nd=f.disp===false,on=f.on&&!nd,dis=ROLE==2&&!nd?"":" disabled",
+      info=nd?t("Non disponibile su questa scheda."):tf("Lettura: {0}. Scrittura e comandi: {1}. In uso ora: {2}.",
+        fnRole(f.rr),fnRole(f.rw),f.u);
     h+='<div class="row"><span><b>'+lab+'</b><br><span class="fhint">'+esc(f.d)+
-      '</span><br><span class="fhint">'+
-      esc(tf("Lettura: {0}. Scrittura e comandi: {1}. In uso ora: {2}.",fnRole(f.rr),fnRole(f.rw),
-        f.u))+'</span></span>'+
-      '<button type="button" class="sw1'+(f.on?" on":"")+'" role="switch" aria-checked="'+
-      (f.on?"true":"false")+'" aria-label="'+esc(tf("Funzionalita {0}",f.id))+'"'+dis+
-      ' onclick="fnSet(\''+f.id+'\','+(f.on?0:1)+')"></button></div>'
+      '</span><br><span class="fhint">'+esc(info)+'</span></span>'+
+      '<button type="button" class="sw1'+(on?" on":"")+'" role="switch" aria-checked="'+
+      (on?"true":"false")+'" aria-label="'+esc(tf("Funzionalita {0}",f.id))+'"'+dis+
+      ' onclick="fnSet(\''+f.id+'\','+(on?0:1)+')"></button></div>'
   });
   if(FN.min)h='<div class="msg ko" style="display:block">'+esc(t("Scheda con poca memoria: funzioni ridotte (una sola connessione HTTPS, niente riavvio per la RAM). Bluetooth, MQTT e mesh restano spenti finche non li accendi tu."))+'</div>'+h;
   $("funclist").innerHTML=h

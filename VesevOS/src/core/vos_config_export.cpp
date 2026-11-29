@@ -7,6 +7,7 @@
 #include "vos_config_int.h"
 #include "vos_func_ids.h"
 #include "vos_alias.h"
+#include "vos_thread_nomi.h"
 
 // Scrive le righe "\toption chiave 'valore'" in un HeapBuf. Se manca la memoria o si supera il tetto l'HeapBuf lo ricorda
 // (oom()/over()): cfgExport lo controlla una volta sola alla fine.
@@ -64,6 +65,7 @@ bool cfgExport(HeapBuf& out, bool withSecrets) {
   s.num("btn1", cfg.btnAct[0]);
   s.num("btn2", cfg.btnAct[1]);
   s.num("btn3", cfg.btnAct[2]);
+  s.num("btn4", cfg.btnAct[3]);
   s.unum("serbaud", cfg.serBaud);
   s.num("sereol", cfg.serEol);
   s.num("sertx", cfg.serTx);
@@ -141,6 +143,9 @@ bool cfgExport(HeapBuf& out, bool withSecrets) {
   s.num("powbits", cfg.powBits);
   s.num("mfanotime", cfg.mfaNoTime);
   if (cfg.serialIdleMin != 0) s.num("serialidle", cfg.serialIdleMin);   // scritta solo se diversa dal predefinito (0)
+  s.flag("shellble", cfg.shellBle);
+  s.num("blemodocodice", cfg.bleModoCodice);
+  s.opt("blecodicefisso", secret(cfg.bleCodiceFisso.c_str()));
   for (int i = 0; i < VOS_MAX_USERS; i++) {
     const VosUser& u = cfg.users[i];
     if (u.name.empty()) continue;
@@ -202,11 +207,29 @@ bool cfgExport(HeapBuf& out, bool withSecrets) {
   s.num("role", cfg.meshRole);
   s.num("channel", cfg.meshCh);
   s.opt("key", secret(cfg.meshKey.c_str()));
+#if VOS_WITH_THREAD
+  s.section("thread", "thread");                 // solo il ruolo di router: il dataset (segreto) non esce mai, nemmeno con i segreti
+  s.flag("router", cfg.threadRouter);
+#if VOS_WITH_MODO_THREAD
+  s.opt("rete", cfg.threadModoRete.c_str());     // modalita Thread: nome della rete (non segreto) e ponte
+  s.flag("ponte", cfg.threadModoPonte);
+#endif
+#if VOS_WITH_THREAD_INGRESSO
+  s.opt("codice", secret(cfg.threadCodice.c_str()));   // codice di ingresso: segreto come le password (solo con i segreti)
+#endif
+#if VOS_WITH_THREAD_RETE
+  threadNomiEsporta([](void* ctx, const char* k, const char* v) { ((Out*)ctx)->opt(k, v); }, &s);   // nomi locali: dati dell'utente, non segreti
+#endif
+#endif
   s.section("airplane", "airplane");
   s.num("on", cfg.airOn);
   s.num("exit", cfg.airExit);
   s.unum("until", cfg.airUntil);
   s.num("at", cfg.airAt);
+#if VOS_WITH_RFKILL
+  s.section("radio", "radio");                   // rfkill: radio bloccate una per una
+  for (int i = 0; i < CFG_RADIO_N; i++) s.flag(kRadioChiave[i], cfg.radioBloccate & kRadioBit[i]);
+#endif
   s.section("time", "time");
   s.flag("ntp", cfg.ntpOn);
   s.flag("ntpauto", cfg.ntpAutoOff);
@@ -265,6 +288,7 @@ bool cfgExport(HeapBuf& out, bool withSecrets) {
 #endif
   s.section("vdb", "vdb");
   s.flag("enabled", cfg.funzioniAttive);
+  { char n[8]; snprintf(n, sizeof n, "%u", (unsigned)cfg.appInsieme); s.opt("app_insieme", n); }   // app avviate insieme: 0 = senza limite
   s.section("func", "func");
   { char off[64] = ""; size_t n = 0;                              // Funzionalita tolte: "sd,gpio"
     for (int i = 0; i < kFuncN; i++) if (cfg.funcOff & (1u << i)) n += snprintf(off + n, sizeof off - n, "%s%s", n ? "," : "", kFuncId[i]);

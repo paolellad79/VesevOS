@@ -36,6 +36,67 @@ void ledSetAlarm(int level) { g_alarm = level; }
 void ledSetHold(int stage) { g_hold = stage; }
 static volatile int g_wps = 0;
 void ledSetWps(int stage) { g_wps = stage; }
+static volatile bool g_bleFin = false;            // finestra di abbinamento Bluetooth aperta
+static volatile uint32_t g_bleNoUntil = 0;        // fine del lampo rosso "finestra rifiutata" (0 = nessuno)
+void ledSetBleFinestra(int stato) {
+  g_bleFin = stato == 1;
+  if (stato == 2) { g_bleNoUntil = drvMillis() + 1000; if (!g_bleNoUntil) g_bleNoUntil = 1; }
+  led2SetBleFinestra(stato);
+}
+
+static volatile int g_ingr = LED_INGRESSO_NIENTE;   // ingresso in una rete Thread (vedi vos_led.h)
+static volatile uint32_t g_ingrUntil = 0;         // fine della luce dell'esito (0 = senza fine: tentativo in corso)
+void ledSetIngresso(int stato) {
+  uint32_t durata = stato == LED_INGRESSO_RIFIUTATO ? 1000 : 3000;
+  g_ingrUntil = 0;
+  if (stato >= LED_INGRESSO_RIUSCITO) {
+    g_ingrUntil = drvMillis() + durata;
+    if (!g_ingrUntil) g_ingrUntil = 1;
+  }
+  g_ingr = stato;
+}
+
+static void put(uint8_t r, uint8_t g, uint8_t b, uint8_t bright);
+
+// Ingresso Thread: true se ha scritto il LED. In corso: viola che sale e scende (2 s); esito: verde o rosso fisso, poi si spegne da solo.
+static bool ingressoThread(uint32_t now) {
+  int stato = g_ingr;
+  if (stato == LED_INGRESSO_NIENTE) return false;
+  uint32_t fine = g_ingrUntil;
+  if (fine && (int32_t)(fine - now) <= 0) {
+    g_ingr = LED_INGRESSO_NIENTE;
+    return false;
+  }
+  uint8_t br = cfg.ledBrightness < 80 ? 80 : cfg.ledBrightness;
+  if (stato == LED_INGRESSO_IN_CORSO) {
+    uint32_t fase = now % 2000;
+    uint32_t livello = fase < 1000 ? fase : 2000 - fase;          // 0..1000
+    put(160, 0, 255, (uint8_t)(20 + (br - 20) * livello / 1000));
+  } else if (stato == LED_INGRESSO_RIUSCITO) {
+    put(0, 255, 0, br);
+  } else {
+    put(255, 0, 0, br);                                           // fallito o rifiutato
+  }
+  return true;
+}
+
+// Finestra Bluetooth: true se ha scritto il LED (chi chiama passa al giro dopo). Rifiutata: rosso fisso 1 s.
+// Aperta: blu che lampeggia (250 ms); in prima configurazione la pausa e arancio, cosi si vede ancora; il lampo degli allarmi resta.
+static bool bleFinestra(uint32_t now) {
+  uint32_t no = g_bleNoUntil;
+  if (no) {
+    if ((int32_t)(no - now) > 0) { put(255, 0, 0, cfg.ledBrightness < 80 ? 80 : cfg.ledBrightness); return true; }
+    g_bleNoUntil = 0;
+  }
+  if (!g_bleFin) return false;
+  if (g_alarm && (now % 4000) < 200) return false;              // lampo dell'allarme: lo fa il codice sotto
+  uint8_t br = cfg.ledBrightness < 80 ? 80 : cfg.ledBrightness;
+  bool acceso = ((now / 250) & 1) == 0;
+  if (acceso) put(0, 60, 255, br);
+  else if (g_setup) put(255, 160, 0, br / 3);
+  else put(0, 0, 0, 0);
+  return true;
+}
 static volatile int32_t g_script = -1;         // colore imposto da uno script (-1 = nessuno)
 // Prova dei colori (shell "led test"): rosso, verde, blu e bianco puri, 2 s ciascuno, e sulla seriale quale colore si invia.
 static volatile uint32_t g_testAt = 0;           // millis() di inizio; 0 = nessuna prova
@@ -165,6 +226,10 @@ static void ledTask(void*) {
         else if (w == 2) put(0, 255, 0, br); else put(255, 0, 0, br);
         vTaskDelay(pdMS_TO_TICKS(30)); continue;
       } }
+    // finestra di abbinamento della shell Bluetooth (3 click): sopra script e prima configurazione, sotto errore grave e WPS
+    if (bleFinestra(now)) { drvDelayMs(30); continue; }
+    // ingresso in una rete Thread (tasto BOOT): stesso livello della finestra Bluetooth
+    if (ingressoThread(now)) { drvDelayMs(30); continue; }
     // colore imposto da uno script (funzioni VesevOS): vale al posto del modo scelto, ma non copre errore grave, tasto BOOT e "trova questa scheda"
     { int32_t sc = g_script;
       if (sc >= 0) { put((sc >> 16) & 255, (sc >> 8) & 255, sc & 255, cfg.ledBrightness); vTaskDelay(pdMS_TO_TICKS(20)); continue; } }

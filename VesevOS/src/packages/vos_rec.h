@@ -14,7 +14,8 @@
 #include <stdint.h>
 #include <string>
 
-void recBegin();                                            // avvia il task (da chiamare dopo la lettura della configurazione)
+void recBegin();                                            // prepara il registratore e, se e acceso, avvia il task (dopo la lettura della configurazione)
+void recAccendi();                                          // configurazione cambiata (ripristino): se e acceso e il task non gira, lo avvia
 void recSettingsGet(RecSettings& s);                        // impostazioni attuali (dalla configurazione)
 void recSet(const RecSettings& s, ErrBuf& err);             // controlla, applica alla configurazione (chi chiama poi salva) e svuota il grafico
 void recClear(ErrBuf& err);                                 // cancella i file del registratore e i punti in RAM

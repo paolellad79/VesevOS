@@ -37,14 +37,15 @@
 #if VOS_WITH_SD
 static uint8_t g_buf[SD_IO_MAX];         // blocco letto o da scrivere
 static char    g_err[SD_ERR_MAX];        // motivo dell'ultimo errore (testo tradotto dalle funzioni della scheda)
-static bool    g_secretsOk = false;      // chi ha lanciato lo script e l'Admin: puo leggere chiavi e certificati (e usare le funzioni di scrittura)
+// Chi ha lanciato lo script e l'Admin (o l'app ha who=admin): puo leggere chiavi e certificati e scrivere. E funzioniDirittiAdmin(),
+// cioe i diritti del programma del turno: con piu app insieme non si tengono qui.
 
 static void stopCheck(bvm* vm) { if (g_stop) be_raise(vm, "stopped_error", "script fermato"); }
 
 // Le funzioni di scrittura esistono SEMPRE (un file di comandi che le nomina deve compilare anche per un sottocomando di sola lettura):
 // chi non e Admin (o non ha who=admin) riceve "permesso negato" solo quando le chiama davvero.
 static void needAdmin(bvm* vm, const char* fn) {
-  if (g_secretsOk) return;
+  if (funzioniDirittiAdmin()) return;
   snprintf(g_err, sizeof g_err, "%s: %s", fn, tr("permesso negato (serve l'Admin)"));
   be_raise(vm, "permission_error", g_err);
 }
@@ -101,7 +102,7 @@ static int bfSdRead(bvm* vm) {
   long off = intArg(vm, 2, "sd_read", 0, 0, 0x7FFFFFFFL);
   long n = intArg(vm, 3, "sd_read", SD_IO_MAX, 0, SD_IO_MAX);
   stopCheck(vm);
-  if (pathIsSystemFile(clean) || (pathIsSecret(clean) && !g_secretsOk)) be_return_nil(vm);   // come se non esistesse
+  if (pathIsSystemFile(clean) || (pathIsSecret(clean) && !funzioniDirittiAdmin())) be_return_nil(vm);   // come se non esistesse
   if (!sdUp()) be_raise(vm, "io_error", sdFormatting() ? "microSD occupata (formattazione)" : "la microSD non e montata");
   int got = sdReadAt(rel, (uint32_t)off, g_buf, (size_t)n, g_err, sizeof g_err);
   if (got < 0) be_return_nil(vm);                            // non c'e (o non si apre)
@@ -185,8 +186,7 @@ static int bfSdMkdir(bvm* vm) {
 }
 
 void funzioniRegistraSd(bvm* vm, bool app, bool admin) {
-  (void)app;                                                   // per le app e per gli script la regola e la stessa: conta solo admin
-  g_secretsOk = admin;
+  (void)app; (void)admin;                                      // per le app e per gli script la regola e la stessa: conta solo admin (del turno)
   be_regfunc(vm, "sd_status", bfSdStatus);
   be_regfunc(vm, "sd_read", bfSdRead);
   be_regfunc(vm, "sd_mount", bfSdMount);   be_regfunc(vm, "sd_eject", bfSdEject);   be_regfunc(vm, "sd_format", bfSdFormat);

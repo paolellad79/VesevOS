@@ -16,6 +16,8 @@
 // RAM (un bit per file). File mancante o non valido: l'errore dice quale, e chi chiama usa il suo ripiego.
 enum RisFile : uint8_t { RF_COMUNI, RF_LIC_APACHE2, RF_LIC_BSD3, RF_LIC_MIT, RF_MANUALE, RF_RADIO, RF_HTML, RF_N };
 
+// Il file serve su questa scheda? html.vrs e comuni.vgz li usa solo la pagina web: senza (VOS_WITH_WEB 0, H2) non si controllano ne si segnalano.
+bool        risFileServe(RisFile f);
 const char* risFileNome(RisFile f);                                     // "comuni.vgz", "manuale.txt", ... (i .vgz si leggono anche col vecchio nome .gz)
 bool        risNomeNotoFw(const char* nome, size_t lunghezza);          // il nome (non terminato) e un file di risorse conosciuto
 bool        risFilePercorso(RisFile f, char* out, size_t cap);          // "/usr/share/vesevos/<nome>"

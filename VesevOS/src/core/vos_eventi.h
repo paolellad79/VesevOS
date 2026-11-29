@@ -11,7 +11,7 @@ class HeapBuf;
 #define EVENTI_VOCI 64
 
 enum EventoTipo : uint8_t { EV_PASSWORD = 0, EV_MFA, EV_BLOCCO, EV_FILTRO, EV_RICHIESTE, EV_ALTRO, EV_TIPI };
-enum EventoCanale : uint8_t { EVC_WEB = 0, EVC_SERIALE };
+enum EventoCanale : uint8_t { EVC_WEB = 0, EVC_SERIALE, EVC_BLE };
 
 // Voci uguali arrivate entro 10 minuti diventano una voce sola con un contatore. ip = 0 se non c'e un indirizzo.
 void eventoNota(EventoTipo tipo, EventoCanale canale, uint32_t ip, const char* nome = nullptr);

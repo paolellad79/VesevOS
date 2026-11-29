@@ -47,7 +47,10 @@ struct VosHooks {
   void (*cpuApplyMode)();                           // la scelta della CPU e cambiata: va applicata al prossimo giro
   int  (*cpuStatus)(char* out, size_t n);           // pezzo di JSON dello stato della CPU (campi cpuMhz...cpuChanges); ritorna i byte scritti, -1 se non entra
   void (*recFlush)(uint32_t maxMs);                 // registratore: scrive subito i dati in attesa (prima di un riavvio o del sonno), al massimo maxMs
+  void (*recAccendi)();                             // registratore: configurazione ripristinata, se e acceso il suo task deve girare
   uint32_t (*webIdleSec)();                         // secondi da quando qualcuno ha usato la pagina (senza pagina: nessuno la usa)
+  void (*ledIngresso)(int stato);                   // ingresso in una rete Thread: 0 niente, 1 in corso, 2 riuscito, 3 fallito (LED_INGRESSO_* di devices/vos_led.h)
+  bool (*wifiTenutaSpenta)();                       // la radio Wi-Fi deve restare spenta (modalita Thread client, core/vos_thread_modo.cpp)
 };
 
 inline VosHooks g_hooks = {};
@@ -68,4 +71,6 @@ inline int  hookCpuTick(float t, int busy) { return g_hooks.cpuTick ? g_hooks.cp
 inline void hookCpuApplyMode() { if (g_hooks.cpuApplyMode) g_hooks.cpuApplyMode(); }
 inline int  hookCpuStatus(char* out, size_t n) { if (g_hooks.cpuStatus) return g_hooks.cpuStatus(out, n); if (n) out[0] = 0; return 0; }
 inline void hookRecFlush(uint32_t maxMs) { if (g_hooks.recFlush) g_hooks.recFlush(maxMs); }
+inline void hookLedIngresso(int stato) { if (g_hooks.ledIngresso) g_hooks.ledIngresso(stato); }
 inline uint32_t hookWebIdleSec() { return g_hooks.webIdleSec ? g_hooks.webIdleSec() : 0xFFFFFFFFUL; }
+inline bool hookWifiTenutaSpenta() { return g_hooks.wifiTenutaSpenta && g_hooks.wifiTenutaSpenta(); }

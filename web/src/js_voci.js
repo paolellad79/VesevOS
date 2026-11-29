@@ -7,6 +7,7 @@
    sezione:   titolo nel sottomenu, indice in SECN; se manca, nessun titolo.
    bordo:     tipo di widget (colore, tasto...) di una periferica di bordo: la voce c'e solo se /api/dev
               ne manda una con questa pagina (tab) e questo widget; il testo del menu e la sua etichetta.
+   pk:        la voce c'e solo se /api/auth dice che la scheda ha questa parte (AUTH.pk[pk] = 1); senza il dato, no.
    apri:      si chiama quando la voce si apre, con il suo id.
    esci:      ferma i timer della voce; si chiama a ogni show() su una voce diversa. */
 var VOCI=[

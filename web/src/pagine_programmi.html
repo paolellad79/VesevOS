@@ -65,7 +65,7 @@
  <div class="sub" id="sk_app"><button>App</button><button class="adm">File app</button></div>
  <div>
   <div class="card"><h3>App</h3>
-   <p style="color:var(--mut)">Le app stanno nella cartella /bin. Si avviano, si fermano e si eliminano da qui. Le app con una pagina propria si aprono dal nome e si comandano dai loro controlli. Un'app con pagina gira da sola: mentre gira non parte nessuno script.</p>
+   <p style="color:var(--mut)">Le app stanno nella cartella /bin. Si avviano, si fermano e si eliminano da qui. Le app con una pagina propria si aprono dal nome e si comandano dai loro controlli. Piu app possono restare avviate insieme: girano a turno e le reti (Thread, ponte) lavorano anche mentre un'app aspetta il suo turno. Mentre gira un'app non parte nessuno script.</p>
    <div class="ftb adm">
     <button class="btn" onclick="apNew()"><svg class="i" aria-hidden="true"><use href="#i-fvap"/>
      </svg><span>Nuova app</span></button>
@@ -75,6 +75,14 @@
    </div>
    <table id="aptab" class="ftab"></table>
    <div id="appm" class="msg" role="status"></div></div>
+  <div class="card adm"><h3>App avviate insieme</h3>
+   <p class="fhint">Quante app possono restare avviate insieme. 0 = senza limite: il limite vero e la RAM, e un'app che non ci sta non parte (con un messaggio).</p>
+   <div class="agrid"><div>
+    <label for="aplim">Al massimo (da 0 a 32)</label><input type="number" id="aplim" min="0" max="32"
+     step="1" aria-describedby="aplimh"></div></div>
+   <p class="fhint" id="aplimh" aria-live="polite"></p>
+   <button class="btn gray" onclick="apLimSave()">Salva</button>
+   <div id="aplimm" class="msg" role="status"></div></div>
   <div class="card hide" id="apcard"><div class="aphd">
     <span class="scn" id="aphead"></span><span class="pill" id="appill">ferma</span>
    <span class="apb"><button class="btn" id="apgo" aria-pressed="false"
@@ -90,7 +98,7 @@
     <li><code>[manifest]</code> <span>name (uguale al nome del file), title, version, author, use (permessi: led_rgb1, led1, time, temp, log, logread, act, btn, mqtt, ble, files, gpio:N), who (admin oppure oper)</span>
     </li>
     <li><code>[icon]</code> <span>un solo disegno svg con forme semplici, massimo 2 KB</span></li>
-    <li><code>[page]</code> <span>un controllo per riga: switch, slider, color, text, button, chart, con id e label</span>
+    <li><code>[page]</code> <span>un controllo per riga: switch, slider, color, text, info (testo in sola lettura), radar (nodi intorno alla scheda, sola lettura), button, chart, con id e label</span>
     </li>
     <li><code>[code]</code> <span>codice VesevOS, massimo 8 KB. Funzioni: on_set(id, valore) quando tocchi un controllo, on_tick() ogni secondo, dev_get(id), dev_set(id, valore); e led_rgb1, led1, act, log, time, temp, btn, logtail, mqtt se il manifest le permette (use)</span>
     </li>

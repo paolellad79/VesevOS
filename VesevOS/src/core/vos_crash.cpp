@@ -138,7 +138,7 @@ std::string crashText() {
   std::string t;
   appendFile(CRASH_FILE, t);
   if (t.empty()) return std::string(tr("Nessun crash registrato")) + "\n";
-  t += tr("Per file e riga: xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <indirizzi> (con il .elf della stessa versione)");
+  t += trf("Per file e riga: %s -pfiaC -e VesevOS.elf <indirizzi> (con il .elf della stessa versione)", VOS_ADDR2LINE).c_str();   // programma del chip (boards/)
   t += '\n';
   return t;
 }

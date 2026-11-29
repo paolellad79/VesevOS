@@ -5,6 +5,7 @@
 // Solo Amministratore. Nessuna connessione verso l'esterno parte da qui: e il recovery a scaricare, e solo se l'amministratore lo ordina.
 // Il gettone del modo 2 compare soltanto nella risposta a chi ha chiesto: mai nel registro, nell'audit o nella shell.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 
 // "confirm=1" e la conferma esplicita della pagina (dopo l'avviso): senza, nessun ordine
 static bool confirmed(Req* r) { return Pis(r, "confirm", "1"); }
@@ -86,3 +87,5 @@ void routesUpd(PsychicHttpServer* S, bool sec) {
     return res;
   });
 }
+
+#endif  // VOS_WITH_WEB

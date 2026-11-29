@@ -7,8 +7,14 @@
 #pragma once
 #include <stddef.h>
 #include <string.h>
+#include "vos_common.h"   // VOS_WITH_THREAD (interruttori dei package)
 
-constexpr const char* kFuncId[] = {"log", "sd", "dev", "gpio", "i2c", "spi", "time", "files", "ble"};
+// "thread" (rete Thread) c'e solo sulle schede che la hanno (H2, C6): sta in fondo, quindi i bit delle altre non cambiano.
+constexpr const char* kFuncId[] = {"log", "sd", "dev", "gpio", "i2c", "spi", "time", "files", "ble"
+#if VOS_WITH_THREAD
+                                   , "thread"
+#endif
+};
 constexpr int kFuncN = (int)(sizeof(kFuncId) / sizeof(kFuncId[0]));
 
 inline int funcIndex(const char* id) {

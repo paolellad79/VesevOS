@@ -1,0 +1,180 @@
+# VesevOS - configurazione per ESP32-H2 SuperMini, FASE 1 "senza radio" (25/11/2026). SOLO FILE: NON configurato ne compilato con IDF.
+# Copia di sdkconfig.defaults.c3 (che viene da quella del C6 e dell'S3) con le sole differenze dell'H2: RISC-V un solo core 96 MHz,
+# 320 KB SRAM, NESSUNA PSRAM, NESSUN Wi-Fi (solo Bluetooth LE e 802.15.4), USB Serial/JTAG. Si usa con: VOS_CFG=h2
+# (idf/CMakeLists.txt sceglie sdkconfig.defaults.$VOS_CFG e dependencies.lock.h2). Stessa partitions.csv (4 MB, app0 2.424.832 byte, recovery).
+# TOLTO rispetto al C3: tutta la sezione Wi-Fi (CONFIG_ESP_WIFI_* e CONFIG_ESP_PHY_REDUCE_TX_POWER: sull'H2 il Wi-Fi non c'e,
+#   ESP_WIFI_ENABLED vale n perche SOC_WIFI_SUPPORTED manca nel soc_caps.h), la sezione Bluetooth (fase 1: radio spenta, vedi sotto).
+# CAMBIATO: CPU 96 MHz (massimo dell'H2: Kconfig.cpu di esp_system/port/soc/esp32h2), flash a 64 MHz (l'H2 non ha 80 MHz:
+#   spi_flash/esp32h2/Kconfig.flash_freq offre 64, 32, 16).
+# DA VERIFICARE alla prima build: flash QIO sulla flash nel package (come C3 e C6); RAM libera (320 KB); che reconfigure non cambi le righe.
+CONFIG_IDF_TARGET="esp32h2"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_96=y
+
+# --- Scheda: ESP32-H2 SuperMini, flash 4 MB, tabella delle partizioni con recovery, rollback ---
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_BOOTLOADER_LOG_LEVEL_ERROR=y
+CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_ESPTOOLPY_FLASHFREQ_64M=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# --- Compilatore: dimensione piccola, asserzioni silenziose, eccezioni C++ ---
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_STACK_CHECK_MODE_NORM=y
+CONFIG_COMPILER_WARN_WRITE_STRINGS=y
+CONFIG_ESP_ERR_TO_NAME_LOOKUP=n
+CONFIG_HEAP_POISONING_LIGHT=y
+CONFIG_LOG_DEFAULT_LEVEL_ERROR=y
+
+# --- Bluetooth LE: SPENTO nella fase 1 (decisione dell'utente: la radio resta spenta) ---
+# Il codice ha gia il Bluetooth in pausa su tutte le schede (idf/main/CMakeLists.txt, VOS_BLE_PAUSA): qui si spegne anche il componente.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
+
+# --- Radio IEEE 802.15.4: componente compilato, radio SPENTA di fabbrica (la accende solo un programma, come il Bluetooth) ---
+# Nomi verificati nei Kconfig di ESP-IDF 5.5.5: components/ieee802154/Kconfig riga 4 (IEEE802154_ENABLED, default y sull'H2)
+# e components/esp_coex/Kconfig riga 8 (ESP_COEX_SW_COEXIST_ENABLE: BLE e 802.15.4 condividono un solo modulo RF a 2,4 GHz).
+CONFIG_IEEE802154_ENABLED=y
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+
+CONFIG_RTC_CLK_CAL_CYCLES=576
+CONFIG_PM_ENABLE=y
+CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP=n
+CONFIG_ESP_SYSTEM_MEMPROT_FEATURE=n
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=2048
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+CONFIG_ESP_IPC_TASK_STACK_SIZE=2048
+# Come il C3: 3584 = default di Espressif (Kconfig esp_timer, minimo 2048)
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=3584
+CONFIG_FREERTOS_HZ=1000
+CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=1024
+CONFIG_FREERTOS_ENABLE_BACKWARD_COMPATIBILITY=y
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=3120
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
+CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=2048
+
+# --- Watchdog: task 30 s, interrupt 1000 ms, panico se scatta ---
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=1000
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+
+# --- Console, panico e coredump (come C3 e C6: core dump spento, rapporto di crash nostro in RTC) ---
+CONFIG_ESP_COREDUMP_ENABLE_TO_NONE=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+
+# --- Rete: solo la pila TCP/IP (lwIP), senza interfacce radio ---
+# Sull'H2 la pila parte senza Wi-Fi (net/vos_net.cpp): i comandi che usano la rete rispondono con un errore invece di fermare il sistema.
+# Le righe restano quelle del C3 per non avere due configurazioni di lwIP da tenere allineate.
+CONFIG_ETH_SPI_ETHERNET_DM9051=y
+CONFIG_ETH_SPI_ETHERNET_W5500=y
+CONFIG_ETH_SPI_ETHERNET_KSZ8851SNL=y
+CONFIG_LWIP_TCPIP_CORE_LOCKING=y
+CONFIG_LWIP_CHECK_THREAD_SAFETY=y
+CONFIG_LWIP_MAX_SOCKETS=10
+CONFIG_LWIP_SO_RCVBUF=y
+CONFIG_LWIP_IP_FORWARD=n
+CONFIG_LWIP_IPV4_NAPT=n
+CONFIG_LWIP_DHCP_OPTIONS_LEN=128
+CONFIG_LWIP_IPV6=y
+CONFIG_LWIP_IPV6_AUTOCONFIG=y
+CONFIG_LWIP_IPV6_NUM_ADDRESSES=8
+CONFIG_LWIP_IPV6_RDNSS_MAX_DNS_SERVERS=0
+CONFIG_LWIP_IPV6_DHCP6=y
+CONFIG_LWIP_TCP_SYNMAXRTX=6
+CONFIG_LWIP_TCP_MSS=1436
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=5744
+CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS=0
+CONFIG_LWIP_TCP_SACK_OUT=y
+CONFIG_LWIP_TCP_RTO_TIME=3000
+CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=4096
+CONFIG_LWIP_IPV6_ND6_ROUTE_INFO_OPTION_SUPPORT=y
+CONFIG_LWIP_PPP_SUPPORT=n
+CONFIG_LWIP_ICMP=y
+CONFIG_LWIP_MULTICAST_PING=y
+CONFIG_LWIP_BROADCAST_PING=y
+CONFIG_LWIP_SNTP_MAX_SERVERS=3
+CONFIG_LWIP_DHCP_GET_NTP_SRV=y
+# Opzione 15 del DHCP: la funzione lwip_dhcp_on_extra_option() sta in drivers/vos_drv_dhcp.cpp (si compila anche qui)
+CONFIG_LWIP_HOOK_DHCP_EXTRA_OPTION_CUSTOM=y
+CONFIG_LWIP_SNTP_UPDATE_DELAY=10800000
+CONFIG_LWIP_HOOK_IP6_ROUTE_DEFAULT=y
+CONFIG_LWIP_HOOK_ND6_GET_GW_DEFAULT=y
+CONFIG_LWIP_HOOK_IP6_SELECT_SRC_ADDR_CUSTOM=y   # Thread: vedi la sezione "Rete Thread" in fondo (era DEFAULT)
+CONFIG_LWIP_HOOK_NETCONN_EXT_RESOLVE_DEFAULT=y
+# mDNS senza le interfacce Wi-Fi predefinite (non esistono sull'H2)
+CONFIG_MDNS_PREDEF_NETIF_STA=n
+CONFIG_MDNS_PREDEF_NETIF_AP=n
+
+# --- TLS e server HTTPS: il codice si compila ma il server non parte (fase 1) ---
+CONFIG_ESP_TLS_SERVER_SESSION_TICKETS=y
+CONFIG_ESP_TLS_SERVER_SESSION_TICKET_TIMEOUT=14400
+CONFIG_ESP_HTTP_CLIENT_ENABLE_BASIC_AUTH=y
+CONFIG_HTTPD_WS_SUPPORT=y
+CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y
+CONFIG_MBEDTLS_PSK_MODES=y
+CONFIG_MBEDTLS_KEY_EXCHANGE_PSK=y
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECJPAKE=y
+CONFIG_MBEDTLS_CAMELLIA_C=y
+CONFIG_MBEDTLS_ECJPAKE_C=y
+CONFIG_MBEDTLS_HKDF_C=y
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=8192
+
+# --- Periferiche, file system, flash ---
+CONFIG_I2S_ISR_IRAM_SAFE=y
+CONFIG_SPI_MASTER_ISR_IN_IRAM=n
+CONFIG_FATFS_LFN_STACK=y
+CONFIG_FATFS_CODEPAGE_850=y
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+CONFIG_FATFS_USE_LABEL=y
+CONFIG_SPI_FLASH_ERASE_YIELD_DURATION_MS=10
+CONFIG_SPI_FLASH_ERASE_YIELD_TICKS=2
+CONFIG_SPI_FLASH_WRITE_CHUNK_SIZE=4096
+
+# Pacchetto certificati ridotto (CMN), come le altre schede
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+
+# --- Rete Thread (OpenThread, dispositivo completo FTD) sulla radio 802.15.4 nativa: SPENTA di fabbrica (26/11/2026, NON compilato) ---
+# La pila entra nel firmware ma non parte mai all'avvio: la accende solo l'Amministratore (core/vos_thread.h, drivers/vos_drv_thread.cpp).
+# Nomi verificati nel Kconfig di ESP-IDF 5.5.5 (components/openthread/Kconfig) e nell'esempio examples/openthread/ot_cli/sdkconfig.defaults.
+# Niente CLI ne console di OpenThread (la shell e la nostra), niente border router, niente avvio automatico: i valori di prova del Kconfig
+# (nome di rete, chiave di rete fissa) non si usano mai, il dataset lo imposta l'Amministratore.
+# DNS64 (CONFIG_OPENTHREAD_DNS64_CLIENT) resta spento: cambia un aggancio DNS di lwIP e serve solo con il ponte NAT64 (passo successivo).
+CONFIG_OPENTHREAD_ENABLED=y
+CONFIG_OPENTHREAD_FTD=y
+CONFIG_OPENTHREAD_RADIO_NATIVE=y
+CONFIG_OPENTHREAD_BORDER_ROUTER=n
+CONFIG_OPENTHREAD_CONSOLE_ENABLE=n
+CONFIG_OPENTHREAD_CLI=n
+CONFIG_OPENTHREAD_TASK_SIZE=10240
+# Ingresso in una rete Thread con il codice di ingresso (joiner): flag VOS_WITH_THREAD_INGRESSO (boards/vos_dipendenze.h).
+# Niente commissioner sull'H2 (VOS_BOARD_THREAD_FINESTRA 0). Nomi verificati nel Kconfig di ESP-IDF 5.5.5.
+CONFIG_OPENTHREAD_JOINER=y
+# mbedTLS per la sicurezza di Thread (come ot_cli): CMAC e DTLS; ECJPAKE e gia acceso sopra
+CONFIG_MBEDTLS_CMAC_C=y
+CONFIG_MBEDTLS_SSL_PROTO_DTLS=y
+# lwIP con OpenThread: l'esempio ot_cli usa la scelta dell'indirizzo sorgente IPv6 "custom" (la fornisce OpenThread e vale solo per
+# l'interfaccia Thread; per le altre risponde "nessuna scelta" e lwIP fa come prima). Indirizzi 8 e ping multicast sono gia sopra.
+# Log di OpenThread solo critici (26/11/2026): i testi dei log pesano in flash; serve spazio sulla C6.
+CONFIG_OPENTHREAD_LOG_LEVEL_DYNAMIC=n
+CONFIG_OPENTHREAD_LOG_LEVEL_CRIT=y
+# Finestra di ingresso (commissioner) anche sull'H2: la stessa app thread-router deve funzionare su C6 e H2 (decisione dell'utente del 27/11/2026).
+CONFIG_OPENTHREAD_COMMISSIONER=y

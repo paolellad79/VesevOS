@@ -15,6 +15,7 @@
 #include "../drivers/vos_drv_nvs.h"
 #include "vos_config_int.h"
 #include "vos_alias.h"
+#include "vos_thread_nomi.h"
 #include "vos_ramwd_rule.h"
 #include "../drivers/vos_drv_heap.h"
 
@@ -26,15 +27,33 @@
 
 VosConfig cfg;
 
+bool cfgBtnAzioneDisponibile(int azione) {
+  if (azione == 2) return VOS_WITH_WPS;                // WPS
+  if (azione == 4) return VOS_WITH_THREAD_INGRESSO;    // ingresso nella rete Thread
+  if (azione == 5) return VOS_WITH_MODO_THREAD;        // entra o esce dalla modalita Thread
+  return azione >= 0 && azione <= 3;                   // libero, modo aereo, trova la scheda
+}
+
+uint8_t cfgBtnFabbrica(int indice) {
+  static const uint8_t kFabbrica[4] = {
+    1,                       // 1 click: esce dal modo aereo
+    VOS_BTN_FABBRICA_2,      // 2 click: dal file di scheda (WPS; H2 nessuna)
+    0,                       // 3 click: niente (con la shell via Bluetooth sono fissi)
+    VOS_BTN_FABBRICA_4,      // 4 click: dal file di scheda (C6 e H2 ingresso Thread; S3 e C3 libero)
+  };
+  return indice >= 0 && indice < 4 ? kFabbrica[indice] : 0;
+}
+
 void cfgDefaults() {
   cfg.hostname = "vesevos"; cfg.domain = ""; cfg.messaggioLogin = ""; cfg.lang = "it";
   cfg.setupDone = false;
   cfg.apSsid = "VesevOS";
   cfg.serialAuth = true; cfg.serialIdleMin = 0;
+  cfg.shellBle = false; cfg.bleModoCodice = 0; cfg.bleCodiceFisso = "";
   cfg.serBaud = 115200; cfg.serEol = 0; cfg.serTx = 10; cfg.serEcho = true; cfg.serIn = true; cfg.serLogOut = true; cfg.serBanner = true;
   cfg.apQr = true;
   cfg.wpsOn = false; cfg.wpsPin = false;
-  cfg.btnAct[0] = 1; cfg.btnAct[1] = 2; cfg.btnAct[2] = 0;   // 1 click: esce dal modo aereo; 2 click: WPS; 3 click: niente
+  for (int i = 0; i < 4; i++) cfg.btnAct[i] = cfgBtnFabbrica(i);
   for (int i = 0; i < VOS_GPIO_COUNT; i++) cfg.pinNote[i] = "";
   cfg.apPass = "";                          // creata al primo avvio, unica per ogni scheda (vedi cfgLoad)
   cfg.staEnabled = false;
@@ -58,7 +77,7 @@ void cfgDefaults() {
   cfg.led2Brightness = 255;
   cfg.banFails = 5; cfg.banSecs = 60; cfg.powBits = 14; cfg.mfaNoTime = 0;
   cfg.mqttAuto = false; cfg.mqttHost = ""; cfg.mqttUser = ""; cfg.mqttPass = ""; cfg.mqttPrefix = ""; cfg.mqttPort = 1883; cfg.mqttEvery = 30; cfg.mqttHa = true; cfg.mqttTls = false;
-  cfg.airOn = 0; cfg.airExit = 0; cfg.airUntil = 0; cfg.airAt = 0;
+  cfg.airOn = 0; cfg.airExit = 0; cfg.airUntil = 0; cfg.airAt = 0; cfg.radioBloccate = 0;
   cfg.ntpOn = true; cfg.ntpServe = false; cfg.ntpAutoOff = false; cfg.ntpEvery = 60;
   cfg.ntpServer = "pool.ntp.org"; cfg.ntpServer2 = "";   // nessun secondo server di fabbrica (niente Google)
   cfg.tz = "CET-1CEST,M3.5.0,M10.5.0/3"; cfg.tzName = "Europe/Rome";
@@ -72,6 +91,10 @@ void cfgDefaults() {
   cfg.country = ""; cfg.antExt = 0; cfg.antGain = 0; cfg.txDbm = 0;
   cfg.fwMode = 0; cfg.fwNtp = false; cfg.fwN = 0;
   cfg.meshAuto = false; cfg.meshRole = 0; cfg.meshKey = ""; cfg.meshCh = 1;
+  cfg.threadRouter = true;
+  cfg.threadModoRete = "";                  // modalita Thread: non configurata
+  cfg.threadModoPonte = false;
+  cfg.threadCodice = "";                    // codice di ingresso Thread: vuoto, lo sceglie l'Amministratore (mai uguale per tutti)
   cfg.https = true;
   cfg.apOn = true; cfg.apCaptive = true; cfg.httpOn = true; cfg.httpPort = 80; cfg.httpsPort = 443;
   cfg.dhcpOn = true; cfg.dhcpLease = 120; cfg.mdnsOn = true;
@@ -84,9 +107,13 @@ void cfgDefaults() {
   cfg.elfOn = true;
 #endif
   cfg.funzioniAttive = true; cfg.funcOff = 0; cfg.bootN = 0; cfg.dataSdN = 0;
+  cfg.appInsieme = 0;                           // app avviate insieme: senza limite (il freno e la RAM)
   for (int i = 0; i < VOS_BOOTPROG_MAX; i++) { cfg.boot[i].kind = 0; cfg.boot[i].name[0] = 0; cfg.dataSd[i].kind = 0; cfg.dataSd[i].name[0] = 0; }
   cfg.sdCs = 10; cfg.sdSck = 12; cfg.sdMiso = 13; cfg.sdMosi = 11;
   aliasAzzera();                                // alias e descrizioni delle periferiche
+#if VOS_WITH_THREAD_RETE
+  threadNomiAzzera();                           // nomi locali dei dispositivi della rete Thread
+#endif
 }
 
 
@@ -320,5 +347,23 @@ void cfgFactoryReset() {
   DrvNvs p;
   if (p.begin("vos", false)) { p.remove("cfgh"); p.remove("audit"); p.end(); }
   if (p.begin("tls", false)) { p.clear(); p.end(); }
+  if (p.begin("nimble_bond", false)) { p.clear(); p.end(); }   // telefoni abbinati alla shell Bluetooth (cartella della libreria Bluetooth)
+#if VOS_WITH_THREAD
+  // Rete Thread: dataset attivo (segreto) e stato della pila stanno nello spazio "openthread" della partizione "nvs"
+  // (ESP-IDF 5.5.5, components/openthread/src/port/esp_openthread_settings.c, OT_NAMESPACE): si cancella tutto.
+  if (p.begin("openthread", false)) { p.clear(); p.end(); }
+#endif
   cfgDefaults();
+}
+
+bool cfgRadioNo(uint8_t bit, ErrBuf& err) {
+  if (cfg.airOn) {
+    err = tr("Modalita aereo attiva: radio spenta");
+    return true;
+  }
+  if (cfg.radioBloccate & bit) {
+    err = tr("Radio bloccata: rfkill unblock per sbloccarla");
+    return true;
+  }
+  return false;
 }

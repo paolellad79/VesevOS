@@ -39,6 +39,10 @@ endif()
 if(VOS_CAP_WIFI)
   list(APPEND VOS_REQ_CHIP mqtt)
 endif()
+# Radio IEEE 802.15.4 e rete Thread (OpenThread): H2 e C6 (VOS_HAS_802154 nel file di scheda, CONFIG_OPENTHREAD_ENABLED nel loro sdkconfig.defaults).
+if(IDF_TARGET STREQUAL "esp32h2" OR IDF_TARGET STREQUAL "esp32c6")
+  list(APPEND VOS_REQ_CHIP ieee802154 openthread)
+endif()
 # Solo l'S3 (Xtensa con PSRAM) ha questi due.
 if(IDF_TARGET STREQUAL "esp32s3")
   list(APPEND VOS_REQ_CHIP esp_psram xtensa ulp)
@@ -61,7 +65,7 @@ if(IDF_TARGET STREQUAL "esp32s3")
   ulp_embed_binary(${ulp_app_name} "${VOS}/ulp/vos_ulp_soglie.c" "${VOS}/src/drivers/vos_drv_ulp.cpp")
 endif()
 if(VOS_BLE_PAUSA)
-  target_compile_definitions(${COMPONENT_LIB} PRIVATE VOS_WITH_BLE=0)   # Bluetooth in pausa: package spento in tutto il codice
+  target_compile_definitions(${COMPONENT_LIB} PRIVATE VOS_WITH_BLE=0 VOS_WITH_BLE_SERIALE=0)   # Bluetooth in pausa: spenti insieme Bluetooth e shell via Bluetooth (prerequisiti: boards/vos_dipendenze.h)
 endif()
 # Avvisi: sul NOSTRO codice restano quelli standard di ESP-IDF (-Wall -Wextra, mai -Werror).
 # Le terze parti (funzioni VesevOS in third_party/) non sono nostre: li si spegne solo per quei file con -w.
@@ -78,3 +82,10 @@ idf_build_replace_option_from_property(COMPILE_OPTIONS "-Werror=all" "-Wall")
 # Era l'opzione del core Arduino; qui va detta noi. Il -u tiene il file nel link anche se nessuno lo chiama per nome.
 idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_panic_handler" APPEND)
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,-u,__wrap_esp_panic_handler")
+# Ponte Thread (border router, solo dove il sdkconfig.defaults accende CONFIG_OPENTHREAD_BORDER_ROUTER: oggi la C6): la libreria di
+# Espressif libopenthread_br.a definisce anche lei i ganci lwIP lwip_hook_ip6_route e lwip_hook_nd6_get_gw, come il nostro gateway IPv6
+# fisso (drivers/vos_drv_ip6_rotta.cpp). Con --wrap lwIP chiama i nostri __wrap_, che chiedono prima al ponte (__real_) e poi al gateway fisso.
+if(CONFIG_OPENTHREAD_BORDER_ROUTER)
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=lwip_hook_ip6_route" APPEND)
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=lwip_hook_nd6_get_gw" APPEND)
+endif()

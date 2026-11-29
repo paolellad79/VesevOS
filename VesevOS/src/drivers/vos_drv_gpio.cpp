@@ -113,7 +113,7 @@ void drvGpioWrite(int gpio, bool high) { gpio_set_level((gpio_num_t)gpio, high ?
 bool drvGpioRead(int gpio) { return gpio_get_level((gpio_num_t)gpio) != 0; }
 
 // ---- dominio RTC e risveglio (sonno) ----
-#if SOC_RTCIO_PIN_COUNT > 0
+#if SOC_RTCIO_INPUT_OUTPUT_SUPPORTED   // S3 e C6; non C3 (niente piedini RTC) ne H2 (piedini LP senza resistenze proprie: soc_caps.h)
 bool drvGpioHaRtc(int gpio) {
   return gpio >= 0 && gpio < GPIO_NUM_MAX && rtc_gpio_is_valid_gpio((gpio_num_t)gpio);
 }
@@ -136,7 +136,7 @@ void drvGpioRtcRilascia(int gpio) {
   rtc_gpio_deinit((gpio_num_t)gpio);
 }
 #else
-// Chip senza piedini RTC (C3, H2): niente funzione RTC; per il risveglio dal sonno profondo valgono le resistenze digitali.
+// Chip senza piedini RTC con resistenze proprie (C3, H2): niente funzione RTC; per il risveglio dal sonno profondo valgono le resistenze digitali.
 bool drvGpioHaRtc(int gpio) { (void)gpio; return false; }
 
 void drvGpioRtcResistenza(int gpio, bool alto) {
@@ -157,7 +157,7 @@ void drvGpioRisveglioSpegni(int gpio) {
   gpio_wakeup_disable((gpio_num_t)gpio);
 }
 
-#if SOC_RTCIO_PIN_COUNT > 0
+#if SOC_RTCIO_INPUT_OUTPUT_SUPPORTED   // S3 e C6; non C3 (niente piedini RTC) ne H2 (piedini LP senza resistenze proprie: soc_caps.h)
 void drvGpioRtcIngresso(int gpio, DrvGpioRes r) {
   if (!drvGpioHaRtc(gpio)) return;
   gpio_num_t g = (gpio_num_t)gpio;

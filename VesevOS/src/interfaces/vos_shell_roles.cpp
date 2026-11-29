@@ -44,6 +44,7 @@ const RoleRule kRoles[] = {
   // --- con sottocomandi: la lettura all'Operatore, le modifiche all'Admin ---
   {"wifi", "set", ADM}, {"wifi", "off", ADM}, {"wifi", "scan", ADM}, {"wifi", "*", OPE},   // cambiare la rete di casa puo isolare la scheda; scan = wifi-scan (solo Admin, come prima)
   {"region", "", OPE}, {"region", "*", ADM},                               // paese, potenza, antenna: radio regolamentata (locale e il vecchio nome)
+  {"rfkill", "", OPE}, {"rfkill", "list", OPE}, {"rfkill", "*", ADM},      // elenco delle radio: lettura; block e unblock: solo Admin (possono isolare la scheda)
   {"date", "set", ADM}, {"date", "*", OPE},                                // cambiare l'ora altera registri e certificati
   {"audit", "ack", ADM}, {"audit", "*", OPE},                              // tacitare gli allarmi: Admin
   {"cpu", "", OPE}, {"cpu", "why", OPE}, {"cpu", "info", OPE}, {"cpu", "governor", OPE}, {"cpu", "freq", OPE}, {"cpu", "*", ADM},   // governor e freq: lettura OPE (la tabella qui sotto), con un valore il comando chiede Admin
@@ -54,7 +55,9 @@ const RoleRule kRoles[] = {
   {"vesevos-led_control", "*", OPE},                                       // alias VISIBILE di "led_rgb1": nella lista di help; l'esecuzione usa la riga di "led_rgb1" (canonicalName lo cambia prima)
   {"vesevos-drive_manager", "mount", ADM}, {"vesevos-drive_manager", "unmount", ADM}, {"vesevos-drive_manager", "test", ADM}, {"vesevos-drive_manager", "format", ADM}, {"vesevos-drive_manager", "*", OPE},   // elenco e status: lettura; mount/unmount/test inoltrano a "sd" (solo Admin)
   {"vesevos-cleaner", "*", ADM},                                           // pulizia: solo Admin (cancella rapporti e registri)
+  {"vesevos-thread", "*", ADM},                                            // modalita Thread client e ponte: parametri e riavvio, solo Admin
   {"vesevos-bugreport", "*", ADM},                                         // rapporto per l'assistenza: solo Admin
+  {"vesevos-bluetooth", "*", ADM},                                         // shell via Bluetooth: telefoni abbinati e codice, solo Admin
   {"vesevos-backup", "*", ADM},                                            // backup cifrato della configurazione: contiene password e chiavi, solo Admin
 #if VOS_WITH_ELF
   {"vesevos-driver", "", OPE}, {"vesevos-driver", "list", OPE}, {"vesevos-driver", "info", OPE},   // elenco e dettagli: Operatore; installare, pin, rimuovere: Admin

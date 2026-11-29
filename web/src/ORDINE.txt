@@ -50,6 +50,7 @@ js_pin_tab.js
 js_script.js
 js_ai.js
 js_app.js
+js_app_radar.js
 js_pin_board.js
 js_pin.js
 js_sistema.js

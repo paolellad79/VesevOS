@@ -36,6 +36,18 @@ inline bool drvTaskCreate(void (*fn)(void*), const char* name, uint32_t stackByt
   return xTaskCreatePinnedToCore(fn, name, stackBytes, arg, priority, handle, core) == pdPASS;
 }
 
+// ---- task riservato (uno solo, per il motore delle funzioni sulle schede senza PSRAM) ----
+// Stack e descrittore presi UNA volta all'avvio (xTaskCreateStatic) e mai liberati: il task nasce subito e aspetta un lavoro.
+// Un lavoro e una funzione che RITORNA (non chiama drvTaskFine); finito il lavoro il task torna ad aspettare. Un lavoro alla volta.
+// Perche non ricrearlo a ogni avvio: dopo vTaskDelete il descrittore lo pulisce il task "idle" piu tardi; riusare subito gli stessi
+// buffer con un task nuovo li rovinerebbe.
+bool drvTaskRiservatoCrea(const char* name, uint32_t stackBytes, UBaseType_t priority);   // false = niente memoria (gia creato: true)
+bool drvTaskRiservatoAvvia(void (*fn)(void*), void* arg);   // false = non creato o gia al lavoro
+bool drvTaskRiservatoLibero();                              // creato e senza lavoro
+
+// Il task chiamante finisce: pila e descrittore li libera il task "idle" poco dopo. Non ritorna.
+inline void drvTaskFine() { vTaskDelete(nullptr); }
+
 // Identificatore del task chiamante (per chi deve sapere "chi sta chiamando" senza includere FreeRTOS: i moduli ELF in esecuzione).
 inline void* drvTaskSelf() { return (void*)xTaskGetCurrentTaskHandle(); }
 

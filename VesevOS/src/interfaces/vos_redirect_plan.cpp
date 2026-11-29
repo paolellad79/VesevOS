@@ -12,6 +12,7 @@
 #include "../core/vos_util.h"
 #include <stdio.h>
 #include <string.h>
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 
 namespace webx {
 
@@ -82,3 +83,5 @@ int redirectDaIp(uint32_t ip, const char* hostHeader, char* url, size_t cap) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

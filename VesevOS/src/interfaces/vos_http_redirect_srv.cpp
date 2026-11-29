@@ -6,6 +6,7 @@
 #include "vos_http_redirect_srv.h"
 #include "vos_redirect_plan.h"
 #include "../drivers/vos_drv_tcpsrv.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_fw.h"
 #include "../core/vos_i18n.h"
 #include "../core/vos_log.h"
@@ -73,3 +74,5 @@ static size_t answer(uint32_t ip, char* in, size_t n, char* out, size_t cap) {
 
 bool httpRedirectSrvStart(uint16_t port) { return g_srv.begin(port, answer, "httpmin"); }
 void httpRedirectSrvStop() { g_srv.end(); }
+
+#endif  // VOS_WITH_WEB

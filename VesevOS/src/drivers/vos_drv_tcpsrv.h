@@ -7,6 +7,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "../boards/vos_packages.h"   // VOS_WITH_WEB: chi usa questo server (il redirect HTTP) sa se il server web c'e
 
 constexpr size_t   TCPSRV_IN_MAX   = 1024;   // byte di richiesta letti al massimo (il resto si butta)
 constexpr size_t   TCPSRV_OUT_MAX  = 768;    // byte di risposta al massimo

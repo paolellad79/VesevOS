@@ -14,6 +14,7 @@
 // Stesse regole e stessi controlli delle altre due strade (stesso RisCarico / RisFileCarico); il pezzo con offset 0 ricomincia, gli altri devono
 // seguire esattamente quelli gia accettati: se no la risposta dice a che punto e la scheda (n) e chi carica riparte da li.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "vos_web_pezzi.h"
 #include "../core/vos_risorse.h"
 #include "../core/vos_ramwd.h"
@@ -196,3 +197,5 @@ void routeRisorse(PsychicHttpServer* S, bool sec) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

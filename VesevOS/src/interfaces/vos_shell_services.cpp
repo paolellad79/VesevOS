@@ -21,7 +21,7 @@
 
 namespace {
 
-enum Sid : uint8_t { S_HTTP, S_HTTPS, S_AP, S_CAPTIVE, S_DHCP, S_MDNS, S_WIFI, S_WPS, S_MQTT, S_MESH, S_NTP, S_RULES, S_SCRIPT, S_WD, S_VDB, S_ELF };
+enum Sid : uint8_t { S_HTTP, S_HTTPS, S_AP, S_CAPTIVE, S_DHCP, S_MDNS, S_WIFI, S_WPS, S_MQTT, S_MESH, S_NTP, S_RULES, S_SCRIPT, S_WD, S_VDB, S_ELF, S_BLESHELL };
 
 struct Row {
   const char* name;      // come si scrive nel comando (nomi propri e sigle: non si traducono)
@@ -43,6 +43,9 @@ const Row kRows[] = {
 #if VOS_WITH_ELF
   {"vde", S_ELF, true, false},
 #endif
+#if VOS_WITH_BLE_SERIALE
+  {"shell-ble", S_BLESHELL, true, false},   // shell via Bluetooth (spenta di fabbrica; i 3 click del tasto BOOT la accendono per la finestra)
+#endif
 };
 
 // Il servizio del registro (vos_service.h) che sta dietro alla riga, o nullptr se la riga non ne ha uno.
@@ -57,6 +60,9 @@ const char* registryId(Sid s) {
 #endif
 #if VOS_WITH_ELF
     case S_ELF:  return "elf";
+#endif
+#if VOS_WITH_BLE_SERIALE
+    case S_BLESHELL: return "shell-ble";
 #endif
     default:     return nullptr;
   }
@@ -132,7 +138,7 @@ void svcStatus(OutSink& o, const Row& r) {
   o.println(trf("%s: %s", r.name, stateWord(stateOf(r.id))));
   if (r.id == S_MQTT) o.print(mqttStatusText().c_str());
   else if (r.id == S_MESH) o.print(meshText().c_str());
-  else if (r.id == S_HTTPS && cfg.https && !webHttpsUp()) o.println(tr("HTTPS acceso nella configurazione ma non ancora in funzione (serve un riavvio o il certificato e in preparazione)"));
+  else if (VOS_WITH_WEB && r.id == S_HTTPS && cfg.https && !webHttpsUp()) o.println(tr("HTTPS acceso nella configurazione ma non ancora in funzione (serve un riavvio o il certificato e in preparazione)"));
 }
 
 // Esegue la riga di un comando che gia esiste (svc, ntp): stessi controlli e stessi messaggi di quando la scrive l'utente.
@@ -152,6 +158,9 @@ void svcAct(OutSink& o, int role, const Row& r, int what) {
 #endif
 #if VOS_WITH_ELF
     case S_ELF:
+#endif
+#if VOS_WITH_BLE_SERIALE
+    case S_BLESHELL:
 #endif
     {
       const char* sid = registryId(r.id) ? registryId(r.id) : r.name;       // vde e il servizio "elf" del registro
@@ -217,6 +226,9 @@ bool shCmdVesevos(const Word& c, const Word& a1, const char* line, OutSink& o, i
   else if (c == "vesevos-elf") shElf(line, o, role, sess);
 #endif
   else if (c == "vesevos-driver") shDriver(line, o, role, sess);
+#if VOS_WITH_MODO_THREAD
+  else if (c == "vesevos-thread") shThread(line, o, role);
+#endif
   else return false;
   return true;
 }

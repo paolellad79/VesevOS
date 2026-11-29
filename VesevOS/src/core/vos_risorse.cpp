@@ -10,6 +10,8 @@
 #include "vos_risorse_tocco.h"
 #include "vos_i18n.h"
 #include "vos_common.h"
+#include "vos_log.h"
+#include "vos_risorse_copie.h"
 #include "../drivers/vos_drv_fs.h"
 
 namespace {
@@ -270,4 +272,40 @@ void risFileCaricoAnnulla(RisFileCarico* c) {
   if (!c) return;
   c->scr.annulla();
   delete c;
+}
+
+// ---- copie dentro il firmware ----
+namespace {
+
+// Il file (o il suo vecchio nome .gz, che resta in uso) non c'e nella memoria interna.
+bool fileManca(RisFile f) {
+  char path[RIS_PERCORSO_MAX];
+  if (!risFilePercorso(f, path, sizeof path)) return false;
+  return !drvFsExists(path);
+}
+
+// Scrive una copia con lo stesso caricamento di un file inviato da un Admin: controlli, scambio, elenco.
+RisEsito scriviCopia(const RisCopia& c) {
+  RisEsito e = RIS_SCRITTURA;
+  RisFileCarico* k = risFileCaricoInizia(c.nome, e);
+  if (!k) return e;
+  e = risFileCaricoDai(k, c.dati, c.lunghezza);
+  if (e != RIS_OK) {
+    risFileCaricoAnnulla(k);
+    return e;
+  }
+  return risFileCaricoFine(k);
+}
+
+}  // namespace
+
+void risCopieSeMancano() {
+  for (size_t i = 0; i < RIS_COPIE_N; i++) {
+    const RisCopia& c = RIS_COPIE[i];
+    RisFile f;
+    if (!risFileDaNome(c.nome, f) || !fileManca(f)) continue;
+    RisEsito e = scriviCopia(c);
+    if (e == RIS_OK) vlog("RISORSE: %s mancava: scritto dalla copia del firmware", c.nome);
+    else vlog("ATTENZIONE: RISORSE: %s manca e la copia del firmware non e stata scritta (%s)", c.nome, risCodice(e));
+  }
 }

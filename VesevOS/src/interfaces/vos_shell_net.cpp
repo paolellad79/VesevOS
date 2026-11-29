@@ -33,6 +33,37 @@ static void takeArg(const char* rest, size_t& pos, char* out, size_t cap, bool& 
   out[n] = 0;
 }
 
+// "ip a" come in una shell classica: interfacce, stato, MAC, indirizzo IPv4 con il prefisso. wlan0 = Wi-Fi di casa, ap0 = hotspot.
+static void ipRigaInet(OutSink& o, uint32_t ip, uint32_t mask, const char* nome) {
+  int bit = __builtin_popcount(mask);
+  o.printf("    inet %s/%d brd %s scope global %s\r\n", IpText(ip).s, bit, IpText(ip | ~mask).s, nome);
+}
+
+static void ipMostra(OutSink& o) {
+  NetState st = netState();
+  bool client = st == NET_CLIENT_OK;
+  bool ap = st == NET_AP;
+  char mac[20];
+  o.println("1: lo: <LOOPBACK,UP,LOWER_UP>");
+  o.println("    inet 127.0.0.1/8 scope host lo");
+  if (!VOS_HAS_WIFI) {
+    o.println(tr("Questa scheda non ha il Wi-Fi"));
+    return;
+  }
+  netMacTo(false, mac, sizeof mac);
+  o.printf("2: wlan0: <BROADCAST,MULTICAST%s> state %s\r\n", client ? ",UP,LOWER_UP" : "", client ? "UP" : "DOWN");
+  o.printf("    link/ether %s\r\n", mac);
+  if (client) {
+    ipRigaInet(o, drvWifiLocalIp(), drvWifiMask(), "wlan0");
+    o.println(trf("    rete \"%s\", %d dBm, canale %d, gateway %s", drvWifiSsid().s, drvWifiRssi(), drvWifiChannel(), IpText(drvWifiGateway()).s));
+  }
+  netMacTo(true, mac, sizeof mac);
+  o.printf("3: ap0: <BROADCAST,MULTICAST%s> state %s\r\n", ap ? ",UP,LOWER_UP" : "", ap ? "UP" : "DOWN");
+  o.printf("    link/ether %s\r\n", mac);
+  if (ap) ipRigaInet(o, drvWifiApIp(), 0x00FFFFFFu, "ap0");        // hotspot: sempre /24 (192.168.4.x)
+  if (st == NET_AIR) o.println(tr("Modo aereo: radio spenta"));
+}
+
 // Elenco delle periferiche per la shell (se la memoria finisce si stampa quel che c'e)
 static void devListPrint(OutSink& o) {
   HeapBuf t(DEV_JSON_MAX);
@@ -242,7 +273,8 @@ bool shCmdNet(const Word& c, const Word& a1, const char* line, OutSink& o, int r
     cfgSave();
     o.println(tr("Salvato. HTTP, HTTPS e porte valgono dal prossimo riavvio (reboot)."));
   }
-  else if ((c == "ip" || c == "wifi") && a1 != "scan") { HeapBuf j(NET_STATUS_JSON_MAX); netStatusJson(j); o.println(j.c_str()); }
+  else if (c == "ip") ipMostra(o);                                     // ip, ip a, ip addr: stessa uscita leggibile
+  else if (c == "wifi" && a1 != "scan") { HeapBuf j(NET_STATUS_JSON_MAX); netStatusJson(j); o.println(j.c_str()); }
   else if (c == "net") o.print(netInfoText().c_str());
   else if (c == "info") {
     o.printf("%s %s\r\n", VOS_NAME, VOS_VERSION);
@@ -376,14 +408,27 @@ bool shCmdNet(const Word& c, const Word& a1, const char* line, OutSink& o, int r
     Word a2 = argAt(line, 2);
     ErrBuf err;
     int act = (a2 == "none" || a2 == "niente") ? BA_NONE : (a2 == "airplane" || a2 == "aereo") ? BA_AIR_OFF
-              : a2 == "wps" ? BA_WPS : (a2 == "find" || a2 == "trova") ? BA_FIND : -1;      // i nomi italiani restano validi
-    if ((a1 == "1" || a1 == "2" || a1 == "3") && act >= 0) {
+              : a2 == "wps" ? BA_WPS : (a2 == "find" || a2 == "trova") ? BA_FIND
+              : a2 == "thread-join" ? BA_THREAD : a2 == "thread-mode" ? BA_MODO_THREAD : -1;   // i nomi italiani restano validi
+    bool clickOk = a1 == "1" || a1 == "2" || a1 == "3" || a1 == "4";
+    if (clickOk && act >= 0 && !btnActDisponibile(act)) {             // per esempio wps sulla C6 e sull'H2, thread-join senza Thread
+      o.println(tr("Azione del tasto non presente su questa scheda"));
+      return true;
+    }
+    if (clickOk && act >= 0) {
       if (!btnSetAction(a1.toInt(), act, err)) { o.println(err.c_str()); return true; }
       cfgSetOrigin("shell"); cfgSave(); o.print(btnText().c_str()); return true;
     }
-    o.println(tr("Uso: btn [1|2|3 none|airplane|wps|find]"));
+#if VOS_WITH_MODO_THREAD
+    o.println(tr("Uso: btn [1|2|3|4 none|airplane|wps|find|thread-join|thread-mode]"));
+#elif VOS_WITH_THREAD_INGRESSO
+    o.println(tr("Uso: btn [1|2|3|4 none|airplane|wps|find|thread-join]"));
+#else
+    o.println(tr("Uso: btn [1|2|3|4 none|airplane|wps|find]"));
+#endif
   }
   else if (c == "wps") {
+    if (!VOS_WITH_WPS) { o.println(tr("WPS non presente in questa versione del firmware")); return true; }   // C6 e H2
     if (role < ROLE_ADMIN) { o.println(tr("Il tuo ruolo non permette questo comando")); return true; }
     Word a2 = argAt(line, 2);
     ErrBuf err;

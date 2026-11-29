@@ -5,9 +5,11 @@
 // modo (spento / client / hotspot / entrambi), collegamento alla rete di casa, hotspot, IP statico, scansione e informazioni (segnale, canale...).
 // Non decide quando collegarsi ne cosa fare se cade: lo decide il servizio di rete (vos_net).
 // Gli indirizzi IP sono numeri con il primo numero in alto (192.168.1.5 = 0xC0A80105), come ipParse()/ipToStr() di vos_util.
+// Schede senza Wi-Fi (VOS_HAS_WIFI 0, H2): le stesse funzioni hanno corpi vuoti in vos_drv_wifi_assente.cpp (radio sempre spenta).
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include "../boards/vos_packages.h"
 
 enum DrvWifiMode : uint8_t { DW_OFF = 0, DW_STA = 1, DW_AP = 2, DW_AP_STA = 3 };
 struct DrvSsid { char s[33]; };     // nome di rete (al massimo 32 caratteri) in un buffer fisso
@@ -27,6 +29,9 @@ DrvWifiSta  drvWifiStaStatus();
 DrvSsid    drvWifiSsid();                             // nome della rete di casa a cui si e collegati
 void        drvWifiMac(bool ap, char* out, size_t n);   // MAC di fabbrica: client (ap=false) o hotspot (ap=true), "AA:BB:..." in out (18 byte bastano; "" se non si legge)
 int         drvWifiRssi();
+// Standard del collegamento con la rete di casa, deciso con il router: "b", "g", "a", "n20", "n40" (Wi-Fi 4), "ax20" (Wi-Fi 6),
+// "ac20" (Wi-Fi 5), "lr" (lungo raggio del costruttore); "" se non collegata o non si legge.
+const char* drvWifiStandard();
 uint32_t    drvWifiLocalIp();
 uint32_t    drvWifiGateway();
 uint32_t    drvWifiMask();
@@ -57,3 +62,9 @@ int         drvWifiScanRssi(int i);
 int         drvWifiScanChannel(int i);
 bool        drvWifiScanOpen(int i);
 void        drvWifiScanClear();
+
+#if !VOS_HAS_WIFI
+// Solo senza Wi-Fi: avvia la pila TCP/IP (lwIP) e il ciclo degli eventi, senza interfacce radio.
+// Cosi le funzioni che usano la rete (ping, nomi, server) rispondono con un errore invece di fermare il sistema. true = pronta.
+bool        drvPilaIpAvvia();
+#endif

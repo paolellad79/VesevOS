@@ -196,6 +196,7 @@ static void sectionOf(const char* txt, size_t pos, char* out, size_t cap) {
 void auditDiff(const char* o, const char* n, const char* origin) {
   AudLock L;
   int shown = 0;
+  bool nomiCambiati = false;                        // nomi locali dei dispositivi Thread: come gli alias
   bool aliasCambiati = false;                       // alias e descrizioni sono testo dell'utente: nel registro solo "cambiati", mai il testo
   size_t nl = strlen(n);
   for (size_t i = 0; i < nl; ) {
@@ -206,6 +207,7 @@ void auditDiff(const char* o, const char* n, const char* origin) {
       char sec[64], k[64], v[160];
       sectionOf(n, i, sec, sizeof sec);
       if (!strcmp(sec, "alias")) { aliasCambiati = true; i += ln + 1; continue; }
+      if (!strcmp(sec, "thread") && ln > 13 && !strncmp(line + 8, "nome.", 5)) { nomiCambiati = true; i += ln + 1; continue; }   // nomi Thread: testo dell'utente
       const char* rest = line + 8; size_t rl = ln - 8;
       const char* sp = (const char*)memchr(rest, ' ', rl);
       if (sp && sp > rest) {
@@ -222,6 +224,7 @@ void auditDiff(const char* o, const char* n, const char* origin) {
   }
   if (shown > 6) auditEvent(AUD_INFO, "", trf("... e altre %d modifiche (%s)", shown - 6, origin).c_str());
   if (aliasCambiati) auditEvent(AUD_INFO, "", trf("alias cambiati (%s)", origin).c_str());
+  if (nomiCambiati) auditEvent(AUD_INFO, "", trf("nomi dei dispositivi Thread cambiati (%s)", origin).c_str());
 }
 
 void auditTick() {

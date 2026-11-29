@@ -5,6 +5,7 @@
 // stato, moduli in corso, avvio, stop e quarantena. L'interruttore del servizio e /api/svc (vos_web_net.cpp). Il caricamento di un
 // .vae e il normale caricamento file (/api/fs/up?dir=/bin); qui si vede subito se il file e valido. Come la shell: niente conferme.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 
 #if VOS_WITH_ELF
 #include "../core/vos_layout.h"
@@ -116,3 +117,5 @@ void routesElf(PsychicHttpServer* S, bool sec) {
   });
 }
 #endif
+
+#endif  // VOS_WITH_WEB

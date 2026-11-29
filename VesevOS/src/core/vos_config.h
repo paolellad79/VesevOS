@@ -26,6 +26,7 @@ struct VosUser {
 
 // Programma con avvio automatico: kind 0 script, 1 app, 2 app ELF (come in packages/vos_prog.h).
 #define VOS_BOOTPROG_MAX 8
+#define CFG_APP_INSIEME_MAX 32           // valore piu alto del limitatore delle app avviate insieme (0 = senza limite); non e un tetto del motore
 #define VOS_BOOTPROG_NAME 24
 struct BootProg {
   uint8_t kind;
@@ -79,6 +80,7 @@ struct VosConfig {
   uint8_t  airExit;              // come si riattiva: 0 al prossimo avvio, 1 dopo un tempo, 2 a un orario, 3 solo a mano
   uint32_t airUntil;             // airExit 1: epoch di fine (se l'ora c'era) oppure secondi dall'avvio
   uint16_t airAt;                // airExit 2: minuti dalla mezzanotte (HH*60+MM)
+  uint8_t  radioBloccate;        // radio bloccate con rfkill (bit RB_*): la scelta vale anche al riavvio
   FixedStr<33> staSsid;          // max 32
   FixedStr<65> staPass;          // max 63
   bool   staDhcp;
@@ -92,12 +94,15 @@ struct VosConfig {
   FixedStr<25> pinNote[VOS_GPIO_COUNT];            // inventario pin: "collegato a ..." scritto dall'utente (indice = GPIO)
   bool   apQr;                   // true = il QR Wi-Fi dell'hotspot si vede in Home a chi e entrato
   bool   wpsOn, wpsPin;         // WPS: servizio acceso (di fabbrica spento), metodo PIN consentito
-  uint8_t btnAct[3];            // tasto fisico: azione di 1, 2 e 3 click (vedi packages/vos_btn.h)
+  uint8_t btnAct[4];            // tasto fisico: azione di 1, 2, 3 e 4 click (vedi packages/vos_btn.h)
   uint32_t serBaud;              // seriale: velocita (solo UART; con USB nativa non conta). Di fabbrica 115200
   uint8_t  serEol, serTx;        // a-capo: 0 CR+LF, 1 LF, 2 CR; attesa massima di scrittura in ms
   bool     serEcho, serIn, serLogOut, serBanner;   // eco dei tasti, accetta comandi, scrive il log, mostra il benvenuto all'apertura
   bool   serialAuth;             // true = la shell seriale chiede il login: utente, password e, se acceso, codice MFA (predefinito)
   uint16_t serialIdleMin;        // minuti senza tasti dopo i quali la seriale esce da sola (0 = mai, predefinito; massimo 1440)
+  bool     shellBle;             // shell via Bluetooth sempre accesa (solo Admin; spenta di fabbrica). I 3 click del tasto BOOT la accendono per la finestra
+  uint8_t  bleModoCodice;        // codice di abbinamento della shell Bluetooth: 0 nessuno (fabbrica), 1 fisso, 2 casuale a ogni finestra
+  FixedStr<7> bleCodiceFisso;    // le 6 cifre del modo fisso (segreto: non esce dall'esportazione senza segreti)
   uint8_t  ledMode;
   uint32_t ledColor;             // 0xRRGGBB
   uint8_t  ledBrightness;        // 0..255
@@ -151,6 +156,7 @@ struct VosConfig {
   bool   elfOn;                  // sottosistema vde (ELF): di fabbrica ACCESO dal 31/10/2026; solo Admin lo cambia (dai Task); codice nativo senza protezione di memoria
 #endif
   bool   funzioniAttive;                // sottosistema vdb (funzioni VesevOS): di fabbrica acceso; spento = nessuno script, app o comando di driver parte
+  uint8_t appInsieme;            // app avviate insieme al massimo (limitatore dell'Amministratore, [vdb] app_insieme): 0 = senza limite (di fabbrica), il freno e la RAM
   uint16_t funcOff;              // Funzionalita tolte dall'utente (Sistema > Funzionalita): un bit per id di vos_func_ids.h; 0 = tutte concesse
   uint8_t  bootN;                // programmi con avvio automatico (di fabbrica nessuno)
   BootProg boot[VOS_BOOTPROG_MAX];   // l'ordine e l'ordine di avvio, dopo i servizi
@@ -166,6 +172,10 @@ struct VosConfig {
   bool    meshAuto;              // parte all'avvio (solo dopo la prima attivazione a mano)
   uint8_t meshRole;              // 0 nodo, 1 gateway, 2 sensore
   FixedStr<65> meshKey;             // chiave comune (64 cifre esadecimali)
+  bool    threadRouter;          // rete Thread: la scheda puo fare da router (di fabbrica si). Il dataset (segreto) NON sta qui: sta solo nella memoria NVS di OpenThread
+  FixedStr<17> threadModoRete;   // modalita Thread: nome della rete in cui entrare (1-16 caratteri, non segreto); vuoto = non configurata
+  bool    threadModoPonte;       // modalita Thread: accende anche il ponte verso il Wi-Fi di casa (NAT64)
+  FixedStr<33> threadCodice;     // codice di ingresso nella rete Thread (6-32 caratteri, standard Thread). SEGRETO come le password: vuoto di fabbrica
   uint8_t meshCh;                // canale di partenza (1-13)
   // HTTPS
   bool    https;                 // pagina e API cifrate (predefinito acceso)
@@ -194,7 +204,20 @@ struct VosConfig {
 
 extern VosConfig cfg;
 
+// Radio bloccate con rfkill (packages/vos_rfkill.cpp): un bit per radio in cfg.radioBloccate. Wi-Fi di casa e hotspot si bloccano
+// separatamente; con tutti e due bloccati la radio Wi-Fi e spenta (net/vos_net.cpp).
+#define RB_WIFI      0x01
+#define RB_HOTSPOT   0x02
+#define RB_BLUETOOTH 0x04
+#define RB_THREAD    0x08     // rete Thread e radio 802.15.4
+#define RB_ESPNOW    0x10
+bool    cfgRadioNo(uint8_t bit, ErrBuf& err);   // true = la radio non si accende (modo aereo o rfkill); err dice perche
+
 void   cfgDefaults();
+// Tasto fisico (azioni BA_* di packages/vos_btn.h): l'azione esiste su questa scheda? (2 = WPS solo con VOS_WITH_WPS, 4 = ingresso Thread solo
+// con VOS_WITH_THREAD_INGRESSO). Valore di fabbrica dei click (indice 0..3 = 1..4 click; VOS_BTN_FABBRICA_* del file di scheda).
+bool    cfgBtnAzioneDisponibile(int azione);
+uint8_t cfgBtnFabbrica(int indice);
 bool   cfgLoad();                       // da file (true se trovato)
 bool   cfgNtpAfterWifi();             // chiamare quando si imposta il Wi-Fi di casa: riaccende NTP se lo aveva spento la guida; true se e cambiato
 bool   cfgSave();                       // salvataggio sicuro (.tmp/.bak) + controllo (allarmi) + registro delle modifiche

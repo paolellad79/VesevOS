@@ -7,6 +7,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "../boards/vos_packages.h"   // VOS_WITH_CLIENT_HTTPS: senza nessuna rete il client non c e e i corpi vuoti stanno in vos_drv_https_assente.cpp
 
 enum DrvHttpsEsito : uint8_t {
   HTTPS_OK = 0,

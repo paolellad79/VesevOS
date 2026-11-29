@@ -3,6 +3,7 @@
 // VesevOS - vos_web_sys.cpp
 // Percorsi del server web: MQTT, autodiagnosi, ora/NTP, localizzazione. Aiuti e tipi condivisi: vos_web_int.h.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "vos_web_pezzi.h"
 #include "../core/vos_ramwd.h"
 #include "../security/vos_auth.h"
@@ -394,3 +395,5 @@ void routesSys(PsychicHttpServer* S, bool sec) {
     return regionJson(j) ? sendJson(s, j) : ko(s, tr("Memoria insufficiente"));
   });
 }
+
+#endif  // VOS_WITH_WEB

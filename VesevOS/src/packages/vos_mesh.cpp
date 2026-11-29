@@ -296,7 +296,7 @@ static void startTask() {
 
 bool meshStart(ErrBuf& err) {
   if (meshRunning()) meshStop();
-  if (cfg.airOn) { err = tr("Modalita aereo attiva: radio spenta"); return false; }
+  if (cfgRadioNo(RB_ESPNOW, err)) return false;      // modo aereo o rfkill
   if (!drvEspNowRadioUp()) { err = tr("Il Wi-Fi non e acceso"); return false; }
   if (!keyLoad()) { err = tr("Manca la chiave comune (64 cifre esadecimali)"); return false; }
   if (!regionChannelOk(meshChannel())) { err = tr("Il canale in uso non e ammesso nel paese scelto"); return false; }

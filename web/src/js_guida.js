@@ -113,8 +113,9 @@ function setupDraw(){
       '</button><div id="su_sl"></div><label for="su_ss">'+esc(t("Rete (SSID)"))+
       '</label><input id="su_ss" value="'+esc(d.ssid)+'"><label for="su_pw">'+
       esc(t("Password Wi-Fi"))+'</label><input type="password" id="su_pw" value="'+esc(d.pass)+
-      '" autocomplete="new-password"><div id="su_wt" class="msg" role="status"></div><button class="btn gray" type="button" id="su_wps" onclick="suWps()">'+
-      esc(t("Collega con WPS (tasto del router)"))+'</button><h3 style="margin-top:18px">'+
+      '" autocomplete="new-password"><div id="su_wt" class="msg" role="status"></div>'+
+      (suWpsPresente()?'<button class="btn gray" type="button" id="su_wps" onclick="suWps()">'+
+        esc(t("Collega con WPS (tasto del router)"))+'</button>':'')+'<h3 style="margin-top:18px">'+
       esc(t("Salva la password dell'hotspot"))+'</h3><div id="su_ap">'+esc(t("Carico..."))+
       '</div><div class="law">'+esc(t(APLAW))+'</div><p class="fhint">'+
       esc(t("Il QR e la stampa sono in Rete > Punto di accesso."))+'</p>'
@@ -218,6 +219,11 @@ function suScan(){
     };
     setTimeout(go,3000)
   })
+}
+
+/* Il WPS c'e su questa scheda? /api/auth lo dice in pk.wps (0 = spento nel firmware, per esempio C6 e H2), come per il menu. */
+function suWpsPresente(){
+  return !(AUTH&&AUTH.pk&&AUTH.pk.wps===0)
 }
 
 function suWps(){

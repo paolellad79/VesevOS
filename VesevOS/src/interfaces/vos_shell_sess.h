@@ -11,6 +11,7 @@
 #define SESS_NONE    0u
 #define SESS_SERIAL  1u                  // la seriale USB (una sola)
 #define SESS_WEB     2u                  // pagina web: 2 + indice dell'utente (stesso utente = stessa cartella)
+#define SESS_BLE     0x100u              // terminale ble (Bluetooth): 0x100 + indice dell'utente (una sola alla volta)
 #define SESS_MAX     8                   // sessioni ricordate insieme; se sono piene si butta la piu vecchia
 #define SESS_IDLE_MS 1800000UL           // 30 minuti senza comandi: la cartella torna "/"
 

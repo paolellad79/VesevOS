@@ -6,6 +6,7 @@
 // fabbrica. Un file non valido non si invia MAI. L'intestazione X-VOS-Tema dice cosa e successo (ok, fabbrica, o il motivo del rifiuto).
 #include <atomic>
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_tema_rule.h"
 #include "../drivers/vos_drv_file.h"
 
@@ -77,3 +78,5 @@ esp_err_t sendTema(Res* s) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

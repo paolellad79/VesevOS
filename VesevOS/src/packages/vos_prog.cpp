@@ -26,19 +26,30 @@ const char* progExt(uint8_t kind) {
 
 static char kindChar(uint8_t kind) { return kind == PK_SCRIPT ? 's' : kind == PK_APP_B ? 'b' : 'e'; }
 
+// I programmi delle funzioni VesevOS in corso (lo script o il comando, oppure tutte le app avviate): sull'heap, da liberare con free.
+// nf = quanti; NULL se nessuno o se manca la memoria.
+static InfoEsecuzioneFunzioni* infoFunzioni(int& nf) {
+  int max = funzioniAppAvviate() + 1;
+  InfoEsecuzioneFunzioni* b = (InfoEsecuzioneFunzioni*)calloc(max, sizeof *b);
+  nf = b ? funzioniInfoEsecuzioni(b, max) : 0;
+  return b;
+}
+
 int progRunning(ProgRun* out, int max, bool conFiniti) {
-  int n = 0;
-  InfoEsecuzioneFunzioni b;
-  if (n < max && funzioniInfoEsecuzione(b) && !b.cmd) {                       // i comandi dei driver e "vsh <testo>" non sono programmi dell'utente
+  int n = 0, nf = 0;
+  InfoEsecuzioneFunzioni* b = infoFunzioni(nf);
+  for (int i = 0; i < nf && n < max; i++) {
+    if (b[i].cmd) continue;                                              // i comandi dei driver e "vsh <testo>" non sono programmi dell'utente
     ProgRun& r = out[n++];
     memset(&r, 0, sizeof r);
-    r.kind = b.app ? PK_APP_B : PK_SCRIPT;
-    snprintf(r.name, sizeof r.name, "%s", b.name);
+    r.kind = b[i].app ? PK_APP_B : PK_SCRIPT;
+    snprintf(r.name, sizeof r.name, "%s", b[i].name);
     r.active = true;
-    r.seconds = b.seconds;
-    r.memory = b.memory;
-    snprintf(r.use, sizeof r.use, "%s", b.use);
+    r.seconds = b[i].seconds;
+    r.memory = b[i].memory;
+    snprintf(r.use, sizeof r.use, "%s", b[i].use);
   }
+  free(b);
 #if VOS_WITH_ELF
   vos_elf_ps_t v[VOS_ELF_RUN_MAX + VOS_ELF_ULTIMI];
   int ne = vos_elf_ps(v, VOS_ELF_RUN_MAX + VOS_ELF_ULTIMI);
@@ -65,8 +76,13 @@ int progRunning(ProgRun* out, int max, bool conFiniti) {
 bool progStop(const char* nomeOId, ErrBuf& err) {
   err = "";
   if (!nomeOId || !nomeOId[0]) { err = tr("Serve il nome del programma"); return false; }
-  InfoEsecuzioneFunzioni b;
-  if (funzioniInfoEsecuzione(b) && !b.cmd && !strcmp(b.name, nomeOId)) {
+  if (funzioniAppAvviata(nomeOId)) {                                    // un'app (ce ne possono essere piu insieme)
+    if (!funzioniFermaApp(nomeOId, err)) return false;
+    vlog("PROG: %s fermato", nomeOId);
+    return true;
+  }
+  InfoEsecuzioneFunzioni b[1];
+  if (funzioniInfoEsecuzioni(b, 1) > 0 && !b[0].cmd && !b[0].app && !strcmp(b[0].name, nomeOId)) {   // lo script
     if (!funzioniFerma(err)) return false;
     vlog("PROG: %s fermato", nomeOId);
     return true;
@@ -141,7 +157,8 @@ bool progRestart(uint8_t kind, const char* name, int role, ErrBuf& err) {
   ErrBuf e;
   progStop(name, e);                                        // se non girava, riavviare vuol dire avviare
   for (int i = 0; i < 10; i++) {                           // funzioni VesevOS: aspetta che l'interprete sia libero
-    if (kind == PK_APP_E || !funzioniInEsecuzione()) break;
+    if (kind == PK_APP_E) break;
+    if (kind == PK_APP_B ? !funzioniAppAvviata(name) : !funzioniInEsecuzione()) break;
     drvDelayMs(100);
   }
   return progStart(kind, name, role, "riavvio", err);
@@ -160,9 +177,12 @@ static bool inUso(const char* use, const char* gruppo) {
 }
 
 int progUsaFunzionalita(const char* id) {
-  int n = 0;
-  InfoEsecuzioneFunzioni b;
-  if (funzioniInfoEsecuzione(b) && b.app && inUso(b.use, id)) n++;
+  int n = 0, nf = 0;
+  InfoEsecuzioneFunzioni* b = infoFunzioni(nf);
+  for (int i = 0; i < nf; i++) {
+    if (b[i].app && inUso(b[i].use, id)) n++;
+  }
+  free(b);
 #if VOS_WITH_ELF
   n += vos_elf_conta_uso(id);
 #endif
@@ -170,9 +190,13 @@ int progUsaFunzionalita(const char* id) {
 }
 
 void progFermaFunzionalita(const char* id) {
-  InfoEsecuzioneFunzioni b;
-  ErrBuf e;
-  if (funzioniInfoEsecuzione(b) && b.app && inUso(b.use, id)) funzioniFerma(e);
+  int nf = 0;
+  InfoEsecuzioneFunzioni* b = infoFunzioni(nf);
+  for (int i = 0; i < nf; i++) {
+    ErrBuf e;
+    if (b[i].app && inUso(b[i].use, id)) funzioniFermaApp(b[i].name, e);   // le app che usano la funzionalita tolta
+  }
+  free(b);
 #if VOS_WITH_ELF
   if (vos_elf_ferma_uso(id)) vos_elf_ferma_aspetta();
 #endif

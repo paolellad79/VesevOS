@@ -244,6 +244,22 @@ static void doGpio(int g, int v, const char* rn) {
   drvGpioWrite(g, v != 0);
 }
 
+// Azione "appstop": ferma le app avviate (dalla 1.8.34 possono essere piu di una, si fermano tutte).
+static void regolaFermaApp(const char* rn) {
+  char nomi[FUNZIONI_APP_ELENCO][25];
+  for (int giro = 0; giro < 8; giro++) {                       // a giri di FUNZIONI_APP_ELENCO nomi, finche ne resta qualcuna
+    int n = funzioniAppElenco(nomi, FUNZIONI_APP_ELENCO);
+    int fermate = 0;
+    for (int i = 0; i < n; i++) {
+      ErrBuf e;
+      if (!funzioniAppAvviata(nomi[i])) continue;
+      if (appStop(nomi[i], e, 2)) fermate++;
+      else vlog("RULES %s: app %s non fermata: %s", rn, nomi[i], e.c_str());
+    }
+    if (fermate == 0) break;
+  }
+}
+
 // Esegue una azione. Ritorna i millisecondi di attesa richiesti (0 = nessuna).
 static uint32_t doAction(string_view a, const char* rn) {
   string_view w = word(a, 0);
@@ -266,7 +282,7 @@ static uint32_t doAction(string_view a, const char* rn) {
   wordTo(name, sizeof name, word(a, 1));
   if (w == "script") { ErrBuf e; if (!funzioniAccoda(name, e, rn)) vlog("RULES %s: script %s non avviato: %s", rn, name, e.c_str()); return 0; }
   if (w == "app") { ErrBuf e; if (!appStart(name, e, 2, rn)) vlog("RULES %s: app %s non avviata: %s", rn, name, e.c_str()); return 0; }
-  if (w == "appstop") { char cur[32]; ErrBuf e; if (funzioniAppInEsecuzione(cur, sizeof cur) && !appStop(cur, e, 2)) vlog("RULES %s: app %s non fermata: %s", rn, cur, e.c_str()); return 0; }
+  if (w == "appstop") { regolaFermaApp(rn); return 0; }
   if (w == "reboot") {
     if (drvMillis() < 60000UL) { vlog("RULES %s: riavvio ignorato (meno di 60 s dall'avvio)", rn); return 0; }
     vlog("RULES %s: riavvio", rn);

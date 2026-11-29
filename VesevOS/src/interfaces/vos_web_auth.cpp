@@ -3,6 +3,7 @@
 // VesevOS - vos_web_auth.cpp
 // Percorsi del server web: accesso, MFA, utenti. Aiuti e tipi condivisi: vos_web_int.h.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_ram.h"
 #include "../core/vos_risorse_avviso.h"
 #include "../net/vos_net.h"
@@ -193,3 +194,5 @@ void routesAuth(PsychicHttpServer* S, bool sec) {
     if (!settingsJson(j)) return ko(s, tr("Memoria insufficiente"), "off");
     return sendJson(s, j); });
 }
+
+#endif  // VOS_WITH_WEB

@@ -78,6 +78,13 @@ int elencoDaAvviare(ProgBoot* out, int max) {
   return n;
 }
 
+// Il motore delle funzioni non puo prendere questo programma adesso: uno script aspetta che tutto sia libero, un'app solo che finisca
+// lo script (o il comando) in corso, perche le app girano insieme.
+static bool occupato(uint8_t kind) {
+  if (kind == PK_APP_B) return funzioniInEsecuzione() && funzioniAppAvviate() == 0;
+  return funzioniInEsecuzione();
+}
+
 void taskAvvio(void*) {
   drvDelayMs(kAttesaAvvioMs);
   ProgBoot b[VOS_BOOTPROG_MAX];
@@ -87,9 +94,9 @@ void taskAvvio(void*) {
       vlog("AVVIO: %s%s non partito: %s", b[i].name, progExt(b[i].kind), b[i].rule == 2 ? "vietato dal suo file" : "file non trovato");
       continue;
     }
-    if (b[i].kind != PK_APP_E) {                                   // funzioni VesevOS: un solo programma alla volta
-      for (uint32_t t = 0; funzioniInEsecuzione() && t < kAttesaFunzioniMs; t += 200) drvDelayMs(200);
-      if (funzioniInEsecuzione()) { vlog("AVVIO: %s non partito: un altro programma e gia in corso", b[i].name); continue; }
+    if (b[i].kind != PK_APP_E) {                                   // funzioni VesevOS: uno script alla volta; le app anche insieme
+      for (uint32_t t = 0; occupato(b[i].kind) && t < kAttesaFunzioniMs; t += 200) drvDelayMs(200);
+      if (occupato(b[i].kind)) { vlog("AVVIO: %s non partito: un altro programma e gia in corso", b[i].name); continue; }
     }
     ErrBuf e;
     if (progStart(b[i].kind, b[i].name, ROLE_ADMIN, "avvio automatico", e)) vlog("AVVIO: %s%s partito", b[i].name, progExt(b[i].kind));

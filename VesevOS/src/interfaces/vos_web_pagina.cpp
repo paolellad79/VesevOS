@@ -7,6 +7,7 @@
 // (senza PSRAM) non se ne vogliono due insieme; aspettare terrebbe fermo il task del server.
 #include <atomic>
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_risorse.h"
 
 namespace webx {
@@ -97,3 +98,5 @@ esp_err_t sendPage(Res* s) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

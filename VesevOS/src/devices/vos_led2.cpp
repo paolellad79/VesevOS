@@ -30,6 +30,8 @@ static volatile uint8_t g_manual = LED2_AUTO;
 static volatile NetState g_net = NET_BOOT;
 static volatile bool g_fault = false;
 static volatile bool g_setup = false;            // prima configurazione non finita (solo sulle schede senza LED RGB: l'RGB ha la sua resa)
+static volatile bool g_bleFin = false;           // finestra di abbinamento Bluetooth aperta (solo senza LED RGB)
+static volatile uint32_t g_bleNoUntil = 0;       // fine della luce fissa "finestra rifiutata"
 static bool g_ready = false;
 static int g_pwm = -1;                           // canale PWM del LED2 (drivers/vos_drv_pwm)
 static uint8_t g_level = 0;                      // luminosita scritta adesso sul pin (0 = spento)
@@ -79,6 +81,8 @@ static uint8_t wanted(uint32_t now) {
   if (g_manual == LED2_OFF) return 0;
   if (g_manual == LED2_BLINK) return blinkPhase(now, LED2_BLINK_MS) ? br : 0;
   if (g_fault) return blinkPhase(now, LED2_FAST_MS) ? br : 0;
+  if (!VOS_HAS_LED_RGB && g_bleNoUntil && (int32_t)(g_bleNoUntil - now) > 0) return br < 80 ? 80 : br;   // finestra Bluetooth rifiutata
+  if (!VOS_HAS_LED_RGB && g_bleFin) return blinkPhase(now, 250) ? (br < 80 ? 80 : br) : 0;            // finestra Bluetooth aperta
   if (!VOS_HAS_LED_RGB && cfg.led2Mode != LED_OFF) {              // scheda con il solo LED semplice (C3): dice da sola prima configurazione e salvataggio fallito
     if (!cfgLastSaveOk()) return blinkPhase(now, LED2_FAST_MS) ? br : 0;
     if (g_setup) return breathLevel(now, br);
@@ -121,6 +125,10 @@ bool led2On() { return g_ready && g_level > 0; }
 void led2SetNetState(NetState s) { g_net = s; }
 void led2SetFault(bool on) { g_fault = on; }
 void led2SetSetup(bool on) { g_setup = on; }
+void led2SetBleFinestra(int stato) {
+  g_bleFin = stato == 1;
+  if (stato == 2) { g_bleNoUntil = drvMillis() + 1000; if (!g_bleNoUntil) g_bleNoUntil = 1; }
+}
 
 void led2Tick() {
   if (!g_ready) return;
@@ -137,6 +145,7 @@ bool led2On() { return false; }
 void led2SetNetState(NetState) {}
 void led2SetFault(bool) {}
 void led2SetSetup(bool) {}
+void led2SetBleFinestra(int) {}
 void led2Tick() {}
 #endif
 

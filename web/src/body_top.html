@@ -196,15 +196,16 @@
  <div id="lnew" class="hide">
   <p>Primo accesso: scegli la password dell'amministratore (almeno 6 caratteri). Non esiste una password di fabbrica: la scegli tu, e solo tu la conosci.</p>
  </div>
- <label for="lu">Utente</label><input id="lu" autocomplete="username" autocapitalize="off"
-  spellcheck="false" value="admin" onkeydown="lKey(event)">
- <label for="lp">Password</label><div class="pwf"><input type="password" id="lp" autocomplete="current-password"
-  onkeydown="lKey(event)"><button type="button" class="eye" id="leye" onclick="pwEye()"
+ <form id="lform" class="lform" method="post" action="#" autocomplete="on" onsubmit="lInvia(event)">
+ <label for="lu">Utente</label><input id="lu" name="username" autocomplete="username" autocapitalize="off"
+  spellcheck="false" value="admin">
+ <label for="lp">Password</label><div class="pwf"><input type="password" id="lp" name="password"
+  autocomplete="current-password"><button type="button" class="eye" id="leye" onclick="pwEye()"
   aria-label="Mostra la password" aria-pressed="false"><svg class="i" width="20" height="20"
   aria-hidden="true"><use id="leyes" href="#i-occhio"/></svg></button></div>
  <div id="lp2w" class="hide">
   <label for="lp2">Ripeti la password</label><input type="password" id="lp2"
-   autocomplete="new-password" onkeydown="lKey(event)"></div>
+   name="new-password" autocomplete="new-password"></div>
  <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"
   aria-hidden="true">
   <label for="lhp">Sito web</label><input id="lhp" name="website" tabindex="-1" aria-hidden="true"
@@ -212,11 +213,12 @@
  <div id="lmfa" class="hide">
   <label for="lcode">Codice a 6 cifre dell'app (oppure un codice di recupero)</label><input
    id="lcode" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters"
-   spellcheck="false" onkeydown="if(event.key=='Enter')doMfa()">
+   spellcheck="false" onkeydown="if(event.key=='Enter'){event.preventDefault();doMfa()}">
   <div id="lmfan" class="law hide"></div>
-  <button class="btn" id="lmbt" onclick="doMfa()">Conferma</button><button class="btn gray"
-   onclick="showLogin()">Annulla</button></div>
- <button class="btn lgo" id="lbt" onclick="doLogin()">Entra</button>
+  <button type="button" class="btn" id="lmbt" onclick="doMfa()">Conferma</button><button type="button"
+   class="btn gray" onclick="showLogin()">Annulla</button></div>
+ <button type="submit" class="btn lgo" id="lbt">Entra</button>
+ </form>
  <div id="lm" class="msg"></div>
  <div class="foot">
   <a href="/api/license?id=notice" target="_blank">Note legali e licenze</a> &middot; <a

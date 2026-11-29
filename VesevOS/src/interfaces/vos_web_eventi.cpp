@@ -3,6 +3,7 @@
 // VesevOS - vos_web_eventi.cpp
 // Pagina Eventi di sicurezza (solo Amministratore): lettura e svuotamento del registro in RAM.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_eventi.h"
 
 void routesEventi(PsychicHttpServer* S, bool sec) {
@@ -21,3 +22,5 @@ void routesEventi(PsychicHttpServer* S, bool sec) {
     return ok(s);
   });
 }
+
+#endif  // VOS_WITH_WEB

@@ -20,10 +20,11 @@ bool        funcOn(const char* id);                    // concessa (non tolta da
 bool        funcOnIdx(int i);
 const char* funcDesc(int i);                           // una riga, tradotta
 int         funcRoleRead(int i);                       // ruolo minimo per le funzioni di lettura (ROLE_*)
+bool        funcDisponibile(int i);                   // compilata in questo firmware (es. Bluetooth in pausa: no); non disponibile = non si concede
 int         funcRoleWrite(int i);                      // ruolo minimo per quelle che scrivono o comandano
 int         funcUsers(int i);                          // programmi IN CORSO che la usano (app con use=, moduli ELF)
 bool        funcSet(int i, bool on, ErrBuf& err);      // salva in configurazione; togliendola ferma i programmi che la usano
-bool        funcJson(HeapBuf& out);                    // {"list":[{"id","d","rr","rw","on","u"}]}; false = manca la memoria
+bool        funcJson(HeapBuf& out);                    // {"list":[{"id","d","rr","rw","on","disp","u"}]}; false = manca la memoria
 // Chi la usa e chi la ferma lo sa vos_prog.cpp (le funzioni VesevOS ed ELF): si collega qui una volta all'avvio, cosi questo file non dipende dai linguaggi.
 typedef int  (*FuncUsersFn)(const char* id);        // programmi in corso che usano il gruppo
 typedef void (*FuncStopFn)(const char* id);         // ferma chi lo usa (e aspetta che sia fermo)

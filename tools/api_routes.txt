@@ -8,6 +8,8 @@ POST  /api/airplane  operatore
 GET   /api/ap  ospite
 POST  /api/ap  admin
 GET   /api/app  operatore
+GET   /api/app/limite  admin
+POST  /api/app/limite  admin
 POST  /api/app/set  operatore
 POST  /api/app/start  operatore
 GET   /api/app/state  operatore
@@ -123,6 +125,8 @@ GET   /api/recovery  admin
 POST  /api/recovery  admin
 GET   /api/region  ospite
 POST  /api/region  admin
+GET   /api/rfkill  operatore
+POST  /api/rfkill  admin
 GET   /api/rules  operatore
 POST  /api/rules  operatore
 POST  /api/rules/run  operatore

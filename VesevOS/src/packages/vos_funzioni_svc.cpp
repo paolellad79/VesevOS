@@ -21,6 +21,22 @@ static void imposta(bool on) {
   auditEvent(AUD_INFO, "vdb", on ? tr("Sottosistema vdb acceso") : tr("Sottosistema vdb spento"));
 }
 
+// Limitatore delle app avviate insieme (1.8.34): lo cambia solo l'Admin (pagina App o "app limit N"); 0 = senza limite.
+int funzioniAppLimite() { return cfg.appInsieme; }
+
+bool funzioniAppImpostaLimite(int n, ErrBuf& err) {
+  if (n < 0 || n > CFG_APP_INSIEME_MAX) { err.setf(tr("Valore non valido: da 0 (senza limite) a %d"), CFG_APP_INSIEME_MAX); return false; }
+  uint8_t vecchio = cfg.appInsieme;
+  cfg.appInsieme = (uint8_t)n;
+  cfgSetOrigin("vdb");
+  if (!cfgSave()) {                                              // non salvato: si torna a com'era
+    cfg.appInsieme = vecchio;
+    err = tr("Salvataggio della configurazione fallito");
+    return false;
+  }
+  return true;
+}
+
 static int svcState() { return cfg.funzioniAttive ? SVC_ON : SVC_OFF; }
 
 static bool svcBegin(ErrBuf&) {
@@ -31,13 +47,13 @@ static bool svcBegin(ErrBuf&) {
 static void svcStop() {
   qClear();                                  // niente script in coda: partirebbero appena si riaccende
   imposta(false);                            // prima il divieto, poi si ferma: nessun nuovo avvio puo infilarsi
-  if (funzioniInEsecuzione()) { ErrBuf e; funzioniFerma(e); }
+  funzioniFermaTutto();                      // script, comando e tutte le app
 }
 
 static bool svcJson(HeapBuf& out) {
-  InfoEsecuzioneFunzioni b;
-  bool run = funzioniInfoEsecuzione(b);
-  return out.addf("{\"have\":true,\"on\":%s,\"run\":%d}", cfg.funzioniAttive ? "true" : "false", run && !b.cmd ? 1 : 0);
+  InfoEsecuzioneFunzioni b[1];
+  bool run = funzioniAppAvviate() > 0 || (funzioniInfoEsecuzioni(b, 1) > 0 && !b[0].cmd);
+  return out.addf("{\"have\":true,\"on\":%s,\"run\":%d}", cfg.funzioniAttive ? "true" : "false", run ? 1 : 0);
 }
 
 static const ServiceOps FUNZIONI_OPS = { "vdb", "Sottosistema vdb", "Sistema", "task", ROLE_OPER, ROLE_ADMIN,

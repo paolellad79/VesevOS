@@ -4,7 +4,6 @@
 // STRATO 6 (packages): le operazioni che un programma con il permesso ble puo fare sul Bluetooth (le chiama vos_funzioni_ble.cpp)
 // e la coda degli eventi dal telefono. Il programma e riconosciuto dal nome (owner): solo il proprietario puo toccare il Bluetooth.
 #include "vos_ble_int.h"
-#include "../core/vos_i18n.h"
 #include <strings.h>
 #include <freertos/FreeRTOS.h>                         // portMUX_TYPE
 
@@ -28,7 +27,8 @@ static const char* drvErrText(BleDrvErr e) {
 
 // proprietario: errore se il Bluetooth e di un altro programma o se il programma non l'ha ancora preso
 static bool mine(const char* owner, ErrBuf& err) {
-  if (!owner || !owner[0] || !g_owner[0]) { err = tr("Bluetooth spento: chiama prima ble_on()"); return false; }
+  if (!bleDaProgramma(owner) || !g_owner[0]) { err = tr("Bluetooth spento: chiama prima ble_on()"); return false; }
+  if (isShell()) { err = tr("Bluetooth in uso dalla shell"); return false; }
   if (strcmp(owner, g_owner) != 0) { err.setf(tr("Bluetooth gia in uso dal programma %s"), g_owner); return false; }
   return true;
 }
@@ -110,7 +110,7 @@ bool bleAppDisconnect(const char* owner, ErrBuf& err) {
 
 bool bleAppUuid(const char* owner, uint8_t idx, char* out, size_t n) {
   VosLock lk(g_mx);
-  if (!owner || !g_owner[0] || strcmp(owner, g_owner) != 0 || idx >= g_def.n || n < BLE_UUID_TEXT) return false;
+  if (!bleDaProgramma(owner) || !g_owner[0] || strcmp(owner, g_owner) != 0 || idx >= g_def.n || n < BLE_UUID_TEXT) return false;
   snprintf(out, n, "%s", g_def.ch[idx].uuid);
   return true;
 }
@@ -139,7 +139,7 @@ static void onRead(uint8_t idx) { BleAppEvent e; e.kind = BLE_EV_READ; e.idx = i
 bool bleAppPopEvent(const char* owner, BleAppEvent& ev) {
   {
     VosLock lk(g_mx);
-    if (!owner || !g_owner[0] || strcmp(owner, g_owner) != 0 || g_phase != UP) return false;
+    if (!bleDaProgramma(owner) || !g_owner[0] || strcmp(owner, g_owner) != 0 || g_phase != UP) return false;
   }
   bool ok = false;
   portENTER_CRITICAL(&g_qmux);

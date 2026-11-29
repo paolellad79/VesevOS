@@ -90,10 +90,10 @@ bool drvCmdRun(const DrvCmd& c, const CmdCall& call, bool callerAdmin, HeapBuf& 
   code.add("\non_cmd(cmd(), args())\n");                      // il driver definisce on_cmd(sub, args); qui lo si chiama
   if (code.oom() || code.over()) { err = tr("Memoria insufficiente"); return false; }
   bool admin = callerAdmin && c.admin;                       // nessun diritto in piu: scrivere sulla microSD solo se il sottocomando e "admin" e chi lancia e Admin
-  char cur[32]; bool paused = false;
-  if (funzioniAppInEsecuzione(cur, sizeof cur) && !strcmp(cur, c.driver)) {
+  bool paused = false;
+  if (funzioniAppAvviata(c.driver)) {                         // l'app del driver si ferma per il comando (le altre app restano: il comando aspetta)
     ErrBuf es;
-    if (!funzioniFerma(es)) { err = es.c_str(); return false; }
+    if (!funzioniFermaApp(c.driver, es)) { err = es.c_str(); return false; }
     paused = true;
   }
   vlog("CMD: %s %s %s (%s)", c.driver, c.cmd, c.sub, callerAdmin ? "admin" : "oper");   // mai gli argomenti: possono contenere percorsi o testi

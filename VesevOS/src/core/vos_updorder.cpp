@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Domenico Paolella
 // VesevOS - vos_updorder.cpp
 #include "vos_updorder.h"
+#include <stdio.h>
+#include "vos_common.h"   // VOS_VERSION
 #include "vos_log.h"
 #include "vos_i18n.h"
 #include "vos_audit.h"
@@ -227,6 +229,9 @@ void updOutcomeBoot() {
   char tmp[44];
   if (n.getString("rmsg", tmp, sizeof tmp)) cleanAscii(tmp, g_out.msg, sizeof g_out.msg);
   if (n.getString("rver", tmp, sizeof tmp)) cleanAscii(tmp, g_out.ver, sizeof g_out.ver);
+  // Ordine dal file caricato nel recovery (modo 2): la versione non si conosce prima, quindi l'ordine non la porta e il recovery non la
+  // ripete. Se e andato bene, il firmware installato e proprio questo: la versione e la nostra.
+  if (res == UPD_OK && !g_out.ver[0]) snprintf(g_out.ver, sizeof g_out.ver, "%s", VOS_VERSION);
   n.clear();                                              // esito letto: si cancella (anche eventuali resti dell'ordine)
   n.end();
   vlog("AGGIORNAMENTO: esito del recovery %d (%s) versione %s motivo %s", (int)res, updResText(res), g_out.ver[0] ? g_out.ver : "?", g_out.msg[0] ? g_out.msg : "-");

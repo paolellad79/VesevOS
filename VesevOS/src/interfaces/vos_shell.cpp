@@ -21,7 +21,7 @@
 #include <ctype.h>
 
 #define SHELL_LINE_MAX 1024                 // riga di comando piu lunga che si esegue (la pagina ne manda al massimo 200)
-#define SER_LINE_MAX   200                  // riga in digitazione sulla seriale
+#define SER_LINE_MAX   512                  // riga in digitazione sulla seriale (un comando con i dati di una rete Thread e circa 230 caratteri)
 static char g_serCmd[24] = "";              // ultimo comando dalla seriale (solo la prima parola: niente password nel who)
 static uint32_t g_serCmdT = 0;
 
@@ -62,7 +62,8 @@ void shellExecSess(const char* lineIn, OutSink& o, int role, uint32_t sess) {
   before = ss;
   bool done = shCmdBasic(c, a1, line, o, role, sess) || shCmdFiles(c, a1, line, o, role, ss) || shCmdArchive(c, line, o, ss, sess) || shCmdSys(c, a1, line, o, role) || shCmdLed(c, a1, line, o, role) || shCmdNet(c, a1, line, o, role) || shCmdAdmin(c, a1, line, o, role)
               || shCmdCpu(c, a1, line, o, role) || shCmdVesevos(c, a1, line, o, role, sess) || shCmdRun(c, line, o, ss, role)
-              || shDriverCmd(c, line, o, role);
+              || shDriverCmd(c, line, o, role) || shCmdBluetooth(c, a1, line, o, role)
+              || shCmdRfkill(c, a1, line, o, role);
   if (!done) done = shRunDirect(line, o, ss, role);      // niente comando con questo nome: forse e un programma (.vsb, .vab), come nel DOS. I comandi interni hanno gia vinto
   if (strcmp(ss.cwd, before.cwd) != 0 || strcmp(ss.prev, before.prev) != 0) shellSessStore(sess, ss);
   if (!done) o.println(tr("Comando sconosciuto. Scrivi 'help'."));
@@ -152,6 +153,7 @@ void shellWelcome(OutSink& o, bool full) {
   wBar(o);
   if (full) {
     wLine(o, tr("BENVENUTO! Questa scheda non e ancora configurata."));
+#if VOS_HAS_WIFI && VOS_WITH_WEB
     wLine(o, "");
     wLine(o, tr("1. Premi il tasto BOOT (una pressione breve): la rete si accende per 10 minuti."));
     wLine(o, tr("2. Collegati alla rete Wi-Fi aperta (senza password):"));
@@ -161,13 +163,20 @@ void shellWelcome(OutSink& o, bool full) {
     wLine(o, "");
     wLine(o, tr("A guida finita, con la Wi-Fi di casa, l'hotspot resta spento: lo riaccendi dalla pagina (Servizi) o con BOOT 8 secondi. Ha una password diversa per ogni scheda (la vedi nella guida)."));
     wBar(o);
+#endif
     wLine(o, tr("Da capo?         Tasto fisico 20 s -> fabbrica"));
+#if VOS_HAS_WIFI && VOS_WITH_WEB
     wLine(o, tr("Aiuto: https://192.168.4.1/#aiuto   Comandi: scrivi  help"));
+#else
+    wLine(o, tr("Comandi: scrivi  help"));                  // senza Wi-Fi o senza pagina: niente rete da indicare
+#endif
   } else {
     snprintf(buf, sizeof buf, "%s %s  -  %s (%s.local)", VOS_NAME, VOS_VERSION, cfg.hostname.c_str(), cfg.hostname.c_str()); wLine(o, buf);
+#if VOS_HAS_WIFI
     char ip[16]; netIpTo(ip, sizeof ip);
     if (netState() == NET_CLIENT_OK) wLine(o, trf("Wi-Fi casa: %s  %s  %d dBm", drvWifiSsid().s, ip, (int)drvWifiRssi()).c_str());
     else wLine(o, trf("Hotspot: %s  %s", cfg.apSsid.c_str(), ip).c_str());
+#endif
     char now[TIME_FMT_MAX]; timeNowFmt(now, sizeof now);
     wLine(o, trf("Paese: %s   Ora: %s", cfg.country.length() ? cfg.country.c_str() : "--", now).c_str());
     int red = auditCount(AUD_RED), yel = auditCount(AUD_YELLOW);
@@ -182,9 +191,13 @@ void shellWelcome(OutSink& o, bool full) {
     if (langErrore(lcode, sizeof lcode, lmotivo))
       wLine(o, trf("Lingua: il file %s non e valido, uso l'italiano -> ricaricalo o scegli it", lcode).c_str());
     wLine(o, trf("Avvio: %s (n. %lu)", sysResetText(), (unsigned long)sysBootCount()).c_str());
+#if VOS_HAS_WIFI && VOS_WITH_WEB
     const char* fp = tlsFingerprint();
     if (cfg.https && *fp) { snprintf(buf, sizeof buf, "%s %.47s...", tr("Impronta HTTPS:"), fp); wPara(o, buf); }
     wLine(o, trf("Pagina: https://%s   Comandi: help", ip).c_str());
+#else
+    wLine(o, tr("Comandi: scrivi  help"));                  // senza Wi-Fi o senza pagina: niente indirizzo da mostrare
+#endif
   }
   wBar(o);
   langMenu(o);
@@ -227,7 +240,7 @@ static void prompt() {
 static void endSession(const char* why) {
   char user[24];
   serialUserName(user, sizeof user);
-  if (user[0]) auditEvent(AUD_INFO, "serlogin", trf("Seriale: uscita di %s", user).c_str());
+  if (user[0]) auditEvent(AUD_INFO, "serlogin", trf("shell-usb: uscita di %s", user).c_str());
   serialClose();
   shellSessDrop(SESS_SERIAL);            // cartella corrente e precedente
   askClear();                            // domanda in sospeso (conferma o password)
@@ -261,14 +274,14 @@ static void serialTab(bool second) {
 }
 
 void shellSerialWho(OutSink& o) {
-  if (!cfg.serIn) { o.print(tr("seriale: comandi spenti")); o.print("\n"); return; }
+  if (!cfg.serIn) { o.print(tr("shell-usb: comandi spenti")); o.print("\n"); return; }
   char user[24];
   serialUserName(user, sizeof user);
   char opened[112];
   snprintf(opened, sizeof opened, "%s", user[0] ? trf("sbloccata da %s", user).c_str() : tr("sbloccata"));   // copiato subito: il testo di trf vive solo fino a fine istruzione
   const char* st = serialLocked() ? tr("bloccata (serve il login)") : opened;
-  if (!g_serCmd[0]) o.print(trf("seriale (USB): %s", st));
-  else o.print(trf("seriale (USB): %s, ultimo comando '%s' %lu s fa", st, g_serCmd, (unsigned long)((drvMillis() - g_serCmdT) / 1000UL)));
+  if (!g_serCmd[0]) o.print(trf("shell-usb: %s", st));
+  else o.print(trf("shell-usb: %s, ultimo comando '%s' %lu s fa", st, g_serCmd, (unsigned long)((drvMillis() - g_serCmdT) / 1000UL)));
   o.print("\n");
 }
 

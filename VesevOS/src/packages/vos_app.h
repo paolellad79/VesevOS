@@ -7,7 +7,8 @@
 //   [manifest]  name= title= version= author= use= who= autostart= (allowed|required|never: puo partire da solo all'avvio?) data= (1 = l'app salva dati: la
 //               pagina App lascia scegliere dove, flash o microSD; senza, nessuna scelta)
 //   [icon]      un solo <svg> (max 2 KB, solo forme semplici: niente script, collegamenti, immagini, stili)
-//   [page]      una riga per controllo:  switch|slider|color|text|button|chart id=... label="..." [min= max= points=]
+//   [page]      una riga per controllo:  switch|slider|color|text|info|radar|button|chart id=... label="..." [min= max= points=]
+//               (info e radar: sola lettura, li scrive solo l'app; radar al massimo uno per app, nodi in vos_app_rt.h)
 //   [code]      codice delle funzioni (max 8 KB) fino alla prossima sezione
 //   [data]      chiave=valore (valori iniziali)
 #pragma once
@@ -34,7 +35,7 @@
 #define APP_CTL_MAX    12
 #define APP_DATA_MAX   12
 
-struct AppCtl { char k; char id[13]; char label[25]; int32_t mn, mx; uint16_t pts; };   // k: s=switch l=slider c=color t=text b=button g=chart
+struct AppCtl { char k; char id[13]; char label[25]; int32_t mn, mx; uint16_t pts; };   // k: s=switch l=slider c=color t=text i=info (testo in sola lettura) r=radar (nodi, sola lettura) b=button g=chart
 // Tutto a buffer fissi (l'oggetto sta sempre sull'heap: ~11 KB). icon e code sono chiusi con 0; data = righe chiave=valore di [data].
 struct AppInfo {
   char name[25], title[25], ver[11], author[25], who[6], use[100], autostart[9];   // autostart: vuoto = permesso, "required" = obbligatorio, "never" = vietato
@@ -56,7 +57,7 @@ void   appListText(HeapBuf& out);                                  // comando "a
 void   appInfoText(const char* name, HeapBuf& out);                // comando "app info <nome>"
 bool   appListJson(HeapBuf& out, uint8_t role = 2);                // GET /api/apps (operatore: solo le app valide con who=oper)
 bool   appInfoJson(const char* name, HeapBuf& out, uint8_t role = 2);   // GET /api/app?name= (operatore: solo se who=oper)
-// ---- esecuzione (1.7.53): una sola app alla volta, nello stesso motore delle funzioni degli script (si escludono a vicenda) ----
+// ---- esecuzione: dalla 1.8.34 piu app avviate insieme, a turno nel motore delle funzioni (vos_funzioni_app.cpp); script e app si escludono ----
 // role: 1 = operatore, 2 = admin. L'operatore vede e usa solo le app con who=oper.
 bool   appStart(const char* name, ErrBuf& err, uint8_t role, const char* who);
 bool   appStop(const char* name, ErrBuf& err, uint8_t role);
@@ -65,7 +66,7 @@ int    appSavesData(const char* name);                              // 1 se il m
 int    appAutostart(const char* name);                              // regola di avvio automatico: 0 permesso, 1 obbligatorio, 2 vietato, -1 l'app non c'e o non e valida
 bool   appSet(const char* name, const char* id, const char* value, ErrBuf& err, uint8_t role);   // un controllo della pagina -> on_set(id, valore)
 bool   appStateJson(const char* name, HeapBuf& out, uint8_t role);   // GET /api/app/state: in esecuzione?, valori dei controlli, uscita, errore
-void   appRunText(HeapBuf& out);                                     // comando "app out"
+void   appRunText(const char* name, HeapBuf& out);                   // comando "app out [nome]": senza nome tutte le app avviate (e l'ultima finita)
 #else
 inline void   appListText(HeapBuf& o) { o.add("App: non presenti in questo firmware\n"); }
 inline void   appInfoText(const char*, HeapBuf& o) { o.add("App: non presenti in questo firmware\n"); }
@@ -78,5 +79,5 @@ inline int    appSavesData(const char*) { return -1; }
 inline int    appRequiredList(char[][25], int) { return 0; }
 inline bool   appSet(const char*, const char*, const char*, ErrBuf& err, uint8_t) { err = "App non presenti in questo firmware"; return false; }
 inline bool   appStateJson(const char*, HeapBuf& o, uint8_t) { return o.add("{\"ok\":false,\"err\":\"App non presenti in questo firmware\"}"); }
-inline void   appRunText(HeapBuf& o) { o.add("App: non presenti in questo firmware\n"); }
+inline void   appRunText(const char*, HeapBuf& o) { o.add("App: non presenti in questo firmware\n"); }
 #endif

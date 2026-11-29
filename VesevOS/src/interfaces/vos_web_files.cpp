@@ -3,6 +3,7 @@
 // VesevOS - vos_web_files.cpp
 // Percorsi del server web: rete tra schede, Bluetooth, file. Aiuti e tipi condivisi: vos_web_int.h.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "vos_web_pezzi.h"
 #include "../core/vos_ramwd.h"
 #include "../core/vos_paths.h"
@@ -218,3 +219,5 @@ void routesFiles(PsychicHttpServer* S, bool sec) {
     return notFound(s);
   });
 }
+
+#endif  // VOS_WITH_WEB

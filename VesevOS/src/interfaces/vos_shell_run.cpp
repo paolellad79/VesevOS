@@ -178,6 +178,21 @@ bool shStartApp(const char* name, OutSink& o, int role) {
   return true;
 }
 
+// "app limit" mostra il limite delle app avviate insieme e quante girano; "app limit N" lo imposta (0 = senza limite). Il comando "app"
+// e solo dell'Admin (vos_shell_admin.cpp): lo stesso limitatore della pagina App.
+void shAppLimit(const char* valore, OutSink& o) {
+  if (valore && valore[0]) {
+    char* fine = nullptr;
+    long n = strtol(valore, &fine, 10);
+    ErrBuf err;
+    if (!fine || *fine || !funzioniAppImpostaLimite((int)n, err)) { o.println(err.empty() ? tr("Valore non valido") : err.c_str()); return; }
+  }
+  int lim = funzioniAppLimite();
+  if (lim == 0) o.println(tr("App avviate insieme: senza limite (il limite vero e la RAM)"));
+  else o.println(trf("App avviate insieme: al massimo %d", lim));
+  o.println(trf("App avviate adesso: %d", funzioniAppAvviate()));
+}
+
 bool shCmdRun(const Word& c, const char* line, OutSink& o, const ShellSess& ss, int role) {
   if (c == "run") cmdRun(line, o, ss, role);
   else if (c == "which") cmdWhich(line, o, ss, role);

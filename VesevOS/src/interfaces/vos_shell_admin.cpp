@@ -393,7 +393,7 @@ bool shCmdAdmin(const Word& c, const Word& a1, const char* line, OutSink& o, int
     if (!ok) { if (err.length()) o.println(err.c_str()); else o.println(tr("Errore")); }
   }
   else if (c == "app") {
-    // app: elenco, controllo, avvio, stop, valori e uscita dei file /bin/*.vab (una sola app alla volta, nel motore delle funzioni)
+    // app: elenco, controllo, avvio, stop, valori e uscita dei file /bin/*.vab (dalla 1.8.34 piu app insieme), limite delle app avviate insieme
     Word nm = argAt(line, 2);
     ErrBuf err;
     if (a1 == "list") { HeapBuf t(APP_TEXT_MAX); appListText(t); o.print(t.c_str()); }
@@ -402,8 +402,9 @@ bool shCmdAdmin(const Word& c, const Word& a1, const char* line, OutSink& o, int
     else if (a1 == "stop" && !nm.empty()) { if (appStop(nm.c_str(), err, 2)) o.println(tr("App fermata")); else o.println(err.c_str()); }
     else if (a1 == "set" && !nm.empty() && !argAt(line, 3).empty()) { if (appSet(nm.c_str(), argAt(line, 3).c_str(), restFrom(line, 4), err, 2)) o.println(tr("Fatto")); else o.println(err.c_str()); }
     else if (a1 == "data" && !nm.empty()) shProgData(PK_APP_B, nm.c_str(), argAt(line, 3).c_str(), o);
-    else if (a1 == "out") { HeapBuf t(FUNZIONI_TESTO_MAX); appRunText(t); o.print(t.c_str()); }
-    else o.println(tr("Uso: app list | app info <nome> | app start <nome> | app stop <nome> | app set <nome> <id> <valore> | app data <nome> [flash|sd] | app out"));
+    else if (a1 == "out") { HeapBuf t(FUNZIONI_TESTO_MAX); appRunText(nm.c_str(), t); o.print(t.c_str()); }
+    else if (a1 == "limit") shAppLimit(nm.c_str(), o);
+    else o.println(tr("Uso: app list | app info <nome> | app start <nome> | app stop <nome> | app set <nome> <id> <valore> | app data <nome> [flash|sd] | app out [nome] | app limit [N]"));
   }
   else if (c == "crash") {
     if (a1 == "clear") o.println(crashClear() ? tr("Rapporti dei crash cancellati") : tr("Errore"));

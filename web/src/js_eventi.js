@@ -47,7 +47,7 @@ function evDraw(){
     "</th><th scope='col'>"+esc(t("Utente"))+"</th><th scope='col'>"+esc(t("Volte"))+"</th></tr>";
   l.forEach(function(x){
     h+="<tr><td>"+esc(evQuando(x))+"</td><td>"+esc(nomi[x.k]||"")+"</td><td>"+esc(x.i||"-")+
-      "</td><td>"+esc(x.c==1?t("seriale"):t("web"))+"</td><td>"+esc(x.u||"-")+"</td><td>"+x.n+
+      "</td><td>"+esc(x.c==1?"shell-usb":x.c==2?"shell-ble":"shell-web")+"</td><td>"+esc(x.u||"-")+"</td><td>"+x.n+
       "</td></tr>"
   });
   $("ev_tab").innerHTML=h

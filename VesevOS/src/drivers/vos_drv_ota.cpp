@@ -101,6 +101,8 @@ uint16_t drvImgChipId() {
   return ESP_CHIP_ID_ESP32C6;
 #elif CONFIG_IDF_TARGET_ESP32C3
   return ESP_CHIP_ID_ESP32C3;
+#elif CONFIG_IDF_TARGET_ESP32H2
+  return ESP_CHIP_ID_ESP32H2;
 #else
   return ESP_CHIP_ID_ESP32S3;
 #endif

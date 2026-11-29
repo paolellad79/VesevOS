@@ -55,7 +55,7 @@ svg.i{
   gap:10px;padding:0 20px;background:var(--side);border-bottom:1px solid var(--bd)
 }
 .top b{font-size:17px}
-.top .tname{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1;font-size:14px}   /* il cornetto sopra la scritta VesevOS, centrato (richiesta dell'utente 21/11/2026) */
+.top .tname{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1;font-size:14px;width:72px;margin-left:-20px;flex:none}   /* il cornetto sopra la scritta VesevOS, centrato (richiesta dell'utente 21/11/2026) */
 .top .sp{flex:1}
 .bchip{
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50vw;padding:3px 10px;
@@ -555,7 +555,7 @@ a{color:var(--act)}
 .hero .mount{width:100%;max-width:300px;aspect-ratio:852/170;display:block;margin:0 auto;color:var(--ac)}
 /* Accesso: telefono = una colonna (hero, campi, ora, benvenuto, messaggio); desktop = due colonne a tutto schermo */
 #login:not(.hide){display:flex;flex-direction:column}
-.lpan,.lfrm,.lbasso{display:contents}
+.lpan,.lfrm,.lbasso,.lform{display:contents}
 .lbar{display:flex;gap:6px;align-items:center;justify-content:flex-end;align-self:flex-end}
 #a11p{padding:12px;min-width:280px;max-width:min(92vw,340px)}
 #a11p .agrid{display:grid;gap:8px;margin:8px 0 12px}
@@ -716,6 +716,7 @@ button.svn{cursor:pointer;border:0;font:inherit;font-size:12px}
 .apc input[type=range]{width:100%}
 .apc input[type=color]{width:64px;height:36px;padding:2px;justify-self:start;cursor:pointer}
 .apv{min-width:36px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.apinfo{grid-column:2/4;font-size:14px;overflow-wrap:anywhere;min-width:0}   /* valore delle righe info: NON .api, che e la classe delle icone (24 px) */
 .apg{width:100%;height:60px;color:var(--act);background:var(--g2);border-radius:8px}
 .apc .btn{grid-column:1/-1;justify-self:start}
 .apc input:disabled,.apc .sw1:disabled,.apc .btn:disabled{opacity:.5;cursor:not-allowed}
@@ -756,6 +757,37 @@ fieldset legend{padding:0 6px;color:var(--mut)}
 .cfr li.ko{color:var(--kot)}
 .hlp h5{margin:10px 0 2px;font-family:monospace}
 .hlp h5::before{content:attr(data-nome)}
+/* controllo "radar" delle app: colori della grafica approvata del 26/11/2026 (scuro e chiaro) */
+:root{
+  --rq3:#66bb6a;--rq2:#4db6ac;--rq1:#ffa726;--rq0:#ef5350;--rink:#0b1a2a;
+  --rb3:#10241a;--rb2:#122019;--rb1:#211b12;--rb0:#1d1414
+}
+:root[data-theme=light]{
+  --rq3:#2e7d32;--rq2:#00897b;--rq1:#ef6c00;--rq0:#c62828;--rink:#fff;
+  --rb3:#e8f5e9;--rb2:#e0f2f1;--rb1:#fff3e0;--rb0:#ffebee
+}
+.rad{grid-column:1/-1;min-width:0;overflow-x:auto}
+.radg{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;font-family:inherit}
+.rq0{stroke:var(--rq0)}.rq1{stroke:var(--rq1)}.rq2{stroke:var(--rq2)}.rq3{stroke:var(--rq3)}
+.rf0{fill:var(--rq0)}.rf1{fill:var(--rq1)}.rf2{fill:var(--rq2)}.rf3{fill:var(--rq3)}
+.rb0{fill:var(--rb0)}.rb1{fill:var(--rb1)}.rb2{fill:var(--rb2)}.rb3{fill:var(--rb3)}
+.ran{fill:none;stroke:var(--g2);stroke-width:1}
+.ras{font-size:11px;fill:var(--mut)}
+.rro{fill:var(--card);stroke-width:3}
+.rev{fill:none;stroke:var(--ac);stroke-width:2}
+.rnr,.rnd,.rcn{font-size:11px;font-weight:700}
+.rnr{fill:var(--tx)}
+.rnd{fill:var(--rink)}
+.rcn{fill:var(--acink)}
+.rce0{fill:var(--ac)}
+.rno{font-size:12px;fill:var(--tx)}
+.rru{font-size:10px;fill:var(--mut)}
+.rce{font-size:11px;fill:var(--ac)}
+.radl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:6px 0}
+.radl span{display:inline-flex;align-items:center;gap:6px}
+.radt{font-size:13px;margin-top:6px}
+.radt caption{text-align:left;font-weight:600;color:var(--mut);padding:4px 0}
+.radt th,.radt td{text-align:left;padding:4px 6px;border-top:1px solid var(--bd)}
 </style><link rel="stylesheet" href="/tema.css"></head>
 <body>
 <a href="#main" class="skip"
@@ -954,15 +986,16 @@ fieldset legend{padding:0 6px;color:var(--mut)}
  <div id="lnew" class="hide">
   <p>Primo accesso: scegli la password dell'amministratore (almeno 6 caratteri). Non esiste una password di fabbrica: la scegli tu, e solo tu la conosci.</p>
  </div>
- <label for="lu">Utente</label><input id="lu" autocomplete="username" autocapitalize="off"
-  spellcheck="false" value="admin" onkeydown="lKey(event)">
- <label for="lp">Password</label><div class="pwf"><input type="password" id="lp" autocomplete="current-password"
-  onkeydown="lKey(event)"><button type="button" class="eye" id="leye" onclick="pwEye()"
+ <form id="lform" class="lform" method="post" action="#" autocomplete="on" onsubmit="lInvia(event)">
+ <label for="lu">Utente</label><input id="lu" name="username" autocomplete="username" autocapitalize="off"
+  spellcheck="false" value="admin">
+ <label for="lp">Password</label><div class="pwf"><input type="password" id="lp" name="password"
+  autocomplete="current-password"><button type="button" class="eye" id="leye" onclick="pwEye()"
   aria-label="Mostra la password" aria-pressed="false"><svg class="i" width="20" height="20"
   aria-hidden="true"><use id="leyes" href="#i-occhio"/></svg></button></div>
  <div id="lp2w" class="hide">
   <label for="lp2">Ripeti la password</label><input type="password" id="lp2"
-   autocomplete="new-password" onkeydown="lKey(event)"></div>
+   name="new-password" autocomplete="new-password"></div>
  <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"
   aria-hidden="true">
   <label for="lhp">Sito web</label><input id="lhp" name="website" tabindex="-1" aria-hidden="true"
@@ -970,11 +1003,12 @@ fieldset legend{padding:0 6px;color:var(--mut)}
  <div id="lmfa" class="hide">
   <label for="lcode">Codice a 6 cifre dell'app (oppure un codice di recupero)</label><input
    id="lcode" inputmode="numeric" autocomplete="one-time-code" autocapitalize="characters"
-   spellcheck="false" onkeydown="if(event.key=='Enter')doMfa()">
+   spellcheck="false" onkeydown="if(event.key=='Enter'){event.preventDefault();doMfa()}">
   <div id="lmfan" class="law hide"></div>
-  <button class="btn" id="lmbt" onclick="doMfa()">Conferma</button><button class="btn gray"
-   onclick="showLogin()">Annulla</button></div>
- <button class="btn lgo" id="lbt" onclick="doLogin()">Entra</button>
+  <button type="button" class="btn" id="lmbt" onclick="doMfa()">Conferma</button><button type="button"
+   class="btn gray" onclick="showLogin()">Annulla</button></div>
+ <button type="submit" class="btn lgo" id="lbt">Entra</button>
+ </form>
  <div id="lm" class="msg"></div>
  <div class="foot">
   <a href="/api/license?id=notice" target="_blank">Note legali e licenze</a> &middot; <a
@@ -1230,10 +1264,11 @@ fieldset legend{padding:0 6px;color:var(--mut)}
  </div>
 
  <div class="card adm"><h3>Azioni dei click</h3>
-  <p class="fhint">Premi e lascia il tasto in fretta, 1, 2 o 3 volte: la scheda aspetta mezzo secondo dopo l'ultimo click e poi fa l'azione scelta. Il LED fa un lampo quando ha capito.</p>
+  <p class="fhint">Premi e lascia il tasto in fretta, da 1 a 4 volte: la scheda aspetta mezzo secondo dopo l'ultimo click e poi fa l'azione scelta. Il LED fa un lampo quando ha capito.</p>
   <label for="bt_c1">1 click</label><select id="bt_c1" onchange="btnSave(1,this)"></select>
   <label for="bt_c2">2 click</label><select id="bt_c2" onchange="btnSave(2,this)"></select>
   <label for="bt_c3">3 click</label><select id="bt_c3" onchange="btnSave(3,this)"></select>
+  <label for="bt_c4">4 click</label><select id="bt_c4" onchange="btnSave(4,this)"></select>
   <p class="fhint law hide" id="bt_w"></p>
   <p class="fhint" id="bt_f"></p>
   <div id="btm" class="msg"></div></div>
@@ -1250,6 +1285,8 @@ fieldset legend{padding:0 6px;color:var(--mut)}
   <div class="agrid adm"><div><span>Radio generale</span>
    <span id="rad_sw"></span></div></div>
   <p class="fhint">L'interruttore generale spegne sia Wi-Fi che Bluetooth LE.</p>
+  <div class="agrid adm" id="rf_sw"></div>
+  <p class="fhint hide" id="rf_h">Ogni radio si blocca da sola, anche al riavvio (comando rfkill). Con Wi-Fi di casa e hotspot bloccati la pagina non si raggiunge: 1 click del tasto fisico li sblocca.</p>
   <div id="radm" class="msg"></div>
  </div>
  </div>
@@ -1343,6 +1380,7 @@ fieldset legend{padding:0 6px;color:var(--mut)}
   <div id="scanmsg" style="color:var(--mut);margin-top:6px"></div>
   <table id="scanlist"></table></div>
  <div class="card"><h3>Connessione client</h3>
+  <p class="fhint hide" id="w_std"></p>
   <label for="w_ssid">Rete (SSID)</label><input id="w_ssid">
   <label for="w_pass">Password Wi-Fi</label><input type="password" id="w_pass"
    placeholder="(lascia vuoto per non cambiare)">
@@ -1690,7 +1728,7 @@ fieldset legend{padding:0 6px;color:var(--mut)}
  <div class="sub" id="sk_app"><button>App</button><button class="adm">File app</button></div>
  <div>
   <div class="card"><h3>App</h3>
-   <p style="color:var(--mut)">Le app stanno nella cartella /bin. Si avviano, si fermano e si eliminano da qui. Le app con una pagina propria si aprono dal nome e si comandano dai loro controlli. Un'app con pagina gira da sola: mentre gira non parte nessuno script.</p>
+   <p style="color:var(--mut)">Le app stanno nella cartella /bin. Si avviano, si fermano e si eliminano da qui. Le app con una pagina propria si aprono dal nome e si comandano dai loro controlli. Piu app possono restare avviate insieme: girano a turno e le reti (Thread, ponte) lavorano anche mentre un'app aspetta il suo turno. Mentre gira un'app non parte nessuno script.</p>
    <div class="ftb adm">
     <button class="btn" onclick="apNew()"><svg class="i" aria-hidden="true"><use href="#i-fvap"/>
      </svg><span>Nuova app</span></button>
@@ -1700,6 +1738,14 @@ fieldset legend{padding:0 6px;color:var(--mut)}
    </div>
    <table id="aptab" class="ftab"></table>
    <div id="appm" class="msg" role="status"></div></div>
+  <div class="card adm"><h3>App avviate insieme</h3>
+   <p class="fhint">Quante app possono restare avviate insieme. 0 = senza limite: il limite vero e la RAM, e un'app che non ci sta non parte (con un messaggio).</p>
+   <div class="agrid"><div>
+    <label for="aplim">Al massimo (da 0 a 32)</label><input type="number" id="aplim" min="0" max="32"
+     step="1" aria-describedby="aplimh"></div></div>
+   <p class="fhint" id="aplimh" aria-live="polite"></p>
+   <button class="btn gray" onclick="apLimSave()">Salva</button>
+   <div id="aplimm" class="msg" role="status"></div></div>
   <div class="card hide" id="apcard"><div class="aphd">
     <span class="scn" id="aphead"></span><span class="pill" id="appill">ferma</span>
    <span class="apb"><button class="btn" id="apgo" aria-pressed="false"
@@ -1715,7 +1761,7 @@ fieldset legend{padding:0 6px;color:var(--mut)}
     <li><code>[manifest]</code> <span>name (uguale al nome del file), title, version, author, use (permessi: led_rgb1, led1, time, temp, log, logread, act, btn, mqtt, ble, files, gpio:N), who (admin oppure oper)</span>
     </li>
     <li><code>[icon]</code> <span>un solo disegno svg con forme semplici, massimo 2 KB</span></li>
-    <li><code>[page]</code> <span>un controllo per riga: switch, slider, color, text, button, chart, con id e label</span>
+    <li><code>[page]</code> <span>un controllo per riga: switch, slider, color, text, info (testo in sola lettura), radar (nodi intorno alla scheda, sola lettura), button, chart, con id e label</span>
     </li>
     <li><code>[code]</code> <span>codice VesevOS, massimo 8 KB. Funzioni: on_set(id, valore) quando tocchi un controllo, on_tick() ogni secondo, dev_get(id), dev_set(id, valore); e led_rgb1, led1, act, log, time, temp, btn, logtail, mqtt se il manifest le permette (use)</span>
     </li>
@@ -2421,6 +2467,10 @@ fieldset legend{padding:0 6px;color:var(--mut)}
   <h5 data-nome="help"></h5>
   <p>Senza nome elenca i comandi che il tuo ruolo puo usare, in ordine alfabetico.</p>
   <p>Con un nome mostra sintassi, descrizione breve, alias e ruolo minimo; 'man' da' di piu.</p>
+  <h5 data-nome="app"></h5>
+  <p>Piu app restano avviate insieme e girano a turno; le reti lavorano anche mentre un'app aspetta.</p>
+  <p>sleep o calcoli lunghi in un'app fermano anche le altre; senza pause per 3 s l'app e fermata.</p>
+  <p>Senza RAM l'app non parte. app limit N: al massimo N insieme, 0 = senza limite (Admin).</p>
   <h5 data-nome="which"></h5>
   <p>Dice cosa partirebbe scrivendo quel nome, senza avviare niente: un comando interno oppure il percorso del file (script o app).</p>
   <p>Cerca come 'run'. Un comando interno vince sempre su un file con lo stesso nome. Solo Admin.</p>
@@ -2448,11 +2498,25 @@ fieldset legend{padding:0 6px;color:var(--mut)}
   <h5 data-nome="region"></h5>
   <p>Mostra o cambia paese, potenza di trasmissione e antenna della radio Wi-Fi. Cambiare e solo per l'Admin.</p>
   <p>Il paese fissa canali e potenza ammessi dalla legge: la scheda non va oltre. 'locale' e il vecchio nome e resta valido.</p>
+  <h5 data-nome="rfkill"></h5>
+  <p>Blocca o sblocca ogni radio da sola: wifi (anche wlan), hotspot, bluetooth, thread, espnow.</p>
+  <p>La scelta resta al riavvio. all = tutte, come il modo aereo. Bloccare e solo per l'Admin.</p>
+  <p>Wi-Fi e hotspot bloccati: 1 click del tasto BOOT li sblocca.</p>
   <h5 data-nome="vesevos-led_control"></h5>
   <p>Alias di 'led_rgb1': fa esattamente la stessa cosa, con gli stessi argomenti e gli stessi ruoli (lettura all'Operatore, cambi all'Admin tranne cio che le regole usano). Il manuale completo e quello di 'led_rgb1': man led_rgb1.</p>
   <h5 data-nome="btn"></h5>
-  <p>Mostra o cambia l'azione di 1, 2 o 3 click sul tasto fisico: none (niente), airplane (modo aereo), wps, find (trova la scheda).</p>
+  <p>Mostra o cambia l'azione da 1 a 4 click sul tasto fisico: none, airplane (modo aereo), wps, find (trova la scheda), thread-join (entra nella rete Thread, C6 e H2).</p>
   <p>I vecchi nomi niente, aereo, wps e trova restano validi. Cambiare e solo per l'Admin.</p>
+  <h5 data-nome="tasto"></h5>
+  <p>1 click: esce dal modo aereo. 2 click: WPS dove c'e il Wi-Fi, altrimenti libero. Si cambiano con btn.</p>
+  <p>3 click: finestra Bluetooth per 2 minuti (fisso). 4 click: ingresso Thread (C6, H2).</p>
+  <p>In modo aereo le radio sono spente: 3 e 4 click rifiutati.</p>
+  <p>Un gesto finisce dopo mezzo secondo senza premere.</p>
+  <h5 data-nome="tasto-lungo"></h5>
+  <p>Prima accensione con Wi-Fi: una pressione breve accende l'hotspot aperto per 10 minuti.</p>
+  <p>2-7 s (LED azzurro): spegne il filtro IP.</p>
+  <p>8-19 s (LED giallo): azzera password degli amministratori e codice Bluetooth.</p>
+  <p>20 s o piu (LED rosso): ripristino di fabbrica.</p>
   <h5 data-nome="diag"></h5>
   <p>Diagnosi della scheda, solo Admin. Senza argomenti mostra guida, rete, servizi, RAM e flash. "diag codici" elenca i codici dei lampi del LED (classe, pausa, dettaglio); "diag led &lt;classe&gt; &lt;dettaglio&gt;" ne prova uno.</p>
   <h5 data-nome="rec"></h5>
@@ -2612,6 +2676,7 @@ fieldset legend{padding:0 6px;color:var(--mut)}
    sezione:   titolo nel sottomenu, indice in SECN; se manca, nessun titolo.
    bordo:     tipo di widget (colore, tasto...) di una periferica di bordo: la voce c'e solo se /api/dev
               ne manda una con questa pagina (tab) e questo widget; il testo del menu e la sua etichetta.
+   pk:        la voce c'e solo se /api/auth dice che la scheda ha questa parte (AUTH.pk[pk] = 1); senza il dato, no.
    apri:      si chiama quando la voce si apre, con il suo id.
    esci:      ferma i timer della voce; si chiama a ogni show() su una voce diversa. */
 var VOCI=[
@@ -5894,7 +5959,7 @@ function agNota(n){
    Stati (come RisStato nel firmware): 0 da controllare, 1 buono, 2 diverso dall'elenco, 3 mancante, 4 non verificabile (elenco non valido). */
 /* identita: DUE righe distinte. Firmware = versione letta dalla scheda (/api/aggiorna, campo fw); Pagina = numero proprio di html.vrs
    (costante messa da mkweb.py, intero da 1) e prime 8 cifre dello SHA-256 di html.vrs lette dall'elenco della scheda. */
-var PAG_VER="7";
+var PAG_VER="12";
 function pagIdRighe(){
   var d=(typeof AG!="undefined")?AG.d:null;
   var f=((d&&d.ris&&d.ris.f)||[]).filter(function(x){return x.n=="html.vrs"})[0];
@@ -6070,7 +6135,7 @@ function evDraw(){
     "</th><th scope='col'>"+esc(t("Utente"))+"</th><th scope='col'>"+esc(t("Volte"))+"</th></tr>";
   l.forEach(function(x){
     h+="<tr><td>"+esc(evQuando(x))+"</td><td>"+esc(nomi[x.k]||"")+"</td><td>"+esc(x.i||"-")+
-      "</td><td>"+esc(x.c==1?t("seriale"):t("web"))+"</td><td>"+esc(x.u||"-")+"</td><td>"+x.n+
+      "</td><td>"+esc(x.c==1?"shell-usb":x.c==2?"shell-ble":"shell-web")+"</td><td>"+esc(x.u||"-")+"</td><td>"+x.n+
       "</td></tr>"
   });
   $("ev_tab").innerHTML=h
@@ -6943,8 +7008,19 @@ function fillNet(){
       $("w_ssid").value=RN.c.staSsid;
       $("w_dhcp").value=RN.c.staDhcp?"1":"0";
       ipFill(false);
+      wifiStd();
       drawAp()
     }).catch(function(){})
+}
+
+/* standard del collegamento con la rete di casa (campo phy di /api/status): niente se non collegata */
+function wifiStd(){
+  var n=RN.n,e=$("w_std"),
+    m={b:"802.11b",g:"802.11g",a:"802.11a",n20:"Wi-Fi 4 (802.11n), 20 MHz",n40:"Wi-Fi 4 (802.11n), 40 MHz",
+      ac20:"Wi-Fi 5 (802.11ac), 20 MHz",ax20:"Wi-Fi 6 (802.11ax), 20 MHz",lr:t("lungo raggio a bassa velocita")},
+    v=n.st==3&&n.phy?m[n.phy]:"";
+  e.textContent=v?tf("Collegata con lo standard {0}",v):"";
+  e.className=v?"fhint":"fhint hide"
 }
 
 function saveWifi(){
@@ -8102,6 +8178,7 @@ var AP={list:[],elf:[],prg:{},dat:{sd:false,on:{}},sel:"",info:null,tm:0,run:fal
   key:"",tmr:0};
 function apLoad(){
   apTimerStop();
+  if(ROLE==2)apLimLoad();
   apLists().then(function(){
     if(AP.sel)apPoll();
     apRunPoll();
@@ -8149,7 +8226,8 @@ function apRunPoll(){
     var m={};
     (j.progs||[]).forEach(function(p){if(p.a)m[p.k+":"+p.n]=p});
     AP.prg=m;
-    apDraw()
+    apDraw();
+    apLimHint()
   }).catch(function(){})
 }
 
@@ -8385,6 +8463,9 @@ function apCtl(c){
     '</label><input type="text" id="apc_'+id+'" maxlength="40"'+dis+
     ' onkeydown="if(event.key===\'Enter\')apSend(\''+c.id+'\',this.value)" onchange="apSend(\''+
     c.id+'\',this.value)">';
+  else if(c.k=="info")x+='<span class="apl" id="apt_'+id+'">'+l+
+    '</span><output class="apinfo" id="apc_'+id+'" aria-labelledby="apt_'+id+'"></output>';
+  else if(c.k=="radar")x+=radCtl(c);
   else if(c.k=="button")x+='<button type="button" class="btn gray" id="apc_'+id+'"'+dis+
     ' onclick="apSend(\''+c.id+'\',1)">'+l+'</button>';
   else x+='<span class="apl" id="apt_'+id+'">'+l+'</span><svg class="apg" id="apc_'+id+
@@ -8430,9 +8511,11 @@ function apState(j){
         }
       }
       else if(v.a!==undefined)apChart(e,v.a,$("apo_"+v.id));
+      else if(v.r!==undefined)apRadar(v.id,v.r);
       else if(v.s!==undefined&&!f){
         if(e.type=="color")e.value="#"+(/^[0-9a-f]{6}$/.test(v.s)?v.s:"000000");
-        else if(e.type=="text")e.value=v.s
+        else if(e.type=="text")e.value=v.s;
+        else if(e.tagName=="OUTPUT"&&e.textContent!==v.s)e.textContent=v.s
       }
     });
   var o=$("apout");
@@ -8512,6 +8595,157 @@ function apSl(id,v,fin){
     var e=$("apc_"+id);
     if(e)apSend(id,e.value)
   },250)
+}
+
+/* Limitatore delle app avviate insieme (solo Admin): 0 = senza limite, il limite vero e la RAM. Lo stesso da shell: app limit [N] */
+function apLimLoad(){
+  api("/api/app/limite").then(function(r){return r.json()}).then(function(j){
+    if(!j.ok)return;
+    var e=$("aplim");
+    if(e&&document.activeElement!==e)e.value=j.lim;
+    AP.lim=j.lim;
+    apLimHint()
+  }).catch(function(){})
+}
+
+function apLimHint(){
+  var h=$("aplimh");
+  if(!h||ROLE!=2)return;
+  var n=Object.keys(AP.prg||{}).filter(function(k){return k.indexOf("b:")===0}).length;
+  h.textContent=(AP.lim?tf("Limite: {0} app.",AP.lim):t("Senza limite."))+" "+tf("App avviate adesso: {0}.",n)
+}
+
+function apLimSave(){
+  var v=($("aplim").value||"").trim();
+  post("/api/app/limite",{n:v}).then(function(r){return r.json()}).then(function(j){
+    msg("aplimm",j.ok?t("Salvato"):j.err,j.ok);
+    apLimLoad()
+  }).catch(function(){})
+}
+/* ---- controllo "radar" delle app (sola lettura): disegno SVG secondo la grafica approvata (26/11/2026) e, sotto, la stessa
+   informazione in tabella. Centro = questa scheda; anelli = segnale (ottimo, buono, debole, pessimo); raggi = collegamenti,
+   colore e spessore dalla qualita; router = cerchio vuoto, dispositivo = cerchio pieno, numero dentro = salti;
+   cornetto a sinistra del nome = scheda VesevOS. Nodi dal firmware: {n,s,p,q,rs?,ro,c,b,v} (vedi packages/vos_app_rt.h). ---- */
+var RAD={anello:[210,160,110,60],spessore:[1.5,2,3,4],passo:0.55,cx:250,cy:250};
+
+function radQual(q){
+  return [t("pessimo"),t("debole"),t("buono"),t("ottimo")][q]||t("pessimo")
+}
+
+function radCtl(c){
+  var id=esc(c.id);
+  return '<span class="apl" id="apt_'+id+'">'+esc(c.l)+'</span><div class="rad" id="apc_'+id+'">'+
+    '<svg class="radg" id="apr_'+id+'" viewBox="0 0 500 500" role="img" aria-labelledby="apt_'+id+
+    '" aria-describedby="aprt_'+id+'"></svg>'+radLegenda()+
+    '<table class="radt" id="aprt_'+id+'"><caption>'+esc(c.l)+'</caption><tbody></tbody></table></div>'
+}
+
+function radLegenda(){
+  var x='<div class="radl">',q;
+  for(q=3;q>=0;q--)x+='<span><svg width="24" height="8" aria-hidden="true"><line x1="0" y1="4" x2="24" y2="4" class="rq'+q+
+    '" stroke-width="'+RAD.spessore[q]+'"/></svg>'+esc(radQual(q))+'</span>';
+  x+='<span>'+esc(t("Cerchio vuoto = router, pieno = dispositivo; numero nel simbolo = salti"))+'</span>';
+  x+='<span><svg width="16" height="16" aria-hidden="true"><use href="#i-cornetto"/></svg>'+
+    esc(t("cornetto prima del nome = scheda VesevOS"))+'</span>';
+  return x+'</div>'
+}
+
+/* posizioni: i nodi senza padre (o figli del centro) in cerchio intorno al centro, alla distanza dell'anello della qualita;
+   gli altri accanto al loro padre, nella stessa direzione, alla distanza data dal segnale verso il padre (scalata) */
+function radPosizioni(nodi){
+  var centro="",pos={},figli={},messi={},primi=[],i,giro,fatto=true;
+  nodi.forEach(function(d){if(d.s==0)centro=d.n});
+  nodi.forEach(function(d){
+    if(d.s==0)return;
+    var p=d.p&&d.p!==centro?d.p:"";
+    if(!p)primi.push(d);
+    else (figli[p]=figli[p]||[]).push(d)
+  });
+  primi.forEach(function(d,k){
+    var a=(-60+k*360/primi.length)*Math.PI/180,r=RAD.anello[d.q]||RAD.anello[0];
+    pos[d.n]={x:RAD.cx+r*Math.cos(a),y:RAD.cy+r*Math.sin(a),a:a}
+  });
+  for(giro=0;giro<16&&fatto;giro++){                         /* livello per livello; 16 = salti massimi */
+    fatto=false;
+    for(i in figli){
+      if(!pos[i]||messi[i])continue;
+      messi[i]=1;
+      fatto=true;
+      figli[i].forEach(function(d,k){
+        var m=figli[i].length,a=pos[i].a+(k-(m-1)/2)*0.38,r=(RAD.anello[d.q]||RAD.anello[0])*RAD.passo;
+        pos[d.n]={x:pos[i].x+r*Math.cos(a),y:pos[i].y+r*Math.sin(a),a:a,p:i}
+      })
+    }
+  }
+  return pos
+}
+
+function radRuoli(d){
+  var r=[];
+  if(d.ro)r.push(t("router"));
+  if(d.c)r.push(t("capo"));
+  if(d.b)r.push(t("ponte"));
+  return r
+}
+
+function radDisegna(svg,nodi){
+  var pos=radPosizioni(nodi),cx=RAD.cx,cy=RAD.cy,lin="",sim="",eti="",fondo="",x0=0,y0=0,x1=520,y1=500,centro=null,q;
+  for(q=0;q<4;q++)fondo+='<circle cx="'+cx+'" cy="'+cy+'" r="'+RAD.anello[q]+'" class="rb'+q+'"/>';
+  for(q=0;q<4;q++)fondo+='<circle cx="'+cx+'" cy="'+cy+'" r="'+RAD.anello[q]+'" class="ran"'+(q?'':' stroke-dasharray="4 4"')+'/>';
+  for(q=3;q>=0;q--)fondo+='<text x="'+(cx+RAD.anello[q]+3)+'" y="'+(cy-4)+'" class="ras">'+esc(radQual(q))+'</text>';
+  nodi.forEach(function(d){
+    if(d.s==0){centro=d;return}
+    var p=pos[d.n];
+    if(!p)return;
+    var da=p.p?pos[p.p]:{x:cx,y:cy},x=p.x.toFixed(1),y=p.y.toFixed(1),dx=p.x>=cx,ruoli=radRuoli(d);
+    lin+='<line x1="'+da.x.toFixed(1)+'" y1="'+da.y.toFixed(1)+'" x2="'+x+'" y2="'+y+'" class="rq'+d.q+'" stroke-width="'+
+      RAD.spessore[d.q]+'"'+(d.q?'':' stroke-dasharray="5 3"')+'/>';
+    if(d.c||d.b)sim+='<circle cx="'+x+'" cy="'+y+'" r="15" class="rev"/>';
+    sim+='<circle cx="'+x+'" cy="'+y+'" r="10" class="'+(d.ro?'rro rq':'rdi rf')+d.q+'"/>'+
+      '<text x="'+x+'" y="'+(p.y+4).toFixed(1)+'" class="'+(d.ro?'rnr':'rnd')+'" text-anchor="middle">'+(+d.s)+'</text>';
+    /* a destra: etichetta accanto al simbolo; a sinistra: sopra il simbolo (come nella grafica), cosi non copre i raggi */
+    var lx=dx?p.x+16:p.x-12,ly=dx?p.y+1:p.y-14,ry=dx?p.y+14:p.y-28,lar=d.n.length*6.6,cz=dx?lx:lx-lar-20;
+    if(d.v)eti+='<use href="#i-cornetto" x="'+cz.toFixed(1)+'" y="'+(ly-13).toFixed(1)+'" width="16" height="16"/>';
+    eti+='<text x="'+(dx&&d.v?lx+20:lx).toFixed(1)+'" y="'+ly.toFixed(1)+'" class="rno" text-anchor="'+(dx?'start':'end')+'">'+
+      esc(d.n)+'</text>';
+    if(ruoli.length)eti+='<text x="'+lx.toFixed(1)+'" y="'+ry.toFixed(1)+'" class="'+(d.c||d.b?'rru rce':'rru')+
+      '" text-anchor="'+(dx?'start':'end')+'">'+esc(ruoli.join(" + "))+'</text>';
+    x0=Math.min(x0,p.x-30-(dx?0:lar+20));
+    x1=Math.max(x1,p.x+30+(dx?lar+20:0));
+    y0=Math.min(y0,p.y-40);
+    y1=Math.max(y1,p.y+24)
+  });
+  /* centro: solo capo e ponte sotto il simbolo (come nella grafica); il resto e in tabella */
+  var cn=centro&&centro.n.length<=4?centro.n:"",sotto=centro?radRuoli({c:centro.c,b:centro.b}):[];
+  if(centro&&!cn)sotto.unshift(centro.n);
+  if(!centro)sotto=[t("questa scheda")];
+  sim+='<circle cx="'+cx+'" cy="'+cy+'" r="16" class="rce0"/>'+(cn?'<text x="'+cx+'" y="'+(cy+4)+
+    '" class="rcn" text-anchor="middle">'+esc(cn)+'</text>':'')+'<text x="'+cx+'" y="'+(cy+32)+
+    '" class="rce" text-anchor="middle">'+esc(sotto.join(" + "))+'</text>';
+  svg.setAttribute("viewBox",[x0,y0,x1-x0,y1-y0].map(function(n){return Math.round(n)}).join(" "));
+  svg.innerHTML=fondo+lin+sim+eti
+}
+
+function radTabella(tb,nodi){
+  var x='<tr><th scope="col">'+esc(t("Nome"))+'</th><th scope="col">'+esc(t("Salti"))+'</th><th scope="col">'+esc(t("Padre"))+
+    '</th><th scope="col">'+esc(t("Segnale"))+'</th><th scope="col">RSSI (dBm)</th><th scope="col">'+esc(t("Ruolo"))+'</th></tr>';
+  if(!nodi.length)x+='<tr><td colspan="6">'+esc(t("Nessun nodo"))+'</td></tr>';
+  nodi.forEach(function(d){
+    var r=radRuoli(d);
+    if(d.v)r.push("VesevOS");
+    x+='<tr><th scope="row">'+esc(d.n)+'</th><td>'+(+d.s)+'</td><td>'+esc(d.p||"-")+'</td><td>'+esc(radQual(d.q))+
+      '</td><td>'+(d.rs===undefined?"-":+d.rs)+'</td><td>'+esc(r.join(", ")||"-")+'</td></tr>'
+  });
+  tb.innerHTML=x
+}
+
+/* dati nuovi dal firmware: si ridisegna solo se sono cambiati */
+function apRadar(id,nodi){
+  var box=$("apc_"+id),js=JSON.stringify(nodi);
+  if(!box||box.getAttribute("data-r")===js)return;
+  box.setAttribute("data-r",js);
+  radDisegna($("apr_"+id),nodi);
+  radTabella($("aprt_"+id).tBodies[0],nodi)
 }
 /* disegno della scheda (fronte e retro), nostro e originale: proporzioni circa 18 x 24 mm, componenti in posizione relativa (u,v da 0 a 1).
    Solo la sagoma e i componenti comuni (USB, tasti, LED, chip, antenna): piedini e piazzole vengono dalla tabella (js_pin_tab.js). */
@@ -9299,11 +9533,11 @@ function showLogin(){
   }).catch(function(){})
 }
 
-function lKey(e){
-  if(e.key=="Enter"){
-    e.preventDefault();
-    doLogin()
-  }
+// Modulo di accesso vero (form): Invio e il tasto Entra lo inviano, cosi il browser riconosce l'accesso e non chiede ogni volta
+// di salvare la password. La pagina non si ricarica: l'accesso resta la sfida con nonce e HMAC di doLogin.
+function lInvia(e){
+  e.preventDefault();
+  doLogin()
 }
 
 function loginOk(j){
@@ -9715,6 +9949,7 @@ function canSee(id){
   if(AUTH&&AUTH.pk&&AUTH.pk[id]===0)return false;
   var v=voceDi(id);
   if(v&&v.bordo&&!BDV[id])return false;
+  if(v&&v.pk&&!(AUTH&&AUTH.pk&&AUTH.pk[v.pk]))return false;
   return ROLE>=(TMIN[id]||0)
 }
 
@@ -12287,7 +12522,7 @@ function whoShow(){
       L.map(function(u){
         return'<tr><td><b>'+esc(u.user)+'</b>'+
           (u.user==USER?' <span class="pill">'+esc(t("tu"))+'</span>':"")+'<br><small>'+
-          esc(t(RNAME[u.role]||""))+'</small></td><td>'+esc(u.via.toUpperCase())+'</td><td>'+
+          esc(t(RNAME[u.role]||""))+'</small></td><td>'+esc(u.via)+'</td><td>'+
           esc(u.ip)+'</td><td>'+esc(fmtDur(u.age))+
           (u.live?"":'<br><small>'+esc(tf("ferma da {0}",fmtDur(u.idle)))+'</small>')+
           '</td><td><code>'+esc(u.act)+'</code><br><small>'+esc(tf("{0} fa",fmtDur(u.actAge)))+
@@ -13120,14 +13355,15 @@ function fnLoad(){
 function fnDraw(){
   var h="";
   FN.list.forEach(function(f){
-    var lab=esc(f.id),dis=ROLE==2?"":" disabled";
+    /* disp false = funzione non compilata in questo firmware: si mostra "non disponibile" e non si puo attivare */
+    var lab=esc(f.id),nd=f.disp===false,on=f.on&&!nd,dis=ROLE==2&&!nd?"":" disabled",
+      info=nd?t("Non disponibile su questa scheda."):tf("Lettura: {0}. Scrittura e comandi: {1}. In uso ora: {2}.",
+        fnRole(f.rr),fnRole(f.rw),f.u);
     h+='<div class="row"><span><b>'+lab+'</b><br><span class="fhint">'+esc(f.d)+
-      '</span><br><span class="fhint">'+
-      esc(tf("Lettura: {0}. Scrittura e comandi: {1}. In uso ora: {2}.",fnRole(f.rr),fnRole(f.rw),
-        f.u))+'</span></span>'+
-      '<button type="button" class="sw1'+(f.on?" on":"")+'" role="switch" aria-checked="'+
-      (f.on?"true":"false")+'" aria-label="'+esc(tf("Funzionalita {0}",f.id))+'"'+dis+
-      ' onclick="fnSet(\''+f.id+'\','+(f.on?0:1)+')"></button></div>'
+      '</span><br><span class="fhint">'+esc(info)+'</span></span>'+
+      '<button type="button" class="sw1'+(on?" on":"")+'" role="switch" aria-checked="'+
+      (on?"true":"false")+'" aria-label="'+esc(tf("Funzionalita {0}",f.id))+'"'+dis+
+      ' onclick="fnSet(\''+f.id+'\','+(on?0:1)+')"></button></div>'
   });
   if(FN.min)h='<div class="msg ko" style="display:block">'+esc(t("Scheda con poca memoria: funzioni ridotte (una sola connessione HTTPS, niente riavvio per la RAM). Bluetooth, MQTT e mesh restano spenti finche non li accendi tu."))+'</div>'+h;
   $("funclist").innerHTML=h
@@ -13379,10 +13615,12 @@ function wpsGo(m){
 
 function wpsCancel(){wpsPost({stop:1},"wpsm")}
 /* Interruttore radio generale (Dispositivi > Interfacce > Radio).
-   Usa il componente dei dispositivi (dvSw) e il modo aereo gia esistente (/api/airplane). */
+   Usa il componente dei dispositivi (dvSw) e il modo aereo gia esistente (/api/airplane).
+   Sotto, un interruttore per ogni radio presente (rfkill, /api/rfkill): le radio assenti non si mostrano. */
 function radLoad(){
  var on=!(RN.n&&RN.n.air);
  $("rad_sw").innerHTML=dvSw(on,t("Radio generale"),"radSave("+(on?0:1)+")");
+ rfLoad();
 }
 
 /* on = nuovo stato: acceso -> esce dal modo aereo; spento -> entra (fisso: solo a mano) */
@@ -13402,6 +13640,48 @@ function radSend(air){
   setTimeout(radLoad,600)
  }).catch(function(){ msg("radm",t("Errore"),false) })
 }
+
+/* ---- rfkill: una radio alla volta ---- */
+function rfNome(n){
+ if(n=="wifi")return t("Wi-Fi di casa");
+ if(n=="hotspot")return t("Hotspot");
+ if(n=="bluetooth")return t("Bluetooth");
+ if(n=="thread")return t("Thread");
+ return t("ESP-NOW")
+}
+
+/* s: 0 non presente, 1 non nel firmware, 2 attiva, 3 bloccata */
+function rfDraw(j){
+ var h="";
+ (j.r||[]).forEach(function(x){
+  if(x.s<2)return;
+  var on=x.s==2;
+  h+='<div><span>'+esc(rfNome(x.n))+'</span>'+dvSw(on,rfNome(x.n),"rfSave('"+x.n+"',"+(on?1:0)+")")+'</div>'
+ });
+ $("rf_sw").innerHTML=h;
+ $("rf_h").className=h?"fhint":"fhint hide"
+}
+
+function rfLoad(){
+ api("/api/rfkill").then(function(r){return r.json()}).then(rfDraw).catch(function(){})
+}
+
+/* blocca = 1 per bloccare. Wi-Fi di casa e hotspot: prima una conferma (la pagina puo non raggiungersi piu). */
+function rfSave(n,blocca){
+ if(!blocca||(n!="wifi"&&n!="hotspot")) return rfSend(n,blocca);
+ dlg({title:t("Bloccare questa radio?"),
+  body:'<p style="margin:0">'+esc(t("Se la pagina passa da questa radio non si raggiungera piu. Per sbloccarla: 1 click del tasto fisico o rfkill unblock dalla seriale."))+'</p>',
+  ok:t("Blocca"), danger:true,
+  onOk:function(){ rfSend(n,1); return "" }})
+}
+
+function rfSend(n,blocca){
+ post("/api/rfkill",{radio:n,blocca:blocca}).then(function(r){return r.json()}).then(function(j){
+  if(j.ok===false){ msg("radm",j.err,false); return }
+  msg("radm",t("Salvato"),true);
+  rfDraw(j)
+ }).catch(function(){ msg("radm",t("Errore"),false) })
+}
 /* ===== Tasto fisico: azioni dei click ===== */
 var BTN={j:null,tm:null,seq:-1};
 function btnLoad(){
@@ -13413,9 +13693,15 @@ function btnLoad(){
 
 function btnDraw(j){
   BTN.j=j;
-  for(var n=1;n<=3;n++){
+  for(var n=1;n<=4;n++){
     var s=$("bt_c"+n);
     if(!s)continue;
+    s.disabled=false;
+    if(n==3&&j.fisso3){
+      s.innerHTML='<option>'+esc(j.fisso3)+'</option>';
+      s.disabled=true;
+      continue
+    }
     var h="";
     j.opt.forEach(function(o){h+='<option value="'+o.id+'">'+esc(o.label)+'</option>'});
     s.innerHTML=h;
@@ -13717,8 +14003,9 @@ function setupDraw(){
       '</button><div id="su_sl"></div><label for="su_ss">'+esc(t("Rete (SSID)"))+
       '</label><input id="su_ss" value="'+esc(d.ssid)+'"><label for="su_pw">'+
       esc(t("Password Wi-Fi"))+'</label><input type="password" id="su_pw" value="'+esc(d.pass)+
-      '" autocomplete="new-password"><div id="su_wt" class="msg" role="status"></div><button class="btn gray" type="button" id="su_wps" onclick="suWps()">'+
-      esc(t("Collega con WPS (tasto del router)"))+'</button><h3 style="margin-top:18px">'+
+      '" autocomplete="new-password"><div id="su_wt" class="msg" role="status"></div>'+
+      (suWpsPresente()?'<button class="btn gray" type="button" id="su_wps" onclick="suWps()">'+
+        esc(t("Collega con WPS (tasto del router)"))+'</button>':'')+'<h3 style="margin-top:18px">'+
       esc(t("Salva la password dell'hotspot"))+'</h3><div id="su_ap">'+esc(t("Carico..."))+
       '</div><div class="law">'+esc(t(APLAW))+'</div><p class="fhint">'+
       esc(t("Il QR e la stampa sono in Rete > Punto di accesso."))+'</p>'
@@ -13822,6 +14109,11 @@ function suScan(){
     };
     setTimeout(go,3000)
   })
+}
+
+/* Il WPS c'e su questa scheda? /api/auth lo dice in pk.wps (0 = spento nel firmware, per esempio C6 e H2), come per il menu. */
+function suWpsPresente(){
+  return !(AUTH&&AUTH.pk&&AUTH.pk.wps===0)
 }
 
 function suWps(){

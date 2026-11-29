@@ -12,6 +12,7 @@
 // I testi arrivano dal firmware con tr(): la pagina e uguale in tutte le lingue. Il resto e fisso (JavaScript compatto).
 // Prova del JavaScript: build/tests/risorse/prova_emergenza.js (SHA-256, formula della password, HMAC, uguali al firmware).
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "vos_pezzi_js.h"
 
 namespace webx {
@@ -160,3 +161,5 @@ esp_err_t sendEmergenza(Res* s, bool lingua) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

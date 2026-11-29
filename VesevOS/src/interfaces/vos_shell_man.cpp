@@ -131,7 +131,15 @@ bool shx::cmdHelpOne(OutSink& o, const char* name, int role, bool full) {
   w.lower();
   canonicalName(w);
   const CmdInfo* ci = cmdFind(w.c_str());
-  if (!ci) return drvCmdHelp(o, w.c_str(), role);                    // forse e il comando di un driver
+  if (!ci) {
+    // Voce del manuale che non e un comando (per esempio "tasto"): solo con man, per tutti i ruoli.
+    if (full && manVoce(w.c_str(), nullptr, false) > MAN_NO) {
+      manVoce(w.c_str(), &o, false);
+      manVoce(w.c_str(), &o, true);
+      return true;
+    }
+    return drvCmdHelp(o, w.c_str(), role);                           // forse e il comando di un driver
+  }
   if (!roleAllows(role, Word(ci->name, strlen(ci->name)), Word())) return false;   // stessa risposta per "non esiste" e "non per te"
   int base = minRole(*ci, "");
 

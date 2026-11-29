@@ -14,19 +14,22 @@
 
 namespace {
 
-struct Info { const char* desc; uint8_t rr, rw; };
+struct Info { const char* desc; uint8_t rr, rw; bool disp; };   // disp = compilata in questo firmware (flag VOS_WITH_*)
 
 // Stesso ordine di kFuncId (core/vos_func_ids.h).
 const Info kInfo[kFuncN] = {
-  { TRK("Scrivere nel registro del sistema."),                              ROLE_GUEST, ROLE_GUEST },   // log
-  { TRK("Leggere e scrivere file sulla microSD."),                          ROLE_OPER,  ROLE_ADMIN },   // sd
-  { TRK("Leggere e comandare le periferiche gia configurate."),             ROLE_OPER,  ROLE_ADMIN },   // dev
-  { TRK("Leggere e comandare i pin dati a un driver."),                     ROLE_OPER,  ROLE_ADMIN },   // gpio
-  { TRK("Parlare con i sensori sul bus I2C dato a un driver."),             ROLE_OPER,  ROLE_ADMIN },   // i2c
-  { TRK("Parlare con i moduli sul bus SPI dato a un driver."),              ROLE_ADMIN, ROLE_ADMIN },   // spi
-  { TRK("Leggere l'ora e il tempo di accensione, fare pause brevi."),       ROLE_GUEST, ROLE_GUEST },   // time
-  { TRK("Vedere file e cartelle (nomi, dimensioni, date) e usare la cartella dei dati dell'app."),               ROLE_OPER,  ROLE_OPER },    // files
-  { TRK("Usare il Bluetooth."),                                             ROLE_ADMIN, ROLE_ADMIN },   // ble
+  { TRK("Scrivere nel registro del sistema."),                              ROLE_GUEST, ROLE_GUEST, true },   // log
+  { TRK("Leggere e scrivere file sulla microSD."),                          ROLE_OPER,  ROLE_ADMIN, VOS_WITH_SD },   // sd
+  { TRK("Leggere e comandare le periferiche gia configurate."),             ROLE_OPER,  ROLE_ADMIN, true },   // dev
+  { TRK("Leggere e comandare i pin dati a un driver."),                     ROLE_OPER,  ROLE_ADMIN, true },   // gpio
+  { TRK("Parlare con i sensori sul bus I2C dato a un driver."),             ROLE_OPER,  ROLE_ADMIN, true },   // i2c
+  { TRK("Parlare con i moduli sul bus SPI dato a un driver."),              ROLE_ADMIN, ROLE_ADMIN, true },   // spi
+  { TRK("Leggere l'ora e il tempo di accensione, fare pause brevi."),       ROLE_GUEST, ROLE_GUEST, true },   // time
+  { TRK("Vedere file e cartelle (nomi, dimensioni, date) e usare la cartella dei dati dell'app."),               ROLE_OPER,  ROLE_OPER, true },    // files
+  { TRK("Usare il Bluetooth."),                                             ROLE_ADMIN, ROLE_ADMIN, VOS_WITH_BLE },   // ble
+#if VOS_WITH_THREAD
+  { TRK("Usare la rete Thread (stato, indirizzi, messaggi UDP); accenderla e impostarla solo l'Amministratore."), ROLE_OPER, ROLE_ADMIN, true },   // thread
+#endif
 };
 
 // Il gruppo e una delle parole di use= (separate da spazi o virgole)?
@@ -48,6 +51,7 @@ bool funcOnIdx(int i) { return i < 0 || i >= kFuncN || !(cfg.funcOff & (1u << i)
 bool funcOn(const char* id) { return funcOnIdx(funcIndex(id)); }
 const char* funcDesc(int i) { return i >= 0 && i < kFuncN ? tr(kInfo[i].desc) : ""; }
 int funcRoleRead(int i) { return i >= 0 && i < kFuncN ? kInfo[i].rr : (int)ROLE_ADMIN; }
+bool funcDisponibile(int i) { return i >= 0 && i < kFuncN && kInfo[i].disp; }
 int funcRoleWrite(int i) { return i >= 0 && i < kFuncN ? kInfo[i].rw : (int)ROLE_ADMIN; }
 
 static FuncUsersFn g_users = nullptr;
@@ -58,6 +62,7 @@ int funcUsers(int i) { return i >= 0 && i < kFuncN && g_users ? g_users(kFuncId[
 
 bool funcSet(int i, bool on, ErrBuf& err) {
   if (i < 0 || i >= kFuncN) { err = tr("Funzionalita sconosciuta"); return false; }
+  if (on && !funcDisponibile(i)) { err = tr("Funzionalita non disponibile su questa scheda"); return false; }
   if (funcOnIdx(i) == on) return true;
   if (on) cfg.funcOff &= (uint16_t)~(1u << i); else cfg.funcOff |= (uint16_t)(1u << i);
   cfgSetOrigin("funzionalita");
@@ -78,7 +83,8 @@ bool funcJson(HeapBuf& out) {
     if (i) out.add(',');
     out.add("{\"id\":\""); out.addJson(kFuncId[i]);
     out.add("\",\"d\":\""); out.addJson(funcDesc(i));
-    out.addf("\",\"rr\":%d,\"rw\":%d,\"on\":%s,\"u\":%d}", (int)kInfo[i].rr, (int)kInfo[i].rw, funcOnIdx(i) ? "true" : "false", funcUsers(i));
+    out.addf("\",\"rr\":%d,\"rw\":%d,\"on\":%s,\"disp\":%s,\"u\":%d}", (int)kInfo[i].rr, (int)kInfo[i].rw, funcOnIdx(i) ? "true" : "false",
+              kInfo[i].disp ? "true" : "false", funcUsers(i));
   }
   out.addf("],\"ramMin\":%s}", VOS_RAM_MINIMA ? "true" : "false");   // scheda con poca memoria: la pagina avvisa
   return !(out.oom() || out.over());

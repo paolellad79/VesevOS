@@ -49,6 +49,11 @@
 #include "../core/vos_updorder.h"
 #include "../packages/vos_aggiorna.h"
 #include "../core/vos_crash.h"
+// Senza rete (VOS_WITH_WEB 0, oggi l'H2) il server web non c'e: da qui in giu niente, e i file vos_web*.cpp sono vuoti (corpi in vos_web_assente.cpp).
+#ifndef VOS_WITH_WEB
+#error "VOS_WITH_WEB non definito: serve boards/vos_packages.h (arriva con core/vos_common.h)"
+#endif
+#if VOS_WITH_WEB
 #include <algorithm>
 #include <PsychicHttp.h>
 #include <PsychicHttpsServer.h>
@@ -135,6 +140,7 @@ esp_err_t   loginDone(Res* s, Ctx& c, int idx);
 inline void jsonNum(HeapBuf& o, const char* key, long v) { char t[40]; snprintf(t, sizeof(t), ",\"%s\":%ld", key, v); o.add(t); }
 inline void jsonBool(HeapBuf& o, const char* key, bool v) { o.add(",\""); o.add(key); o.add(v ? "\":true" : "\":false"); }
 inline void jsonStr(HeapBuf& o, const char* key, const char* v) { o.add(",\""); o.add(key); o.add("\":\""); o.addJson(v, strlen(v)); o.add('"'); }
+void startHttpRedirect(uint16_t port);   // porta HTTP: solo il redirect verso HTTPS (vos_web.cpp; lo usa anche vos_web_sonno.cpp)
 }  // namespace webx
 using namespace webx;
 
@@ -157,3 +163,5 @@ void routesCoproc(PsychicHttpServer* S, bool sec);  // vos_web_coproc.cpp: pagin
 void routesAgg(PsychicHttpServer* S, bool sec);     // vos_web_agg.cpp: pagina Aggiornamenti
 void routesEventi(PsychicHttpServer* S, bool sec);  // vos_web_eventi.cpp: pagina Eventi di sicurezza
 void routesUpd(PsychicHttpServer* S, bool sec);     // vos_web_upd.cpp: aggiornamento tramite recovery (ordine in NVS, esito)
+
+#endif  // VOS_WITH_WEB

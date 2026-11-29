@@ -4,7 +4,7 @@
 // Rapporto dei crash SENZA partizione di core dump (la tabella con il recovery non ha spazio).
 // Al crash (errore grave, watchdog dei task, watchdog degli interrupt) il gestore del core Arduino copia nella memoria RTC
 // motivo, core, task, indirizzo e backtrace (16 indirizzi). All'avvio dopo si scrive nel log e in /crash.txt (ultimi 5, file di sistema).
-// Gli indirizzi si traducono in file e riga con il .elf della stessa versione:  xtensa-esp32s3-elf-addr2line -pfiaC -e VesevOS.elf <indirizzi>
+// Gli indirizzi si traducono in file e riga con il .elf della stessa versione:  VOS_ADDR2LINE (boards/, per chip) -pfiaC -e VesevOS.elf <indirizzi>
 #pragma once
 #include <string>
 #include <stdint.h>

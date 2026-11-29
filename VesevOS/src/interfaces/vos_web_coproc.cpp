@@ -5,6 +5,7 @@
 // Nessun programma si carica sul coprocessore: "prog" e sempre 0. La scheda dichiara (VOS_HAS_ULP, VOS_HAS_LP_CPU,
 // VOS_RTC_MEM_BYTES), la pagina disegna: qui non si guarda il nome del chip.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../drivers/vos_drv_sys.h"
 
 namespace {
@@ -21,3 +22,5 @@ esp_err_t sendCoproc(Res* s) {
 void routesCoproc(PsychicHttpServer* S, bool sec) {
   add(S, sec, "/api/coproc", HTTP_GET, L_OPER, [](Req* r, Res* s, Ctx& c) -> esp_err_t { return sendCoproc(s); });
 }
+
+#endif  // VOS_WITH_WEB

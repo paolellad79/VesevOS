@@ -150,6 +150,6 @@ int main(int, char** argv) {
 }
 CPP
 mkdir "$T/fs"
-g++ -std=gnu++17 -w -DARDUINO=10800 -DESP32 -DVOS_WITH_FUNZIONI=0 -DVOS_WITH_ELF=0 -I"$R/VesevOS/src" -I"$R/tools/stub" "$T/q.cpp" \
+g++ -std=gnu++17 -w -DARDUINO=10800 -DESP32 -DVOS_WITH_FUNZIONI=0 -DVOS_WITH_DRVCMD=0 -DVOS_WITH_ELF=0 -I"$R/VesevOS/src" -I"$R/tools/stub" "$T/q.cpp" \
   "$R/VesevOS/src/packages/vos_pacchetto_nome.cpp" "$R/VesevOS/src/core/vos_pacchetto.cpp" "$R/VesevOS/src/drivers/vos_drv_file.cpp" -o "$T/q"
 "$T/q" "$T/fs"

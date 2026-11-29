@@ -30,4 +30,5 @@ bool led2On();                            // il LED e acceso adesso (modo salvat
 void led2SetNetState(NetState s);         // lo stato di rete, per il modo "stato"
 void led2SetFault(bool on);               // errore grave: lampeggio veloce
 void led2SetSetup(bool on);               // prima configurazione in corso: respiro (solo senza LED RGB)
+void led2SetBleFinestra(int stato);       // finestra Bluetooth: 1 aperta (lampeggio veloce), 2 rifiutata (acceso 1 s); solo senza LED RGB
 void led2Tick();                          // da chiamare di frequente (task del LED, circa ogni 20 ms)

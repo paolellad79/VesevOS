@@ -25,8 +25,8 @@ void whoIs(uint32_t sess, Who& w) {
   if (sess == SESS_SERIAL) {
     serialUserName(w.name, sizeof w.name);
     w.index = serialUser();
-  } else if (sess >= SESS_WEB && sess < SESS_WEB + VOS_MAX_USERS) {      // la pagina: SESS_WEB + indice dell'utente
-    int i = (int)(sess - SESS_WEB);
+  } else if ((sess >= SESS_WEB && sess < SESS_WEB + VOS_MAX_USERS) || (sess >= SESS_BLE && sess < SESS_BLE + VOS_MAX_USERS)) {   // pagina o terminale ble: base + indice dell'utente
+    int i = (int)(sess >= SESS_BLE ? sess - SESS_BLE : sess - SESS_WEB);
     if (!cfg.users[i].name.empty()) {
       snprintf(w.name, sizeof w.name, "%s", cfg.users[i].name.c_str());
       w.index = i;

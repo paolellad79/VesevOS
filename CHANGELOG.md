@@ -1,5 +1,350 @@
 # Cronologia delle versioni
 
+## 1.8.38 (non rilasciata, 28/11/2026) - rfkill: ogni radio si spegne e si accende da sola
+
+- Tutte le schede (S3, C3, C6, H2): le radio si bloccano UNA PER UNA. Le radio presenti si riconoscono a runtime dal chip (`esp_chip_info`, campo features: Wi-Fi, Bluetooth LE, 802.15.4) incrociato con cio che il firmware porta (`VOS_HAS_WIFI`, `VOS_WITH_BLE`, `VOS_WITH_THREAD`/`VOS_WITH_802154`, `VOS_WITH_MESH`). Stati: attiva, bloccata, non presente (il chip non la ha), non nel firmware.
+- Shell: comando nuovo `rfkill [list]` (Operatore) e `rfkill block|unblock <wifi|hotspot|bluetooth|thread|espnow|all>` (solo Admin); `wlan` vale `wifi`. `block all` = modo aereo fisso (solo a mano); `unblock all` toglie tutti i blocchi e il modo aereo. `airplane` resta com'era.
+- La scelta si salva nella configurazione (sezione `radio`, chiavi `wifi_bloccato`, `hotspot_bloccato`, `bluetooth_bloccato`, `thread_bloccato`, `espnow_bloccato`) e vale al riavvio.
+- Wi-Fi di casa e hotspot separati: Wi-Fi bloccato = la scheda non si collega alla rete di casa (l'hotspot parte di soccorso se non e bloccato); hotspot bloccato = non parte MAI, nemmeno di soccorso; tutti e due bloccati = radio Wi-Fi spenta (Thread e Bluetooth restano come sono). Stato della rete "Wi-Fi spento".
+- Bluetooth, Thread (e radio 802.15.4) ed ESP-NOW bloccati: si spengono subito e rifiutano l'accensione con "Radio bloccata: rfkill unblock per sbloccarla" (controllo unico `cfgRadioNo`, che vale anche per il modo aereo). Sbloccare non accende niente: la radio la riaccende chi la usa.
+- Soccorso: 1 click del tasto BOOT (azione "Esce dal modo aereo e sblocca Wi-Fi e hotspot") sblocca Wi-Fi di casa e hotspot; resta la shell seriale.
+- C6, modalita Thread CLIENT: la radio Wi-Fi resta spenta del tutto (niente Wi-Fi di casa ne hotspot), senza cambiare le scelte di rfkill; in modalita PONTE il Wi-Fi resta acceso; tornando al modo normale torna tutto come da configurazione. Con Thread bloccato la modalita Thread non parte (si riparte in modo normale).
+- Pagina: Dispositivi > Radio, card "Interruttori radio": sotto "Radio generale" un interruttore per ogni radio presente (le assenti non si mostrano); bloccare Wi-Fi di casa o hotspot chiede conferma. Rotte `GET /api/rfkill` (Operatore) e `POST /api/rfkill` (solo Admin).
+- Manuale: voce `@rfkill` (il manuale resta alla versione 4, non ancora pubblicata).
+- Flag di scheda nuovo `VOS_BOARD_RFKILL` (1 su S3, C3, C6, H2) e `VOS_WITH_RFKILL`.
+- C6: `VOS_BOARD_THREAD_RETE_NUOVA` di nuovo 0 (spenta dopo la prova inversa: C6 solo ponte), anche per fare spazio in flash.
+- Il modo aereo e stato spostato senza cambiamenti da `vos_net.cpp` (500 righe) a `net/vos_net_aereo.cpp`; gli include comuni stanno in `net/vos_net_int.h`; le regole Wi-Fi/hotspot sono funzioni pure in `net/vos_net_regole.h` (provate sul computer).
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/net/vos_net.cpp` | 37 | 101 | nuove `wifiSpegni`, `wifiCasaOk`, `wifiTenutaSpenta`; cambiate `airEnter`, `apAllowed`, `netStatusJson`, `netTask`; tolte (spostate) `netAirplane`, `netAirplaneOn`, `netAirplaneOff`, `netAirplaneText`, `airCheck` |
+| `VesevOS/src/net/vos_net_aereo.cpp` (nuovo) | 76 | 0 | `netAirplane`, `netAirplaneOn`, `netAirplaneOff`, `netAirplaneText` (spostate), `netAereoControlla` (era `airCheck`), nuove `netAereoRichiesto`, `netAereoFinito` |
+| `VesevOS/src/net/vos_net_int.h` (nuovo) | 33 | 0 | include comuni del task di rete, dichiarazioni del modo aereo |
+| `VesevOS/src/net/vos_net_regole.h` (nuovo) | 16 | 0 | `regolaWifiCasa`, `regolaHotspot`, `regolaWifiSpento` |
+| `VesevOS/src/packages/vos_rfkill.cpp`, `.h` (nuovi) | 105+28 | 0 | `rfkillNome`, `rfkillStato`, `rfkillImposta`, `rfkillJson`, `rfkillSbloccaWifi`; interne `nelFirmware`, `cerca`, `salva`, `tutte` |
+| `VesevOS/src/interfaces/vos_shell_rfkill.cpp` (nuovo) | 52 | 0 | `shCmdRfkill`; interne `statoTesto`, `elenco` |
+| `VesevOS/src/interfaces/vos_shell.cpp`, `vos_shell_int.h`, `vos_shell_roles.cpp`, `vos_shell_cmdtab.cpp`, `vos_shell_complete_data.cpp` | 2+1+1+3+3 | 1+0+0+0+0 | `shellExec` (chiamata a `shCmdRfkill`); tabelle |
+| `VesevOS/src/interfaces/vos_web_net.cpp` | 19 | 0 | nuova `rfkillReply`; `routesNet` (rotte `/api/rfkill`) |
+| `VesevOS/src/core/vos_config.h`, `vos_config.cpp`, `vos_config_int.h`, `vos_config_export.cpp`, `vos_config_import.cpp` | 10+12+6+4+8 | 0+1+0+0+0 | nuova `cfgRadioNo`; `cfgDefaults`, `cfgExport`, `cfgImport` (sezione `radio`) |
+| `VesevOS/src/core/vos_thread.cpp`, `vos_thread_ingresso.cpp`, `vos_radio154.cpp` | 1+1+1 | 4+4+4 | `threadAccendiDentro`, `threadIngressoAvvia`, `radio154Accendi` (controllo `cfgRadioNo`) |
+| `VesevOS/src/core/vos_thread_modo.cpp`, `vos_thread.h` | 9+1 | 1 | nuova `threadModoClient`; `parametriPronti` |
+| `VesevOS/src/core/vos_hooks.h` | 2 | 0 | gancio `wifiTenutaSpenta`, `hookWifiTenutaSpenta` |
+| `VesevOS/src/core/vos_sys.cpp`, `vos_sys.h` | 10+1 | 0 | nuova `sysRadioChip` |
+| `VesevOS/src/drivers/vos_drv_sys.cpp`, `vos_drv_sys.h` | 10+5 | 0 | nuova `drvChipRadio` |
+| `VesevOS/src/packages/vos_btn.cpp` | 3 | 1 | `run`, `btnActName` |
+| `VesevOS/src/packages/vos_ble.cpp`, `vos_ble_shell.cpp`, `vos_mesh.cpp` | 2+5+1 | 2+4+1 | `precheck`, `startNow`, `bleShellFinestraApri`, `shellTick`, `bleShellServizio`, `meshStart` |
+| `VesevOS/src/vos_wire.cpp` | 1 | 0 | `vosWire` (gancio) |
+| `VesevOS/src/boards/vos_board.h`, `vos_packages.h`, 4 file di scheda | 3+3+4 | 0+0+1 | nessuna (VOS_BOARD_RFKILL, VOS_WITH_RFKILL; C6 VOS_BOARD_THREAD_RETE_NUOVA 0) |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION 1.8.38) |
+| `web/src/js_wireless.js`, `pagine_dispositivi.html` | 45+2 | 1 | `radLoad`; nuove `rfNome`, `rfDraw`, `rfLoad`, `rfSave`, `rfSend` |
+| `tools/api_notes.txt`, `tools/data/manuale_src.txt`, `tools/lang_src.json`, `tools/stub/esp_chip_info.h` | 2+7+~130+5 | 0+0+~10+0 | voce `@rfkill`; 22 testi nuovi, 2 rinominati; bit CHIP_FEATURE_* nello stub |
+
+Conteggi fatti a mano (il worktree aveva gia modifiche non registrate rispetto a git). Generati: `web/index.html`, `lang/*`, `core/vos_risorse_copie.h`, `docs/API.md`, `docs/API.en.md`, `tools/api_routes.txt`.
+
+## 1.8.37a (non rilasciata, 28/11/2026) - Prova della radio Thread sulla C6
+
+- C6: riaccesa la creazione di una rete Thread nuova, per provare se la H2 sente una rete creata dalla C6.
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/boards/vos_board_c6_supermini.h` | 1 | 1 | nessuna (VOS_BOARD_THREAD_RETE_NUOVA 1) |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION) |
+
+## 1.8.37 (non rilasciata, 28/11/2026) - Ricerca delle reti Thread vicine e correzioni
+
+- C6 e H2: funzione nuova `thread_cerca_reti()` per le app (who=admin) e per gli script e `vsh` dell'Amministratore: cerca le reti Thread vicine (MLE Discovery di OpenThread, `otThreadDiscover`, tutti i canali ammessi nel paese, circa 5 s). NON aspetta: la prima chiamata avvia la ricerca e risponde `"in corso"`; la chiamata dopo la fine della ricerca restituisce la lista di mappe `{nome, canale, pan, rssi, lqi, ingresso}` (`ingresso` vero = la rete accetta nuovi dispositivi: dati di guida non vuoti); la chiamata successiva avvia una ricerca nuova. Al massimo 16 reti (piu router della stessa rete = una voce). Serve Thread acceso; errore chiaro se Thread e spento o se c'e un ingresso con codice in corso (usa la stessa ricerca). La propria rete non compare (OpenThread non risponde alla ricerca con lo stesso PAN esteso). Dalla shell: `vsh print(thread_cerca_reti())`, poi dopo 6 secondi lo stesso comando stampa l'elenco. Flag di scheda `VOS_BOARD_THREAD_CERCA` (C6 = 1, H2 = 1, S3 e C3 = 0), dipendenza da `VOS_WITH_THREAD` in `vos_dipendenze.h`.
+- App `thread-mappa` versione 2 (consegna/app, vedi `changelog/app.md`): tasto "Cerca reti vicine" e riga "Reti vicine".
+- Pagina web: se all'avvio il Wi-Fi di casa non e ancora collegato, HTTPS non si arrende piu: aspetta la rete e parte quando il Wi-Fi si collega (il task di rete chiama `webStart` al collegamento); HTTP (solo redirect) parte insieme. La riga gialla del registro ora dice la causa vera e compare solo se HTTPS non parte con la rete pronta.
+- Modalita Thread: se la rete salvata ha lo stesso nome di quella scelta ma la scheda non e mai entrata con questi parametri e dopo 20 s non e collegata, si usa il codice di ingresso (il tetto di 1 minuto e la riga ATTENZIONE restano).
+- Registro di sicurezza: Thread comandato da `vsh` dice "(shell)", da uno script "(script <nome>)", da un'app "(app <nome>)" (prima "(app )").
+- Shell: `ip`, `ip a` stampano interfacce (lo, wlan0, ap0), stato, MAC e indirizzo IPv4 con il prefisso, come in una shell classica (prima il JSON grezzo; `wifi` resta in JSON). Sulla H2: "Questa scheda non ha il Wi-Fi".
+- Shell: `crash` suggerisce il programma giusto per il chip (`VOS_ADDR2LINE` del file di scheda: riscv32-esp-elf-addr2line su C3, C6, H2).
+- Shell: riga della seriale e della shell Bluetooth portata a 512 caratteri (prima 200), riga di conferma a 520.
+- Avviso del compilatore in `vos_funzioni_dev.cpp` (variabili forse non inizializzate): inizializzate.
+- Pagina di accesso: i campi stanno in un modulo vero (`form`, `name="username"` e `"password"`, invio con Invio o Entra), cosi il browser riconosce l'accesso; il modo di accesso (sfida con nonce e HMAC) non cambia.
+- Traduzione cinese di "Salti" corretta ("跳数", numero di salti di rete).
+- `webSospendi` e `webRiprendi` spostate senza cambiamenti in `vos_web_sonno.cpp` (vos_web.cpp sotto le 500 righe).
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/drivers/vos_drv_thread_cerca.cpp` (nuovo) | 122 | 0 | `drvThreadCercaAvvia`, `drvThreadCercaStato`, `drvThreadCercaLeggi`; interne `guidaAperta`, `cercaRete`, `nuovaRete`, `suRisposta` |
+| `VesevOS/src/drivers/vos_drv_thread.h` | 25 | 0 | `ThreadReteVista`, `ThreadCercaStato`, `ThreadCercaAvvio`, dichiarazioni |
+| `VesevOS/src/core/vos_thread_cerca.cpp` (nuovo) | 43 | 0 | `threadCercaAvvia`, `threadCercaEsito` |
+| `VesevOS/src/core/vos_thread.h` | 9 | 0 | dichiarazioni della ricerca |
+| `VesevOS/src/core/vos_thread_modo.cpp` | 8 | 1 | `avvia` |
+| `VesevOS/src/core/vos_crash.cpp`, `vos_crash.h` | 1+1 | 1+1 | `crashText` |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION 1.8.37) |
+| `VesevOS/src/boards/vos_board.h`, `vos_packages.h`, `vos_dipendenze.h`, 4 file di scheda | 3+3+3+4 | 0 | nessuna (VOS_BOARD_THREAD_CERCA, VOS_WITH_THREAD_CERCA) |
+| `VesevOS/src/packages/vos_funzioni_thread.cpp`, `.h` | 61+14 | 1 | nuova `bfThreadCercaReti`, `ThreadAppRete`; `chiSono`, `funzioniRegistraThread` |
+| `VesevOS/src/packages/vos_funzioni_api.cpp` | 3 | 0 | voce `thread_cerca_reti` |
+| `VesevOS/src/packages/vos_funzioni_dev.cpp` | 3 | 1 | `leggiNodo` |
+| `VesevOS/src/vos_wire.cpp` | 25 | 0 | nuove `thCercaAvvia`, `thCercaEsito` |
+| `VesevOS/src/interfaces/vos_web.cpp` | 26 | 26 | nuova `httpsAccendi`; `startHttps`, `webStart`, `startHttpRedirect` (ora `webx::`); tolte `webSospendi`, `webRiprendi` (spostate) |
+| `VesevOS/src/interfaces/vos_web_sonno.cpp` (nuovo) | 31 | 0 | `webSospendi`, `webRiprendi` (spostate da vos_web.cpp) |
+| `VesevOS/src/interfaces/vos_web_int.h` | 1 | 0 | dichiarazione di `webx::startHttpRedirect` |
+| `VesevOS/src/net/vos_net.cpp` | 1 | 1 | `netTask` |
+| `VesevOS/src/interfaces/vos_shell_net.cpp` | 33 | 1 | nuove `ipMostra`, `ipRigaInet`; comando `ip` |
+| `VesevOS/src/interfaces/vos_shell_cmdtab.cpp` | 1 | 1 | voce `ip` |
+| `VesevOS/src/interfaces/vos_shell.cpp`, `vos_shell_ble.cpp`, `vos_shell_ask.cpp` | 1+1+1 | 1+1+1 | nessuna (SER_LINE_MAX, RIGA_MAX, ASK_LINE_MAX) |
+| `web/src/body_top.html`, `js_accesso.js`, `style_pagine.css` | 11+5+1 | 9+5+1 | nuova `lInvia` (al posto di `lKey`) |
+| `tools/lang_src.json`, `tools/zh_cache.json` | 56+1 | 16+1 | 8 testi nuovi, 3 tolti, "Salti" in cinese |
+
+Generati: `web/index.html`, `VesevOS/src/*/vos_page.h`, `lang/*`, `core/vos_risorse_copie.h`, `docs/API.md`, `docs/API.en.md`.
+
+## 1.8.36 (non rilasciata, 27/11/2026) - Modalita Thread client e ponte (C6)
+
+- C6: nuova MODALITA THREAD PONTE. Dall'app thread-nat (versione 2) o dalla shell si salvano nome della rete, codice di ingresso e ponte verso internet (NAT64); al secondo OK la scheda si riavvia con Thread acceso e SENZA pagina web (niente HTTPS ne redirect HTTP; restano Wi-Fi, mDNS, ora e shell). Il firmware da solo accende Thread, entra nella rete come dispositivo (con il codice se la rete salvata non e quella scelta) e accende il ponte.
+- Vale l'ultima modalita anche dopo uno spegnimento. Dopo un crash o un watchdog la scheda riparte in modo normale e lo scrive nel registro.
+- La prima volta dopo la configurazione, se la scheda non entra nella rete entro 1 minuto (valore per scheda `VOS_THREAD_MODO_TETTO_MS`), scrive una riga ATTENZIONE con l'errore preciso (codice sbagliato, nessuna rete trovata, la rete non ha risposto, canale non ammesso, rete con un altro nome...) e si riavvia in modo normale.
+- Tasto BOOT: sulla C6 i 2 click entrano ed escono dalla modalita (azione nuova `thread-mode` di `btn`; senza parametri salvati: messaggio e nessun riavvio).
+- C6: DUE modalita Thread. CLIENT (app thread-client versione 2, oppure `vesevos-thread set client ...`): la scheda e solo un dispositivo della rete, senza ponte. PONTE (app thread-nat versione 2, oppure `vesevos-thread set ponte ...`): dispositivo e ponte NAT64 verso la rete di casa. Vale l'ultima modalita salvata; i 2 click dal modo normale rientrano nell'ultima.
+- Shell: comando nuovo `vesevos-thread [status|set <client|ponte> <codice|-> <rete>|on|off]`, solo Amministratore; `status` dice la modalita in uso e quella salvata.
+- C6: spente la finestra di ingresso lato rete (commissioner) e la creazione di una rete nuova (`VOS_BOARD_THREAD_FINESTRA 0`, `VOS_BOARD_THREAD_RETE_NUOVA 0`; codice non tolto) e `CONFIG_OPENTHREAD_COMMISSIONER=n` in `idf/sdkconfig.defaults.c6`: la C6 fa da ponte tra Thread e LAN ed entra in una rete gia fatta. L'ingresso con il codice (joiner) resta. Spazio liberato stimato: circa 4,7 KB di codice nostro (misura con gli stub, -Os) piu circa 5,4 KB della libreria del commissario (stima, da misurare con la build vera).
+- App: `thread_rete_nuova`, `thread_finestra_apri` e `thread_finestra_stato` ci sono su tutte le schede Thread; dove mancano (C6) le prime due danno un errore chiaro ("non presente su questa scheda") e la terza risponde "non presente su questa scheda": l'app thread-router sulla C6 lo mostra nella riga Esito invece di non partire.
+- App: funzioni nuove `thread_modo()`, `thread_modo_imposta(rete, codice, ponte)`, `thread_modo_entra()` (solo Amministratore; sulla H2 danno un errore chiaro).
+- Ingresso Thread: l'esito fallito ora dice il motivo in parole (codice sbagliato, nessuna rete aperta, nessuna risposta) oltre al numero.
+- Flag di scheda `VOS_BOARD_MODO_THREAD` (C6 = 1, altre 0) con le dipendenze in `vos_dipendenze.h` (Thread, ingresso, Wi-Fi, pagina).
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/core/vos_thread_modo.cpp` (nuovo) | 241 | 0 | `threadModoAvvio`, `threadModoTick`, `threadModoAttivo`, `threadModoLeggi`, `threadModoImposta`, `threadModoCambia`; interne `salvaStato`, `tocca`, `parametriPronti`, `fallito`, `segnaErrore`, `avvia`, `accendiPonte`, `attendi` |
+| `VesevOS/src/interfaces/vos_shell_thread.cpp` (nuovo) | 68 | 0 | `shThread`; interne `siNo`, `mostra`, `imposta`, `cambia` |
+| `VesevOS/src/core/vos_thread.h` | 33 | 2 | dichiarazioni della modalita, `ThreadModoInfo`; tolta la dichiarazione di `threadNomeReteValido` |
+| `VesevOS/src/core/vos_thread.cpp` | 1 | 0 | `threadTick` (chiama `threadModoTick`) |
+| `VesevOS/src/core/vos_thread_codice.h` | 16 | 1 | `threadNomeReteValido` (spostata qui, ora inline) |
+| `VesevOS/src/core/vos_thread_nuova.cpp` | 1 | 11 | tolta `threadNomeReteValido` (spostata) |
+| `VesevOS/src/core/vos_thread_ingresso.cpp` | 16 | 2 | `chiudi`, `threadIngressoTickDentro`; nuove `threadIngressoMotivo`, `erroreTesto` |
+| `VesevOS/src/core/vos_thread_int.h` | 1 | 0 | `threadIngressoMotivo` |
+| `VesevOS/src/core/vos_config.h`, `vos_config.cpp` | 2+3 | 0 | `cfgDefaults`, `cfgBtnAzioneDisponibile` (azione 5) |
+| `VesevOS/src/core/vos_config_import.cpp`, `vos_config_export.cpp` | 7+4 | 0 | chiavi `rete` e `ponte` della sezione thread |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION 1.8.36) |
+| `VesevOS/src/boards/vos_board.h`, `vos_board_c6_supermini.h`, `vos_packages.h`, `vos_dipendenze.h` | 7+3+3+17 | 1+1 | nessuna (VOS_BOARD_MODO_THREAD, VOS_THREAD_MODO_TETTO_MS, VOS_WITH_MODO_THREAD, VOS_BTN_FABBRICA_2 5 sulla C6) |
+| `VesevOS/src/packages/vos_funzioni_thread.h`, `.cpp` | 17+62 | 3 | `ThreadAppModo`, `threadAppOps` (nuova); nuove `bfThreadModo`, `bfThreadModoImposta`, `bfThreadModoEntra`, `argSiNo`, `modoPresente`; `funzioniRegistraThread` |
+| `VesevOS/src/packages/vos_btn.h`, `.cpp` | 6+16 | 1 | `BA_MODO_THREAD`, `btnModoCollega` (nuova), `modoThread` (nuova), `btnActName`, `run` |
+| `VesevOS/src/interfaces/vos_shell_int.h`, `_services`, `_roles`, `_cmdtab`, `_complete_data`, `_net` | 1+3+1+5+3+4 | 0+0+0+1+1+1 | `shCmdVesevos`; azione `thread-mode` di `btn` |
+| `VesevOS/src/vos_wire.cpp` | 27 | 0 | nuove `thModoLeggi`, `thModoImposta`, `thModoCambia`, `thModoTasto`; `vosWire` |
+| `VesevOS/src/vos_main.cpp` | 1 | 0 | `vosSetup` (chiama `threadModoAvvio`) |
+| `tools/lang_src.json` | 19 voci | 0 | testi nuovi in it/en/es/de/zh |
+
+Seconda parte (modalita client, finestra e rete nuova spente sulla C6):
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/interfaces/vos_shell_thread.cpp` | 9 | 7 | `mostra` (modalita in uso e salvata), `imposta` (`client|ponte` al posto di `nat64-on|nat64-off`) |
+| `VesevOS/src/interfaces/vos_shell_cmdtab.cpp`, `_complete_data.cpp`, `_roles.cpp`, `vos_shell_int.h` | 1+1+1+1 | 1+1+1+1 | nessuna (aiuto e completamento `client ponte`) |
+| `VesevOS/src/packages/vos_funzioni_thread.cpp` | 9 | 6 | `bfThreadReteNuova`, `bfThreadFinestraApri`, `bfThreadFinestraStato` (errore chiaro senza la primitiva), `funzioniRegistraThread` (sempre registrate) |
+| `VesevOS/src/packages/vos_funzioni_thread.h`, `vos_btn.h` | 1+1 | 1+1 | nessuna (commenti) |
+| `VesevOS/src/core/vos_thread.h` | 9 | 5 | nessuna (regole delle due modalita) |
+| `VesevOS/src/core/vos_thread_modo.cpp` | 3 | 3 | `threadModoAvvio` (la riga dice client o ponte) |
+| `VesevOS/src/boards/vos_board_c6_supermini.h` | 4 | 3 | nessuna (VOS_BOARD_THREAD_FINESTRA 0, VOS_BOARD_THREAD_RETE_NUOVA 0) |
+| `VesevOS/src/boards/vos_board.h`, `vos_packages.h`, `vos_dipendenze.h` | 1+1+2 | 1+1+1 | nessuna (commenti) |
+| `VesevOS/src/vos_wire.cpp` | 1 | 1 | nessuna (commento) |
+| `idf/sdkconfig.defaults.c6` (copia identica in `../idf`, `build/c6-porting/idf`, `build/h2-porting/idf`) | 7 | 4 | nessuna (`CONFIG_OPENTHREAD_COMMISSIONER=n`) |
+| `tools/lang_src.json` | 3 voci cambiate | 0 | testi di `vesevos-thread` |
+| `VesevOS/src/interfaces/vos_shell_thread.cpp` (correzione al link, main) | 1 | 1 | `shx::shThread` (era fuori dallo spazio dei nomi della shell) |
+
+Generati (non contati): `web/index.html`, `vos_page.h`, `lang/*`, `vos_risorse_copie.h`, `docs/API*.md`.
+
+## 1.8.35a (non rilasciata, 27/11/2026) - Soglie di memoria corrette
+
+- Thread: la RAM richiesta per accenderlo e ora per scheda. Sulla H2, che non ha la pagina, bastano 25 KB liberi e un blocco da 20 KB (prima 45 KB come sulla C6).
+- App: se l'app usa la memoria riservata all'avvio, il controllo chiede solo il suo contesto e 30 KB liberi dopo l'avvio.
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/boards/vos_board.h` | 8 | 0 | nessuna (VOS_THREAD_RAM_MINIMA, VOS_THREAD_BLOCCO_MINIMO) |
+| `VesevOS/src/boards/vos_board_h2_supermini.h` | 4 | 0 | nessuna (valori della H2) |
+| `VesevOS/src/core/vos_thread.cpp` | 3 | 2 | nessuna (THREAD_RAM_MINIMA, THREAD_BLOCCO_MINIMO dalla scheda) |
+| `VesevOS/src/packages/vos_funzioni.cpp` | 9 | 2 | `ramPerApp` |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION) |
+
+## 1.8.35 (non rilasciata) - Memoria e Thread da shell
+
+- C3, C6 e H2: lo stack del motore delle app (12 KB sulla C6) e la memoria della prima app (20 KB) si prendono una volta all'avvio, prima di Wi-Fi, pagina e Thread, e non si restituiscono piu. Avviare la prima app non spezza piu il blocco di RAM libera piu grande; il controllo della RAM prima dell'avvio non conta cio che e gia riservato. Le app successive si prendono la loro memoria come prima. S3 invariata (PSRAM). Interruttore per scheda `VOS_BOARD_RISERVA_APP`.
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/boards/vos_board.h` | 3 | 0 | nessuna (VOS_BOARD_RISERVA_APP, di fabbrica 0) |
+| `VesevOS/src/boards/vos_board_c3_supermini.h`, `_c6_`, `_h2_` | 1+1+1 | 0 | nessuna (VOS_BOARD_RISERVA_APP 1) |
+| `VesevOS/src/boards/vos_packages.h` | 3 | 0 | nessuna (VOS_WITH_RISERVA_APP) |
+| `VesevOS/src/boards/vos_dipendenze.h` | 8 | 0 | nessuna (richiede VOS_WITH_FUNZIONI e niente PSRAM) |
+| `VesevOS/src/drivers/vos_drv_task.h` | 9 | 0 | `drvTaskRiservatoCrea`, `drvTaskRiservatoAvvia`, `drvTaskRiservatoLibero` (nuove) |
+| `VesevOS/src/drivers/vos_drv_task.cpp` (nuovo) | 61 | 0 | le tre funzioni sopra e `ciclo` |
+| `VesevOS/src/drivers/vos_drv_heap.h` | 1 | 0 | `drvPoolAzzera` (nuova) |
+| `VesevOS/src/drivers/vos_drv_heap.cpp` | 10 | 2 | `drvPoolCrea`; nuova `drvPoolAzzera` |
+| `VesevOS/src/packages/vos_funzioni.cpp` | 36 | 54 | `runTask` diventa `turno` (ritorna invece di cancellare il task); nuove `runTask`, `avviaMotore`, `funzioniRiservaAvvio`; `startRun`, `costoApp`, `ramPerApp`, `funzioniAvviaApp`; coda degli script spostata |
+| `VesevOS/src/packages/vos_funzioni_scripts.cpp` | 43 | 0 | spostate senza cambiarle da vos_funzioni.cpp (limite di 500 righe): `qPop` (ora non piu static), `qClear`, `funzioniAccoda` |
+| `VesevOS/src/packages/vos_funzioni_mem.cpp` | 50 | 3 | `funzioniPoolCrea`, `funzioniPoolCancella`; nuove `funzioniPoolRiserva`, `funzioniPoolRiservaLibera`, `prendiRiserva` |
+| `VesevOS/src/packages/vos_funzioni_int.h` | 3 | 0 | dichiarazioni di `qPop`, `funzioniPoolRiserva`, `funzioniPoolRiservaLibera` |
+| `VesevOS/src/packages/vos_funzioni.h` | 3 | 1 | `funzioniRiservaAvvio` (dichiarazione e versione vuota), commento di FUNZIONI_STACK_DIM |
+| `VesevOS/src/vos_main.cpp` | 1 | 0 | `vosSetup` (chiama `funzioniRiservaAvvio` dopo `funzioniServizioInit`) |
+| `tools/stub/freertos/FreeRTOS.h` | 4 | 0 | stub di `xTaskCreateStaticPinnedToCore`, `ulTaskNotifyTake`, `xTaskNotifyGive`, `StaticTask_t` |
+
+## 1.8.34c (non rilasciata, 27/11/2026) - Correzione della memoria delle app
+
+- Corretto un crash all'avvio delle app (per esempio thread-client sulla C6): ingrandendo un blocco di memoria dell'app si poteva scrivere oltre il suo bordo; ora il ridimensionamento lo fa sempre il gestore della memoria del pool.
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/packages/vos_funzioni_mem.cpp` | 5 | 2 | `poolRialloca` |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION) |
+
+## 1.8.34b (non rilasciata, 27/11/2026) - Memoria propria per ogni app
+
+- Ogni app riceve all'avvio un blocco di memoria tutto suo (20 KB su C3, C6 e H2; 64 KB in PSRAM sulla S3) e lo restituisce intero quando finisce: la RAM resta in pezzi grandi anche dopo molte app avviate e fermate.
+- Se un'app usa tutta la sua memoria si ferma con il messaggio "memoria dell'app esaurita"; le altre app continuano.
+- Il controllo della RAM prima di avviare un'app usa la memoria vera che l'app riserva, non piu una stima.
+- C6: lo stack del motore delle funzioni scende da 20 a 12 KB, piu RAM libera per le app e per la rete Thread. Su questa scheda `scarica()` (HTTPS) da app e script risponde con un messaggio chiaro.
+- Messaggi nuovi tradotti in italiano, inglese, spagnolo e tedesco (bozza in cinese).
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION) |
+| `VesevOS/src/boards/vos_board.h` | 14 | 0 | nessuna (VOS_PILA_FUNZIONI, VOS_MEMORIA_APP con controllo dei limiti) |
+| `VesevOS/src/boards/vos_board_c6_supermini.h` | 4 | 0 | nessuna (VOS_PILA_FUNZIONI 12288) |
+| `VesevOS/src/boards/vos_board_s3_supermini.h` | 3 | 0 | nessuna (VOS_MEMORIA_APP 65536) |
+| `VesevOS/src/drivers/vos_drv_heap.h` | 12 | 0 | `drvPoolCrea`, `drvPoolAlloca`, `drvPoolRialloca`, `drvPoolLibera`, `drvPoolDimBlocco`, `drvPoolLibero`, `drvPoolCancella` (nuove) |
+| `VesevOS/src/drivers/vos_drv_heap.cpp` | 49 | 0 | le sette funzioni del pool (nuove) |
+| `VesevOS/src/packages/vos_funzioni.h` | 4 | 1 | nessuna (FUNZIONI_STACK_DIM per scheda, FUNZIONI_PILA_HTTPS, FUNZIONI_MEMORIA_APP) |
+| `VesevOS/src/packages/vos_funzioni_int.h` | 5 | 0 | `funzioniPoolCrea`, `funzioniPoolCancella` (nuove), campo `pool` di MemoriaFunzioni |
+| `VesevOS/src/packages/vos_funzioni_mem.cpp` | 57 | 9 | `vos_funzioni_alloca`, `vos_funzioni_libera`, `vos_funzioni_rialloca`, `funzioniLiberaTutto`; nuove `funzioniPoolCrea`, `funzioniPoolCancella`, `poolAlloca`, `poolLibera`, `poolRialloca` |
+| `VesevOS/src/packages/vos_funzioni.cpp` | 12 | 1 | `ramPerApp`, `funzioniAvviaApp`; nuova `costoApp` |
+| `VesevOS/src/packages/vos_funzioni_app.cpp` | 7 | 1 | `libera`, `chiudi` |
+| `VesevOS/src/packages/vos_funzioni_https.cpp` | 5 | 0 | `bfScarica` |
+| `VesevOS/src/packages/vos_funzioni_scripts.cpp` | 1 | 2 | nessuna (include) |
+| `tools/stub/multi_heap.h` | 10 | 0 | stub nuovo per i controlli sul computer |
+| `tools/lang_src.json` | 32 | 0 | 4 testi nuovi |
+
+## 1.8.34a (non rilasciata, 27/11/2026) - Meno RAM occupata sulla C6
+
+- C6: buffer Wi-Fi di ricezione dinamici da 32 a 16 (valore "Default" della guida Espressif): picchi di RAM piu bassi e meno frammentazione.
+- C6: blocchi della libreria C, eventi da interruzione e funzioni dell'heap spostati da IRAM a flash: sulla C6 IRAM e heap sono la stessa memoria.
+
+| File | +righe | -righe | Funzioni |
+|---|---|---|---|
+| `idf/sdkconfig.defaults.c6` | 13 | 0 | nessuna (configurazione: ESP_WIFI_DYNAMIC_RX_BUFFER_NUM, LIBC_LOCKS_PLACE_IN_IRAM, ESP_EVENT_POST_FROM_IRAM_ISR, HEAP_PLACE_FUNCTION_INTO_FLASH) |
+| `VesevOS/src/core/vos_common.h` | 1 | 1 | nessuna (VOS_VERSION) |
+
+## 1.8.34 (non rilasciata, 27/11/2026) - Thread, ponte e piu app insieme
+
+Comprende le versioni di sviluppo 1.8.31-1.8.33b (porting H2 e Thread).
+- Nuova scheda: ESP32-H2 (solo seriale, senza Wi-Fi); `lscpu` e `cpu info` scrivono "ESP32-H2".
+- Rete Thread su C6 e H2 come primitive per le app: crea una rete con un nome scelto, finestra di ingresso con il codice, elenco dei dispositivi con capo e ponte (`thread_dispositivi()`).
+- Ponte Thread verso il Wi-Fi con NAT64 sulla C6 (`thread_ponte_on/off/stato`), spento di fabbrica, solo Amministratore; per fare spazio il WPS e spento sulla C6.
+- Piu app avviate insieme, a turni sullo stesso motore; rifiuto chiaro se manca RAM, se una risorsa e gia usata o se si raggiunge il limite. Limitatore nella pagina App e con `app limit [N]` (di fabbrica senza limite); `app out [nome]`.
+- Controlli nuovi delle app: "info" (riga di testo) e "radar" (mappa della rete).
+- Thread si accende solo se restano almeno 45 KB di RAM e di blocco libero; sulla C6 il buffer TLS in ingresso e di 8 KB, come C3 e H2.
+- Pagina: standard Wi-Fi negoziato (per esempio Wi-Fi 6), logo centrato sulla colonna azzurra, righe "info" leggibili.
+
+### Dettaglio delle modifiche al codice (dal commit b46a627, versione 1.8.31)
+
+| File | Stato | +righe | -righe | Funzioni toccate |
+|---|---|---|---|---|
+| `VesevOS/src/boards/vos_board.h` | cambiato | 12 | 3 |  |
+| `VesevOS/src/boards/vos_board_c3_supermini.h` | cambiato | 4 | 2 |  |
+| `VesevOS/src/boards/vos_board_c6_supermini.h` | cambiato | 7 | 3 |  |
+| `VesevOS/src/boards/vos_board_h2_supermini.h` | cambiato | 5 | 2 |  |
+| `VesevOS/src/boards/vos_board_s3_supermini.h` | cambiato | 4 | 2 |  |
+| `VesevOS/src/boards/vos_dipendenze.h` | cambiato | 29 | 4 |  |
+| `VesevOS/src/boards/vos_packages.h` | cambiato | 11 | 3 |  |
+| `VesevOS/src/core/vos_common.h` | cambiato | 1 | 1 |  |
+| `VesevOS/src/core/vos_config.cpp` | cambiato | 19 | 5 | `cfgBtnAzioneDisponibile`, `cfgBtnFabbrica`, `cfgDefaults` |
+| `VesevOS/src/core/vos_config.h` | cambiato | 6 | 0 | `cfgDefaults` |
+| `VesevOS/src/core/vos_config_export.cpp` | cambiato | 2 | 1 | `cfgExport` |
+| `VesevOS/src/core/vos_config_import.cpp` | cambiato | 14 | 5 | `applyKey`, `cfgImport` |
+| `VesevOS/src/core/vos_hooks.h` | cambiato | 1 | 0 |  |
+| `VesevOS/src/core/vos_risorse_avviso.cpp` | cambiato | 4 | 1 | `segnala`, `prossimo`, `riassunto`, `risorseProblema` |
+| `VesevOS/src/core/vos_risorse_file.cpp` | cambiato | 6 | 0 | `risNomeNotoFw`, `risFileServe` |
+| `VesevOS/src/core/vos_risorse_file.h` | cambiato | 2 | 0 |  |
+| `VesevOS/src/core/vos_thread.cpp` | cambiato | 16 | 3 | `threadCanaleAmmesso`, `threadAccendiDentro`, `threadIndirizzi`, `threadNomeRete`, `threadFinestraTickDentro` |
+| `VesevOS/src/core/vos_thread.h` | cambiato | 35 | 6 | `threadIndirizzi`, `threadIngressoInCorso`, `threadFinestraStato`, `threadDispositivi`, `threadFinestraAnnulla` |
+| `VesevOS/src/core/vos_thread_int.h` | cambiato | 1 | 0 | `threadCanaleAmmesso` |
+| `VesevOS/src/core/vos_thread_nomi.cpp` | cambiato | 3 | 3 |  |
+| `VesevOS/src/core/vos_thread_nomi.h` | cambiato | 2 | 2 |  |
+| `VesevOS/src/core/vos_thread_nuova.cpp` | nuovo | 71 | 0 | `threadNomeReteValido`, `permessaDentro`, `threadReteNuova` |
+| `VesevOS/src/core/vos_thread_ponte.cpp` | nuovo | 81 | 0 | `permessoDentro`, `threadPonteAccendi`, `threadPonteSpegni`, `threadPonteStato` |
+| `VesevOS/src/core/vos_thread_rete.cpp` | cambiato | 24 | 7 | `collegata`, `threadDispositivi`, `threadQuestaScheda`, `threadNomeLeggi`, `threadFinestraAnnulla`, `threadReteTickDentro` |
+| `VesevOS/src/core/vos_updorder.cpp` | cambiato | 5 | 0 | `updOutcomeBoot` |
+| `VesevOS/src/drivers/vos_drv_ip6_rotta.cpp` | cambiato | 37 | 7 | `applicaDns`, `gatewayFisso`, `interfacciaFissa`, `__wrap_lwip_hook_nd6_get_gw`, `__wrap_lwip_hook_ip6_route`, `lwip_hook_nd6_get_gw`, `lwip_hook_ip6_route` |
+| `VesevOS/src/drivers/vos_drv_sys.cpp` | cambiato | 1 | 0 | `drvChipModel` |
+| `VesevOS/src/drivers/vos_drv_task.h` | cambiato | 3 | 0 | `drvTaskCreate` |
+| `VesevOS/src/drivers/vos_drv_thread.cpp` | cambiato | 24 | 1 | `drvThreadAvvia`, `drvThreadFerma`, `drvThreadIndirizzi`, `drvThreadNomeRete` |
+| `VesevOS/src/drivers/vos_drv_thread.h` | cambiato | 41 | 3 | `drvThreadIndirizzi`, `drvThreadIngressoEsito`, `drvThreadFinestraEntrati`, `drvThreadDispositivi`, `drvThreadFinestraTogli` |
+| `VesevOS/src/drivers/vos_drv_thread_nuova.cpp` | nuovo | 43 | 0 | `canaleNellaMaschera`, `drvThreadReteNuova` |
+| `VesevOS/src/drivers/vos_drv_thread_ponte.cpp` | nuovo | 75 | 0 | `prefissoInTesto`, `drvThreadPonteAvvia`, `drvThreadPonteFerma`, `drvThreadPonteInfo` |
+| `VesevOS/src/drivers/vos_drv_thread_rete.cpp` | cambiato | 43 | 3 | `copiaExt`, `offreRotta`, `eCapo`, `drvThreadDispositivi`, `drvThreadQuestaScheda` |
+| `VesevOS/src/drivers/vos_drv_wifi.cpp` | cambiato | 16 | 0 | `drvWifiRssi`, `drvWifiStandard` |
+| `VesevOS/src/drivers/vos_drv_wifi.h` | cambiato | 3 | 0 | `drvWifiRssi` |
+| `VesevOS/src/drivers/vos_drv_wifi_assente.cpp` | cambiato | 1 | 0 | `drvWifiRssi` |
+| `VesevOS/src/interfaces/vos_shell.cpp` | cambiato | 12 | 0 | `shellWelcome` |
+| `VesevOS/src/interfaces/vos_shell_admin.cpp` | cambiato | 4 | 3 | `shCmdAdmin` |
+| `VesevOS/src/interfaces/vos_shell_int.h` | cambiato | 2 | 1 | `shStartScript` |
+| `VesevOS/src/interfaces/vos_shell_net.cpp` | cambiato | 6 | 1 | `shCmdNet` |
+| `VesevOS/src/interfaces/vos_shell_run.cpp` | cambiato | 15 | 0 | `shStartApp`, `shAppLimit` |
+| `VesevOS/src/interfaces/vos_web.cpp` | cambiato | 2 | 5 | `routesCore`, `routes` |
+| `VesevOS/src/interfaces/vos_web_app.cpp` | cambiato | 15 | 0 | `routesApp` |
+| `VesevOS/src/interfaces/vos_web_int.h` | cambiato | 0 | 3 | `routesCoproc` |
+| `VesevOS/src/interfaces/vos_web_thread.cpp` | tolto | 0 | 169 |  |
+| `VesevOS/src/interfaces/vos_web_thread.h` | tolto | 0 | 40 |  |
+| `VesevOS/src/net/vos_net.cpp` | cambiato | 1 | 0 | `netStatusJson` |
+| `VesevOS/src/packages/vos_aggiorna.cpp` | cambiato | 2 | 0 | `installaDaSolo` |
+| `VesevOS/src/packages/vos_app.cpp` | cambiato | 33 | 19 | `pageLine`, `appParse`, `kindName`, `appStart`, `appStop`, `appSet`, `appStateJson`, `appRunText` |
+| `VesevOS/src/packages/vos_app.h` | cambiato | 6 | 5 | `appInfoJson`, `appStateJson` |
+| `VesevOS/src/packages/vos_app_rt.cpp` | cambiato | 192 | 37 | `ringPush`, `trova`, `togli`, `rtFree`, `rtLoaded`, `rtAttiva`, `rtInit`, `find`, `rtGet`, `rtSetApp`, `rtPop`, `rtSetWeb` ... |
+| `VesevOS/src/packages/vos_app_rt.h` | cambiato | 29 | 9 | `rtNameIs`, `rtSetApp`, `rtPop` |
+| `VesevOS/src/packages/vos_btn.cpp` | cambiato | 1 | 5 | `btnActName` |
+| `VesevOS/src/packages/vos_drvcmd.cpp` | cambiato | 3 | 3 | `drvCmdRun` |
+| `VesevOS/src/packages/vos_func.cpp` | cambiato | 15 | 12 | `funcRoleRead`, `funcSet`, `funcJson` |
+| `VesevOS/src/packages/vos_func.h` | cambiato | 2 | 1 | `funcRoleRead`, `funcSet` |
+| `VesevOS/src/packages/vos_funzioni.cpp` | cambiato | 165 | 164 | `obsHook`, `bfSleep`, `useHas`, `prepGlobals`, `registraFunzioni`, `funzioniPreparaVm`, `cleanNameTo`, `funzioniInizioTurno`, `funzioniChiudi`, `loadScript`, `runTask`, `startRun` ... |
+| `VesevOS/src/packages/vos_funzioni.h` | cambiato | 30 | 11 | `funzioniNomeValido`, `funzioniArgomentiOk`, `funzioniUltimaEApp`, `funzioniFerma` |
+| `VesevOS/src/packages/vos_funzioni_api.cpp` | cambiato | 19 | 1 |  |
+| `VesevOS/src/packages/vos_funzioni_app.cpp` | nuovo | 402 | 0 | `funzioniAppUsaLed`, `trovaViva`, `conflitto`, `libera`, `funzioniAppRiserva`, `funzioniAppPronta`, `funzioniAppTogli`, `attiva`, `appHas`, `appCall`, `chiudi`, `avvia` ... |
+| `VesevOS/src/packages/vos_funzioni_ble.cpp` | cambiato | 1 | 4 | `funzioniBleSmista` |
+| `VesevOS/src/packages/vos_funzioni_data.cpp` | cambiato | 5 | 6 | `bfDataDir`, `bfDataWrite`, `bfDataRead`, `bfDataRm`, `funzioniRegistraDati` |
+| `VesevOS/src/packages/vos_funzioni_dev.cpp` | cambiato | 113 | 9 | `bfDevGet`, `prendiChiave`, `leggiTesto`, `leggiNumero`, `leggiSiNo`, `leggiNodo`, `radarDaLista`, `bfDevSet`, `pwmDo`, `bfPwm`, `cntDo`, `funzioniRegistraContatore` ... |
+| `VesevOS/src/packages/vos_funzioni_hw.cpp` | cambiato | 4 | 5 | `drvArg`, `needAdmin`, `funzioniRegistraHw` |
+| `VesevOS/src/packages/vos_funzioni_int.h` | cambiato | 63 | 5 | `qClear`, `migrateOld` |
+| `VesevOS/src/packages/vos_funzioni_mem.cpp` | cambiato | 38 | 36 | `funzioniLiberaTutto` |
+| `VesevOS/src/packages/vos_funzioni_scripts.cpp` | cambiato | 79 | 28 | `cleanNameTo`, `funzioniAppInEsecuzione`, `funzioniAvvia`, `addLong`, `aspettaFine`, `funzioniUscitaAppJson`, `funzioniFerma`, `funzioniFermaApp`, `funzioniFermaTutto`, `listCb`, `funzioniStatoJson`, `funzioniTestoUscita` ... |
+| `VesevOS/src/packages/vos_funzioni_sd.cpp` | cambiato | 5 | 5 | `needAdmin`, `bfSdRead`, `funzioniRegistraSd` |
+| `VesevOS/src/packages/vos_funzioni_svc.cpp` | cambiato | 20 | 4 | `imposta`, `funzioniAppImpostaLimite`, `svcStop`, `svcJson` |
+| `VesevOS/src/packages/vos_funzioni_thread.cpp` | cambiato | 142 | 0 | `bfThreadIndirizzi`, `bfThreadReteNome`, `bfThreadDispositivi`, `bfThreadDataset`, `bfThreadReteNuova`, `bfThreadCodice`, `bfThreadFinestraApri`, `bfThreadFinestraStato`, `bfThreadPonteStato`, `bfThreadPonteOn`, `bfThreadPonteOff`, `funzioniRegistraThread` |
+| `VesevOS/src/packages/vos_funzioni_thread.h` | cambiato | 39 | 0 |  |
+| `VesevOS/src/packages/vos_prog.cpp` | cambiato | 41 | 17 | `kindChar`, `infoFunzioni`, `progRunning`, `progStop`, `progRestart`, `progUsaFunzionalita`, `progFermaFunzionalita` |
+| `VesevOS/src/packages/vos_prog_boot.cpp` | cambiato | 10 | 3 | `elencoDaAvviare`, `occupato`, `taskAvvio` |
+| `VesevOS/src/packages/vos_rec.cpp` | cambiato | 52 | 24 | `sampleLocked`, `giro`, `task`, `avviaTaskLocked`, `recBegin`, `recAccendi`, `recSet` |
+| `VesevOS/src/packages/vos_rec.h` | cambiato | 2 | 1 |  |
+| `VesevOS/src/packages/vos_rules.cpp` | cambiato | 17 | 1 | `doGpio`, `regolaFermaApp`, `doAction` |
+| `VesevOS/src/vos_wire.cpp` | cambiato | 99 | 2 | `thUdpRicevi`, `thReteNuova`, `thCodiceImposta`, `thFinestraApri`, `thCopiaVicino`, `thVicini`, `thPonteStato`, `thPonteAssente`, `vosWire` |
+| `VesevOS/src/vos_wire.h` | cambiato | 0 | 1 | `vosWire` |
+| `VesevOS/src/vos_wire_thread.cpp` | tolto | 0 | 116 |  |
+| `idf/main/CMakeLists.txt` | cambiato | 7 | 0 |  |
+| `idf/sdkconfig.defaults.c6` | cambiato | 22 | 5 |  |
+| `idf/sdkconfig.defaults.h2` | cambiato | 5 | 0 |  |
+| `tools/api_notes.txt` | cambiato | 4 | 9 |  |
+| `tools/api_routes.txt` | cambiato | 2 | 7 |  |
+| `tools/data/manuale_src.txt` | cambiato | 7 | 1 |  |
+| `tools/data/versioni_risorse.txt` | cambiato | 1 | 1 |  |
+| `tools/lang_src.json` | cambiato | 408 | 376 |  |
+| `tools/stub/esp_chip_info.h` | cambiato | 1 | 1 |  |
+| `tools/stub/esp_openthread_border_router.h` | nuovo | 9 | 0 |  |
+| `tools/stub/esp_wifi.h` | cambiato | 2 | 0 | `esp_wifi_sta_get_ap_info` |
+| `web/src/ORDINE.txt` | cambiato | 1 | 1 |  |
+| `web/src/js_app.js` | cambiato | 35 | 2 | `apLoad`, `apRunPoll`, `apCtl`, `apState`, `apSl`, `apLimLoad`, `apLimHint`, `apLimSave` |
+| `web/src/js_app_radar.js` | nuovo | 125 | 0 | `radQual`, `radCtl`, `radLegenda`, `radPosizioni`, `radRuoli`, `radDisegna`, `radTabella`, `apRadar` |
+| `web/src/js_guida.js` | cambiato | 8 | 2 | `setupDraw`, `suScan`, `suWpsPresente` |
+| `web/src/js_prog.js` | cambiato | 8 | 7 | `fnDraw` |
+| `web/src/js_thread.js` | tolto | 0 | 224 |  |
+| `web/src/js_voci.js` | cambiato | 0 | 1 |  |
+| `web/src/js_wifi.js` | cambiato | 11 | 0 | `fillNet`, `wifiStd` |
+| `web/src/pagine_programmi.html` | cambiato | 10 | 2 |  |
+| `web/src/pagine_rete.html` | cambiato | 1 | 41 |  |
+| `web/src/style.css` | cambiato | 1 | 1 |  |
+| `web/src/style_pagine.css` | cambiato | 32 | 0 |  |
+
+Totale: 102 file, +3038 / -1504 righe. Generati (senza conteggio): `VesevOS/src/core/vos_risorse_copie.h`, `docs/API.en.md`, `docs/API.md`, `lang/de.vld`, `lang/de.vlp`, `lang/en.vld`, `lang/en.vlp`, `lang/es.vld`, `lang/es.vlp`, `lang/zh.vld`, `lang/zh.vlp`, `web/index.html`
+
 ## 1.8.30k (rilasciata il 22/11/2026) - Cinque schede, sonno profondo
 
 - Nuova scheda: ESP32-C3, oltre a ESP32-S3 e ESP32-C6.

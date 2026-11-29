@@ -33,6 +33,32 @@
 #define VOS_HAS_WIFI         1
 #define VOS_HAS_TEMP_SENSOR  1
 
+// ---- memoria di ogni app (1.8.34b): il blocco dell'app va in PSRAM, quindi il tetto pieno di 64 KB non pesa sulla RAM interna ----
+#define VOS_MEMORIA_APP      65536
+
+// ---- funzioni di fabbrica di questa scheda (regola del 26/11/2026: ogni funzione ha il suo valore qui, mai calcolato da altre;
+//      prerequisiti in vos_dipendenze.h). PWM, contatore e LED a colori a mano hanno le loro righe piu sotto ----
+#define VOS_BOARD_BLE            1   // Bluetooth dei programmi
+#define VOS_BOARD_BLE_SERIALE    1   // shell via Bluetooth
+#define VOS_BOARD_MQTT           1   // client MQTT
+#define VOS_BOARD_MESH           0   // ESP-NOW tra schede: spenta su tutte le schede (decisione dell utente del 26/11/2026, "inutile")
+#define VOS_BOARD_SD             1   // microSD (modulo SPI)
+#define VOS_BOARD_WPS            1   // WPS
+#define VOS_BOARD_RFKILL         1   // rfkill: Wi-Fi di casa, hotspot e Bluetooth si bloccano uno per uno
+#define VOS_BOARD_WEB            1   // server web
+#define VOS_BOARD_CLIENT_HTTPS   1   // client HTTPS
+#define VOS_BOARD_802154         0   // niente radio 802.15.4
+#define VOS_BOARD_THREAD         0   // niente rete Thread
+#define VOS_BOARD_THREAD_INGRESSO 0  // niente ingresso Thread
+#define VOS_BOARD_THREAD_FINESTRA 0  // niente finestra di ingresso Thread
+#define VOS_BOARD_THREAD_RETE 0  // niente primitive della rete Thread
+#define VOS_BOARD_THREAD_RETE_NUOVA 0  // niente rete Thread nuova
+#define VOS_BOARD_THREAD_MAPPA   0   // niente mappa Thread
+#define VOS_BOARD_THREAD_CERCA   0   // niente Thread
+#define VOS_BTN_FABBRICA_4       0   // tasto BOOT, 4 click: libero (lo usano gli script)
+#define VOS_BOARD_ULP_SOGLIE     1   // soglie del coprocessore ULP-RISC-V
+#define VOS_BOARD_ELF            1   // moduli ELF (caricatore solo S3)
+
 // ---- LED e tasto ----
 #define VOS_PIN_LED_RGB   48            // LED WS2812 integrato
 #define VOS_LED_TYPE      "WS2812"

@@ -330,3 +330,13 @@ void sysSleep() {
   drvDelayMs(100);
   drvSonnoProfondo(0, false);
 }
+
+// Radio che il chip ha davvero, come bit RB_* di rfkill (core/vos_config.h): il Wi-Fi porta con se Wi-Fi di casa, hotspot ed ESP-NOW.
+uint8_t sysRadioChip() {
+  uint32_t r = drvChipRadio();
+  uint8_t bit = 0;
+  if (r & DRV_RADIO_WIFI) bit |= RB_WIFI | RB_HOTSPOT | RB_ESPNOW;
+  if (r & DRV_RADIO_BLE)  bit |= RB_BLUETOOTH;
+  if (r & DRV_RADIO_154)  bit |= RB_THREAD;
+  return bit;
+}

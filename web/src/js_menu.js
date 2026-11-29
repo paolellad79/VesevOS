@@ -3,6 +3,7 @@ function canSee(id){
   if(AUTH&&AUTH.pk&&AUTH.pk[id]===0)return false;
   var v=voceDi(id);
   if(v&&v.bordo&&!BDV[id])return false;
+  if(v&&v.pk&&!(AUTH&&AUTH.pk&&AUTH.pk[v.pk]))return false;
   return ROLE>=(TMIN[id]||0)
 }
 

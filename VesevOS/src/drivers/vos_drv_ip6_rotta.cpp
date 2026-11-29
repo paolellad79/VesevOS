@@ -74,23 +74,53 @@ void applicaDns(void*) {
 
 }  // namespace
 
-// Ganci di lwIP (definizioni "forti": prendono il posto di quelle deboli di IDF, vedi lwip_default_hooks.c).
-extern "C" {
-
-const ip6_addr_t* lwip_hook_nd6_get_gw(struct netif* netif, const ip6_addr_t* dest) {
-  (void)dest;
+// Gateway IPv6 fisso: le due risposte, usate dai ganci di lwIP qui sotto.
+static const ip6_addr_t* gatewayFisso(struct netif* netif) {
   if (!g_gwAttivo || netif_get_index(netif) != g_gwIndice) return NULL;
   return &g_gw;
 }
 
-struct netif* lwip_hook_ip6_route(const ip6_addr_t* src, const ip6_addr_t* dest) {
-  (void)src;
-  (void)dest;
+static struct netif* interfacciaFissa() {
   if (!g_gwAttivo) return NULL;
   struct netif* nif = netif_get_by_index((uint8_t)g_gwIndice);
   if (nif && netif_is_up(nif) && netif_is_link_up(nif)) return nif;
   return NULL;
 }
+
+extern "C" {
+
+#if CONFIG_OPENTHREAD_BORDER_ROUTER
+// Con il ponte Thread la libreria di Espressif (libopenthread_br.a) definisce gli stessi due ganci (tabella delle rotte verso la rete
+// Thread). Il linker manda le chiamate di lwIP ai nostri __wrap_ (opzione --wrap in idf/main/CMakeLists.txt): prima risponde il ponte
+// (__real_, le sue rotte), poi il gateway fisso. Nell'ordine opposto il gateway fisso manderebbe sul Wi-Fi anche i pacchetti per la
+// rete Thread, perche lwIP chiama il gancio delle rotte prima di guardare le reti delle interfacce (ip6_route in lwip/src/core/ipv6/ip6.c).
+const ip6_addr_t* __real_lwip_hook_nd6_get_gw(struct netif* netif, const ip6_addr_t* dest);
+struct netif* __real_lwip_hook_ip6_route(const ip6_addr_t* src, const ip6_addr_t* dest);
+
+const ip6_addr_t* __wrap_lwip_hook_nd6_get_gw(struct netif* netif, const ip6_addr_t* dest) {
+  const ip6_addr_t* gw = __real_lwip_hook_nd6_get_gw(netif, dest);
+  if (gw) return gw;
+  return gatewayFisso(netif);
+}
+
+struct netif* __wrap_lwip_hook_ip6_route(const ip6_addr_t* src, const ip6_addr_t* dest) {
+  struct netif* nif = __real_lwip_hook_ip6_route(src, dest);
+  if (nif) return nif;
+  return interfacciaFissa();
+}
+#else
+// Ganci di lwIP (definizioni "forti": prendono il posto di quelle deboli di IDF, vedi lwip_default_hooks.c).
+const ip6_addr_t* lwip_hook_nd6_get_gw(struct netif* netif, const ip6_addr_t* dest) {
+  (void)dest;
+  return gatewayFisso(netif);
+}
+
+struct netif* lwip_hook_ip6_route(const ip6_addr_t* src, const ip6_addr_t* dest) {
+  (void)src;
+  (void)dest;
+  return interfacciaFissa();
+}
+#endif
 
 }  // extern "C"
 

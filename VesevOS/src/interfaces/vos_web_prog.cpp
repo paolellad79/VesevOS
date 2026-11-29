@@ -5,6 +5,7 @@
 // le Funzionalita (Sistema) e l'avvio automatico (pannello Avvio). Tutto passa dalle funzioni di packages/vos_prog.h e vos_func.h, le stesse
 // della shell. Operatore: legge. Admin: ferma, avvia, riavvia, accende e spegne, concede e toglie.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../packages/vos_prog.h"
 #include "../packages/vos_func.h"
 #include "../packages/vos_prog_data.h"
@@ -84,3 +85,5 @@ void routesProg(PsychicHttpServer* S, bool sec) {
     return sendJson(s, j);
   });
 }
+
+#endif  // VOS_WITH_WEB

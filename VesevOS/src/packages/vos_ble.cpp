@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later (licenza commerciale alternativa: vedi COMMERCIAL.md)
 // Copyright (C) 2026 Domenico Paolella
 // VesevOS - vos_ble.cpp
-// STRATO 6 (packages): ciclo di vita e politica del Bluetooth. La radio sta in vos_drv_ble; le funzioni dei programmi in vos_ble_app.cpp.
-// Il Bluetooth non parte mai da solo: lo chiede un programma VesevOS con il permesso ble (bleAppOn) e lo avvia bleTick (ciclo principale),
-// cosi la radio non viene inizializzata dal task del programma.
+// STRATO 6 (packages): ciclo di vita e politica del Bluetooth. La radio sta in vos_drv_ble; le funzioni dei programmi in vos_ble_app.cpp;
+// la shell via Bluetooth in vos_ble_shell.cpp.
+// Il Bluetooth non parte mai da solo: lo chiede un programma VesevOS con il permesso ble (bleAppOn) o la shell (finestra dei 3 click
+// o servizio acceso dall'Admin), e lo avvia bleTick (ciclo principale), cosi la radio non viene inizializzata dal task del programma.
+// Chi arriva prima tiene il Bluetooth: un programma non lo toglie alla shell e la shell non lo toglie a un programma.
 #include "vos_ble_int.h"
+#include "vos_ble_shell.h"
 #include "../core/vos_eventbus.h"
-#include "../core/vos_config.h"
-#include "../core/vos_log.h"
-#include "../core/vos_i18n.h"
-#include "../core/vos_audit.h"
 #include "../core/vos_ram.h"
-#include "../core/vos_service.h"
-#include "../drivers/vos_drv_time.h"
 #include "../drivers/vos_drv_heap.h"
-#include "../drivers/vos_drv_sys.h"
 #include "vos_stats.h"
 
 #if VOS_WITH_BLE
@@ -41,8 +37,10 @@ using namespace vosble;
 static uint32_t g_until = 0, g_pin = 0, g_wantAt = 0;
 static bool     g_lim = false;
 static bool   (*g_alive)(const char*) = nullptr;     // il programma proprietario gira ancora?
+static int    (*g_tetto)() = nullptr;                // tetto di potenza del paese in dBm (lo collega vos_wire.cpp)
 
 void bleSetOwnerCheck(bool (*alive)(const char*)) { g_alive = alive; }
+void bleSetTettoPotenza(int (*tetto)()) { g_tetto = tetto; }
 
 void vosble::resetConfig() {
   snprintf(g_name, sizeof g_name, "VesevOS");
@@ -51,7 +49,8 @@ void vosble::resetConfig() {
 }
 
 bool vosble::claim(const char* owner, ErrBuf& err) {
-  if (!owner || !owner[0]) { err = tr("Bluetooth: solo un'app con il permesso ble puo usarlo"); return false; }
+  if (!bleDaProgramma(owner)) { err = tr("Bluetooth: solo un'app con il permesso ble puo usarlo"); return false; }
+  if (isShell()) { err = tr("Bluetooth in uso dalla shell"); return false; }
   if (g_owner[0] && strcmp(g_owner, owner) != 0) { err.setf(tr("Bluetooth gia in uso dal programma %s"), g_owner); return false; }
   if (!g_owner[0]) { snprintf(g_owner, sizeof g_owner, "%s", owner); resetConfig(); g_endReq = false; g_err[0] = 0; }
   return true;
@@ -66,11 +65,13 @@ void vosble::onLinkEvent(bool up) {
 }
 
 // ---- accensione e spegnimento ----
-static void releaseAll(const char* why, const char* errCode) {
+void vosble::releaseAll(const char* why, const char* errCode) {
   bool wasUp = (g_phase == UP);
+  bool shell = isShell();
   char who[BLE_OWNER_MAX + 1]; snprintf(who, sizeof who, "%s", g_owner);
   if (wasUp) drvBleEnd();
   queueClear();
+  if (shell) shellSpento();
   g_phase = IDLE; g_conn = false; g_endReq = false; g_lim = false; g_pin = 0;
   g_owner[0] = 0;
   resetConfig();
@@ -79,7 +80,8 @@ static void releaseAll(const char* why, const char* errCode) {
     g_stopAt = drvMillis(); if (!g_stopAt) g_stopAt = 1;
     ramNote("ble off");
     vlog("BLE: spento (%s), RAM libera %u KB, blocco piu grande %u KB", why, (unsigned)(drvHeapFree() / 1024), (unsigned)(drvHeapMaxBlock() / 1024));
-    auditEvent(AUD_INFO, "ble", trf("Bluetooth spento (programma %s)", who).c_str());
+    if (shell) auditEvent(AUD_INFO, "ble", tr("Shell Bluetooth spenta"));
+    else auditEvent(AUD_INFO, "ble", trf("Bluetooth spento (programma %s)", who).c_str());
   }
 }
 
@@ -89,8 +91,8 @@ void bleStop() {
 }
 
 // Controlli prima di accendere: gli stessi per la richiesta (errore subito al programma) e per l'avvio.
-static bool precheck(ErrBuf& err) {
-  if (cfg.airOn) { err = tr("Modalita aereo attiva: radio spenta"); return false; }
+bool vosble::precheck(ErrBuf& err) {
+  if (cfgRadioNo(RB_BLUETOOTH, err)) return false;   // modo aereo o rfkill
   if (drvHeapFree() < BLE_MIN_FREE) { err = tr("Memoria insufficiente per il Bluetooth: chiudi la pagina web e riprova"); return false; }
   if (g_stopAt && drvMillis() - g_stopAt < BLE_PAUSE_MS) { err.setf(tr("Bluetooth appena spento: attendi %d secondi e riprova"), (int)((BLE_PAUSE_MS - (drvMillis() - g_stopAt)) / 1000 + 1)); return false; }
   if (drvHeapMaxBlock() < BLE_MIN_BLOCK) { err = tr("Memoria troppo frammentata per il Bluetooth: chiudi la pagina web, attendi qualche secondo e riprova"); return false; }
@@ -104,50 +106,78 @@ bool bleAppOn(const char* owner, uint32_t minutes, ErrBuf& err) {
   if (g_phase != IDLE) { g_limMin = minutes; if (g_phase == UP) { g_lim = minutes > 0; g_until = drvMillis() + minutes * 60000UL; } return true; }   // gia acceso: rinnova il tempo
   if (!precheck(err)) { g_owner[0] = 0; resetConfig(); return false; }
   g_limMin = minutes;
-  g_phase = WANT; g_wantAt = drvMillis();                          // lo avvia bleTick
+  richiedi();
   return true;
+}
+
+void vosble::richiedi() {
+  g_phase = WANT;                                                  // lo avvia bleTick
+  g_wantAt = drvMillis();
 }
 
 bool bleAppOff(const char* owner, ErrBuf& err) {
   VosLock lk(g_mx);
-  if (!owner || strcmp(g_owner, owner) != 0) { if (!g_owner[0]) return true; err.setf(tr("Bluetooth gia in uso dal programma %s"), g_owner); return false; }
+  if (!bleDaProgramma(owner) || strcmp(g_owner, owner) != 0) {
+    if (!g_owner[0]) return true;
+    if (isShell()) err = tr("Bluetooth in uso dalla shell");
+    else err.setf(tr("Bluetooth gia in uso dal programma %s"), g_owner);
+    return false;
+  }
   releaseAll("richiesto dal programma", "");
   return true;
 }
 
 void bleAppEnded(const char* owner) {
   VosLock lk(g_mx);
-  if (owner && g_owner[0] && strcmp(g_owner, owner) == 0) g_endReq = true;
+  if (bleDaProgramma(owner) && g_owner[0] && strcmp(g_owner, owner) == 0) g_endReq = true;
+}
+
+// Configurazione del driver per un programma: codice casuale a ogni accensione, niente memoria del telefono.
+static void configProgramma(BleDrvConfig& dc) {
+  g_pin = 100000 + drvRandom32() % 900000;                          // casuale a ogni accensione, mai fisso
+  snprintf(dc.name, sizeof dc.name, "%s", g_name);
+  dc.passkey = g_pin; dc.advertise = g_adv; dc.advIntervalMs = BLE_ADV_MS;
+  dc.svc = g_def; dc.ev = *driverEvents();
+  dc.sicurezza = BLE_SIC_CODICE;
 }
 
 static void startNow() {
   ErrBuf e;
   if (!precheck(e)) {
-    if (cfg.airOn || drvHeapFree() < BLE_MIN_FREE) { vlog("BLE: accensione non riuscita: %s", e.c_str()); releaseAll("accensione non riuscita", "ram"); }
+    if (cfg.airOn || (cfg.radioBloccate & RB_BLUETOOTH) || drvHeapFree() < BLE_MIN_FREE) { vlog("BLE: accensione non riuscita: %s", e.c_str()); releaseAll("accensione non riuscita", "ram"); }
     if (drvMillis() - g_wantAt > 30000UL) { vlog("BLE: accensione non riuscita: %s", e.c_str()); releaseAll("accensione non riuscita", "ram"); }   // dopo 30 s si rinuncia
     return;                                                        // pausa o memoria frammentata: si riprova al prossimo giro
   }
-  g_pin = 100000 + drvRandom32() % 900000;                          // casuale a ogni accensione, mai fisso
+  bool shell = isShell();
   BleDrvConfig dc;
   memset(&dc, 0, sizeof dc);
-  snprintf(dc.name, sizeof dc.name, "%s", g_name);
-  dc.passkey = g_pin; dc.advertise = g_adv; dc.advIntervalMs = BLE_ADV_MS;
-  dc.svc = g_def; dc.ev = *driverEvents();
+  if (shell) shellConfigura(dc); else configProgramma(dc);
+  dc.tetto = g_tetto != nullptr;                                    // potenza mai oltre la tabella del paese (vale per tutti)
+  dc.tettoDbm = (int8_t)(g_tetto ? g_tetto() : 0);
   BleDrvErr r = drvBleBegin(dc);
   memset(&dc, 0, sizeof dc);                                        // niente copie del codice nello stack
   if (r != BLE_OK) { vlog("BLE: accensione non riuscita (errore %d)", (int)r); releaseAll("accensione non riuscita", r == BLE_ERR_RAM ? "ram" : "start"); return; }
   g_phase = UP; g_conn = false;
-  g_lim = g_limMin > 0; g_until = drvMillis() + g_limMin * 60000UL;
+  g_lim = !shell && g_limMin > 0; g_until = drvMillis() + g_limMin * 60000UL;
   statNote(ST_BLE_START);
   ramNote("ble on");
+  if (shell) {
+    shellAcceso();
+    vlog("BLE: shell accesa (potenza %d dBm)", drvBlePotenza());
+    auditEvent(AUD_INFO, "ble", tr("Shell Bluetooth accesa"));
+    return;
+  }
   vlog("BLE: acceso dal programma %s%s", g_owner, g_lim ? " (con limite di tempo)" : "");   // il codice di abbinamento non va mai nel registro
   auditEvent(AUD_INFO, "ble", trf("Bluetooth acceso dal programma %s", g_owner).c_str());
 }
 
 void bleTick() {
   VosLock lk(g_mx);
+  shellTick();                                                     // shell: finestra, accensione voluta, uscita verso il telefono
   if (g_phase == IDLE) return;
-  if (g_endReq || (g_alive && !g_alive(g_owner))) { releaseAll("il programma e finito", ""); return; }   // anche se il programma e stato fermato di forza
+  bool shell = isShell();
+  if (g_endReq) { releaseAll(shell ? "shell non piu richiesta" : "il programma e finito", ""); return; }
+  if (!shell && g_alive && !g_alive(g_owner)) { releaseAll("il programma e finito", ""); return; }   // anche se il programma e stato fermato di forza
   if (g_phase == WANT) { startNow(); return; }
   drvBleTick();
   if (drvBleLocked()) { vlog("BLE: troppi collegamenti senza abbinamento, spento"); releaseAll("troppi tentativi", "locked"); return; }
@@ -166,12 +196,13 @@ void bleStatusLine(char* out, size_t n) {
   }
   long left = g_lim ? (long)((int32_t)(g_until - drvMillis()) / 1000) : -1;
   if (left < 0 && g_lim) left = 0;
-  snprintf(out, n, "%s owner=%s left=%ld adv=%s paired=%s name=%s", bleStateName(), g_owner, left, g_adv ? "yes" : "no", drvBleSecure() ? "yes" : "no", g_name);
+  snprintf(out, n, "%s owner=%s left=%ld adv=%s paired=%s name=%s dbm=%d", bleStateName(), g_owner, left, g_adv ? "yes" : "no",
+           drvBleSecure() ? "yes" : "no", g_name, drvBlePotenza());
 }
 
 bool blePasskey(char* out, size_t n) {
   VosLock lk(g_mx);
-  if (g_phase != UP || n < 7) return false;
+  if (g_phase != UP || isShell() || n < 7) return false;           // il codice della shell si legge con bleShellCodice
   snprintf(out, n, "%06lu", (unsigned long)(g_pin % 1000000UL));
   return true;
 }
@@ -187,6 +218,7 @@ static const ServiceOps BLE_OPS = { "ble", "Bluetooth", "Radio", "ble", ROLE_ADM
 void bleServiceInit() {
   g_mx.init();
   resetConfig();
-  serviceRegister(&BLE_OPS);                         // niente RAM Bluetooth al boot: tutto parte solo su richiesta di un programma
+  serviceRegister(&BLE_OPS);                         // niente RAM Bluetooth al boot: tutto parte solo su richiesta
+  bleShellServiceInit();
 }
 #endif

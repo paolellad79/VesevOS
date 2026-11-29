@@ -105,11 +105,11 @@ function showLogin(){
   }).catch(function(){})
 }
 
-function lKey(e){
-  if(e.key=="Enter"){
-    e.preventDefault();
-    doLogin()
-  }
+// Modulo di accesso vero (form): Invio e il tasto Entra lo inviano, cosi il browser riconosce l'accesso e non chiede ogni volta
+// di salvare la password. La pagina non si ricarica: l'accesso resta la sfida con nonce e HMAC di doLogin.
+function lInvia(e){
+  e.preventDefault();
+  doLogin()
 }
 
 function loginOk(j){

@@ -9,9 +9,15 @@ function btnLoad(){
 
 function btnDraw(j){
   BTN.j=j;
-  for(var n=1;n<=3;n++){
+  for(var n=1;n<=4;n++){
     var s=$("bt_c"+n);
     if(!s)continue;
+    s.disabled=false;
+    if(n==3&&j.fisso3){
+      s.innerHTML='<option>'+esc(j.fisso3)+'</option>';
+      s.disabled=true;
+      continue
+    }
     var h="";
     j.opt.forEach(function(o){h+='<option value="'+o.id+'">'+esc(o.label)+'</option>'});
     s.innerHTML=h;

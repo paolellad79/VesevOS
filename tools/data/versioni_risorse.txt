@@ -9,9 +9,9 @@
 # pagina = versione della pagina web (mostrata in Informazioni e nella scheda Risorse); radio e manuale = riga "versione=" dentro il file.
 # comuni e licenze: partono da 1 (21/11/2026, con il formato .vgz).
 # firmware_minimo = versione del firmware piu vecchia che sa leggere i file di questa tabella (stessa per tutti; scritta in 'dipende').
-pagina=7
+pagina=12
 radio=2
-manuale=3
+manuale=5
 comuni=1
 licenza-apache2=1
 licenza-bsd3=1

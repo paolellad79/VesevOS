@@ -4,6 +4,7 @@
 // Percorsi del server web: pagina Script (elenco, stato e uscita; avvio e stop). Solo Admin.
 // Il testo degli script si legge e si salva con i percorsi dei file (/api/fs/text, /api/fs/save) nella cartella /sbin.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../packages/vos_funzioni.h"
 #include "../packages/vos_funzioni_api.h"
 
@@ -33,3 +34,5 @@ void routesScript(PsychicHttpServer* S, bool sec) {
     return funzioniFerma(e) ? ok(s) : ko(s, e, "state");
   });
 }
+
+#endif  // VOS_WITH_WEB

@@ -18,6 +18,7 @@
 #include "drivers/vos_drv_fs.h"
 #include "core/vos_ram.h"
 #include "core/vos_risorse_file.h"
+#include "core/vos_risorse.h"
 #include "core/vos_risorse_avviso.h"
 #include "core/vos_risorse_tocco.h"
 #include "core/vos_common.h"
@@ -65,8 +66,11 @@
 #include "drivers/vos_drv_boot.h"
 #include "drivers/vos_drv_heap.h"
 #include "drivers/vos_drv_sys.h"
+#include "drivers/vos_drv_wifi.h"
 #include "core/vos_apwin.h"
 #include "core/vos_primo_avvio.h"
+#include "core/vos_radio154.h"
+#include "core/vos_thread.h"
 #include "net/vos_net.h"
 
 // Task principale: valori scelti per fare come il core Arduino (vedi la nota in cima al file).
@@ -94,7 +98,9 @@ static void bootButton() {
   ledSetHold(0);
   if (held >= 2000) btnLongRelease();
   if (btnTestActive()) { if (held >= 2000) btnTestLong(held); else if (held >= 50) btnClick(); return; }   // modo prova: niente azioni
-  if (!cfg.setupDone && held >= 50 && held < 2000) {   // prima configurazione: una pressione accende l'hotspot aperto per 10 minuti (lo fa il task di rete)
+  // Prima configurazione: una pressione accende l'hotspot aperto per 10 minuti (lo fa il task di rete). Senza Wi-Fi (H2) non c'e hotspot:
+  // i click vanno al gestore normale, cosi i 3 click aprono la finestra della shell Bluetooth anche al primo avvio (decisione del 26/11/2026).
+  if (VOS_HAS_WIFI && !cfg.setupDone && held >= 50 && held < 2000) {
     if (primoAvvioPressione()) vlog("SETUP: tasto BOOT premuto: la rete si accende (hotspot aperto, 10 minuti)");
     else vlog("SETUP: tasto BOOT premuto: finestra dell'hotspot rinnovata (10 minuti)");
     return;
@@ -109,10 +115,15 @@ static void bootButton() {
     int mf = mfaOffAdmins();
     if (mf) vlog("SICUREZZA: MFA disattivato per %d amministratori con il tasto BOOT", mf);
     cfg.serialAuth = true;
+    // Codice di abbinamento della shell Bluetooth: torna al valore di fabbrica "nessuno" e il codice fisso si cancella (decisione
+    // dell'utente del 26/11/2026). I telefoni gia abbinati restano (la loro cartella NVS "nimble_bond" non si tocca).
+    cfg.bleModoCodice = 0;
+    cfg.bleCodiceFisso = "";
+    auditEvent(AUD_INFO, "tasto", tr("Tasto BOOT 8 s: password degli amministratori e codice di abbinamento Bluetooth azzerati"));
     bool svc = cfgSvcRecover();       // hotspot, HTTP, HTTPS e porte standard: si rientra sempre
     cfgSave();
     webAllowFirstPass();
-    shellSerialShowPass();
+    if (VOS_HAS_WIFI) shellSerialShowPass();   // senza Wi-Fi (H2) non c'e hotspot: niente password da mostrare
     ledSetFault(true); drvDelayMs(1500); ledSetFault(false);
     if (svc) sysReboot("tasto BOOT 8 s", 300);   // porte e server si applicano al riavvio
   } else if (held >= 2000) {
@@ -150,10 +161,12 @@ static void vosSetup() {
   pinClaim(VOS_PIN_BOOT, "Sistema", "Tasto fisico (click = azioni scelte, 2 s = filtro IP, 8 s = password, 20 s = fabbrica)", true);
 
   diaryStage("fs");
-  if (!drvFsBegin(true)) { vlog("FS: LittleFS non parte"); diagSegnala(DC_AVVIO, 3); }
+  const bool fsOk = drvFsBegin(true);
+  if (!fsOk) { vlog("FS: LittleFS non parte"); diagSegnala(DC_AVVIO, 3); }
   else if (drvFsFormattatoOra()) vlog("FS: formattato (il montaggio era fallito: partizione vuota o rovinata)");
   ramTrace("fs");
   risToccoInit();                                  // avviso in audit se qualcuno scrive dentro /usr/share/vesevos (vedi core/vos_risorse_tocco.h)
+  if (fsOk) risCopieSeMancano();                   // file di /usr/share/vesevos che mancano (radio, manuale, licenze): dalla copia del firmware, mai sovrascritti
   {                                                // file di /usr/share/vesevos: l'elenco SHA256SUMS deve essere ben formato (ogni file si controlla alla prima richiesta)
     RisEsito re = risElencoAvvio();
     if (re == RIS_OK) vlog("RISORSE: elenco SHA256SUMS controllato (formato buono)");
@@ -192,11 +205,21 @@ static void vosSetup() {
   ramTrace("audit");
   updOutcomeBoot();                                // esito di un aggiornamento fatto dal recovery (registro e audit), poi lo cancella
   bleServiceInit();                                // servizi iscritti nel registro (vos_service) prima dell'avvio
+  radio154Init();                                  // radio 802.15.4 (H2, C6): solo il blocco, la radio resta SPENTA (la accende solo un programma)
+  threadInit();                                    // rete Thread (H2, C6): solo il blocco, resta SPENTA (la accende solo l'Amministratore)
+  threadModoAvvio();                               // modalita Thread (C6): crash = modo normale; altrimenti pagina spenta e Thread acceso dal loop
   funzioniServizioInit();                              // sottosistema vdb (funzioni VesevOS): acceso di fabbrica, si spegne dai Task
+  funzioniRiservaAvvio();                          // schede senza PSRAM: stack del motore e pool della prima app, PRIMA di Wi-Fi, pagina e Thread (non spezzano il blocco grande)
 #if VOS_WITH_ELF
   elfServiceInit();                                // sottosistema vde (moduli ELF): acceso di fabbrica (interruttore salvato in /vesevos.conf)
 #endif
-  bootRun();   // sys, led, net, time, web, rules, mqtt, mesh, wd: nell'ordine scelto (con le dipendenze)
+#if !VOS_HAS_WIFI
+  // Scheda senza Wi-Fi (H2, fase 1): la rete non parte (net/vos_net.cpp), quindi niente pagina web, HTTPS, NTP e aggiornamenti dalla rete.
+  // Si accende solo la pila TCP/IP senza interfacce: i comandi che usano i socket rispondono con un errore invece di fermare il sistema.
+  if (!drvPilaIpAvvia()) vlog("NET: pila TCP/IP non avviata");
+  vlog("NET: questa scheda non ha il Wi-Fi: rete, pagina web e aggiornamenti dalla rete non disponibili");
+#endif
+  bootRun();  // sys, led, net, time, web, rules, mqtt, mesh, wd: nell'ordine scelto (con le dipendenze)
   ramTrace("servizi");
   progBootStart();                                 // i programmi con avvio automatico (di fabbrica nessuno), dopo i servizi
   diaryStage("avviato");
@@ -216,6 +239,8 @@ static void vosLoop() {
   diaryStage("L:shell");  shellSerialPoll();
   diaryStage("L:button"); bootButton(); btnTick(!drvGpioRead(VOS_PIN_BOOT));
   diaryStage("L:ble");    bleTick();
+  diaryStage("L:thread"); threadTick();               // rete Thread: esito dell'ingresso, scadenza della finestra (H2, C6)
+  diaryStage("L:bleshell"); shellBlePoll();
   diaryStage("L:power");  powerTick();
   diaryStage("L:stats");  statsTick();
   diaryStage("L:pin");    pinTestTick();

@@ -184,10 +184,7 @@ int funzioniBleSmista(bvm* vm, bool& did) {
 }
 
 // ---------- fine del programma / rete di sicurezza ----------
-static bool ownerAlive(const char* owner) {
-  char nm[40];
-  return funzioniAppInEsecuzione(nm, sizeof nm) && strcmp(nm, owner) == 0;
-}
+static bool ownerAlive(const char* owner) { return funzioniAppAvviata(owner); }   // con piu app insieme: e una di quelle avviate?
 void funzioniBleTerminato(const char* appName) { bleAppEnded(appName); }
 void funzioniBleInit() { bleSetOwnerCheck(ownerAlive); }
 #else

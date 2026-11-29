@@ -70,6 +70,40 @@ const InfoFunzione kElencoFunzioni[] = {
   {"ble_notify",    "ble",   "operatore", "invia una notifica Bluetooth"},
   {"ble_disconnect","ble",   "operatore", "chiude la connessione Bluetooth"},
   {"ble_passkey",   "ble",   "admin",     "codice di accoppiamento Bluetooth"},
+#if VOS_WITH_THREAD
+  // Rete Thread (H2, C6): solo app con thread in use=; le funzioni "admin" solo nelle app con who=admin
+  {"thread_stato",      "thread", "operatore", "ruolo sulla rete Thread"},
+  {"thread_indirizzi",  "thread", "operatore", "indirizzi IPv6 sulla rete Thread"},
+  {"thread_rete_nome",  "thread", "operatore", "nome della rete Thread salvata (non segreto)"},
+#if VOS_WITH_THREAD_RETE
+  {"thread_dispositivi", "thread", "operatore", "vicini sulla rete Thread, nel formato del controllo radar"},
+#endif
+  {"thread_udp_apri",  "thread", "operatore", "apre una porta UDP sulla rete Thread"},
+  {"thread_udp_invia",  "thread", "operatore", "invia un messaggio UDP sulla rete Thread"},
+  {"thread_udp_ricevi", "thread", "operatore", "legge un messaggio UDP ricevuto"},
+  {"thread_udp_chiudi", "thread", "operatore", "chiude la porta UDP"},
+  {"thread_on",         "thread", "admin",     "accende la rete Thread"},
+  {"thread_off",        "thread", "admin",     "spegne la rete Thread"},
+  {"thread_router",     "thread", "admin",     "la scheda puo fare da router"},
+  {"thread_dataset",    "thread", "admin",     "imposta o legge il dataset (segreto)"},
+#if VOS_WITH_THREAD_RETE_NUOVA
+  {"thread_rete_nuova", "thread", "admin",     "crea una rete Thread nuova con il nome dato (la scheda ne e il capo)"},
+#endif
+#if VOS_WITH_THREAD_INGRESSO
+  {"thread_codice",     "thread", "admin",     "imposta o cancella (\"\") il codice di ingresso"},
+#endif
+#if VOS_WITH_THREAD_FINESTRA
+  {"thread_finestra_apri", "thread", "admin",  "apre l'ingresso nella rete per 1-15 minuti a chi conosce il codice"},
+  {"thread_finestra_stato", "thread", "admin", "stato dell'ingresso nella rete: chiusa, in apertura, aperta"},
+#endif
+  // Ponte verso il Wi-Fi di casa: c'e solo sulla C6; sulle altre schede Thread le funzioni rispondono con un errore chiaro
+  {"thread_ponte_stato", "thread", "operatore", "stato del ponte tra la rete Thread e il Wi-Fi di casa"},
+  {"thread_ponte_on",    "thread", "admin",     "accende il ponte tra la rete Thread e il Wi-Fi di casa (NAT64)"},
+  {"thread_ponte_off",   "thread", "admin",     "spegne il ponte tra la rete Thread e il Wi-Fi di casa"},
+#if VOS_WITH_THREAD_CERCA
+  {"thread_cerca_reti",  "thread", "admin",     "reti Thread vicine: avvia (in corso), poi alla chiamata dopo la lista"},
+#endif
+#endif
 };
 
 const int kNElencoFunzioni = sizeof(kElencoFunzioni) / sizeof(kElencoFunzioni[0]);

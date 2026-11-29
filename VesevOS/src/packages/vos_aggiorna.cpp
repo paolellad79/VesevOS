@@ -217,7 +217,9 @@ bool installaDaSolo(const AggDisponibile& d) {
   else if (!updUrlAllowed(d.url, errUrl)) ostacolo = errUrl.c_str();
   else if (!drvRecoveryPresent()) ostacolo = tr("Recovery non presente");
   else if (!recoveryTorna()) ostacolo = tr("Recovery troppo vecchio: aggiornalo per installare da solo");
+#if VOS_WITH_SD
   else if (sdFormatting()) ostacolo = tr("microSD occupata (formattazione)");
+#endif
   else if (drvOtaInProva()) ostacolo = tr("Il firmware appena installato e ancora in prova");
   ErrBuf err;
   AggSdEsito sd = AGG_SD_ASSENTE;

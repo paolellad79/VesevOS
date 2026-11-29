@@ -38,6 +38,19 @@ inline bool     drvHeapIntegra()  { return heap_caps_check_integrity_all(true); 
 // Solo con la PSRAM presente (drvPsramTotal() > 0).
 inline void drvExtmemEnable(size_t limit) { heap_caps_malloc_extmem_enable(limit); }
 
+// ---- pool: un blocco unico con un heap suo dentro (multi_heap di ESP-IDF), per la memoria di UN programma ----
+// Tutto cio che il programma chiede viene da li; alla fine si libera il blocco intero in un colpo (niente pezzetti sparsi nella RAM).
+// Un pool lo usa un solo task alla volta (nessun blocco interno): chi lo crea lo passa al task che lo usa.
+struct DrvPool;
+DrvPool* drvPoolCrea(size_t dim);                        // PSRAM se c'e, altrimenti RAM interna; nullptr se non c'e un blocco libero di dim byte
+void*    drvPoolAlloca(DrvPool* p, size_t n);            // nullptr = pool pieno
+void*    drvPoolRialloca(DrvPool* p, void* q, size_t n); // come realloc; nullptr = pool pieno (q resta valido)
+void     drvPoolLibera(DrvPool* p, void* q);
+size_t   drvPoolDimBlocco(DrvPool* p, void* q);          // byte occupati dal blocco q (con l'arrotondamento dell'heap)
+size_t   drvPoolLibero(DrvPool* p);                      // byte liberi nel pool
+void     drvPoolCancella(DrvPool* p);                    // libera il blocco intero (i blocchi rimasti dentro spariscono con lui)
+bool     drvPoolAzzera(DrvPool* p);                      // svuota il pool (come appena creato) senza liberare il blocco: per riusarlo
+
 // Mappa della RAM in tre parti: totale nominale, parte fissa di sistema, parte variabile (heap interno).
 // Campi di tipo int32_t: -1 = non misurato (mai un numero inventato). Tutto in byte.
 struct DrvMemMap {

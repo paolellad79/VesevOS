@@ -33,8 +33,39 @@
 #define VOS_HAS_PSRAM        0
 #define VOS_HAS_USB_NATIVE   1          // USB seriale/JTAG integrata
 #define VOS_HAS_BLE          1
-#define VOS_HAS_WIFI         0          // l'H2 NON ha il Wi-Fi: rete, pagina web e aggiornamenti dalla rete richiedono il profilo "senza Wi-Fi" (da sviluppare)
+#define VOS_HAS_WIFI         0          // l'H2 NON ha il Wi-Fi: fase 1 "senza radio" (driver Wi-Fi vuoto, rete, pagina web e aggiornamenti dalla rete non partono)
 #define VOS_HAS_TEMP_SENSOR  1
+#define VOS_HAS_802154       1          // radio IEEE 802.15.4: primitiva nel firmware, SPENTA di fabbrica (core/vos_radio154.h)
+
+// ---- funzioni di fabbrica di questa scheda (regola del 26/11/2026: ogni funzione ha il suo valore qui, mai calcolato da altre;
+//      prerequisiti in vos_dipendenze.h). PWM, contatore e LED a colori a mano hanno le loro righe piu sotto ----
+#define VOS_BOARD_BLE            1   // Bluetooth dei programmi
+#define VOS_BOARD_BLE_SERIALE    1   // shell via Bluetooth
+#define VOS_BOARD_MQTT           0   // niente MQTT: serve il Wi-Fi
+#define VOS_BOARD_MESH           0   // niente ESP-NOW: serve il Wi-Fi
+#define VOS_BOARD_SD             1   // microSD (modulo SPI)
+#define VOS_BOARD_WPS            0   // niente WPS: serve il Wi-Fi
+#define VOS_BOARD_RFKILL         1   // rfkill: Bluetooth e Thread si bloccano uno per uno (Wi-Fi e hotspot: "non presente")
+#define VOS_BOARD_WEB            0   // niente server web: serve il Wi-Fi
+#define VOS_BOARD_CLIENT_HTTPS   1   // client HTTPS sulla rete Thread (aggiornamenti dal ponte NAT64)
+#define VOS_BOARD_802154         1   // radio 802.15.4 grezza, spenta di fabbrica
+#define VOS_BOARD_THREAD         1   // rete Thread, spenta di fabbrica
+// Soglie per accendere Thread: niente pagina HTTPS da proteggere (VOS_BOARD_WEB 0). Thread costa circa 14 KB liberi e
+// 10 KB di blocco (misura C6 del 27/11/2026); il client HTTPS controlla la sua memoria quando scarica (HTTPS_E_MEMORIA).
+#define VOS_THREAD_RAM_MINIMA    25000
+#define VOS_THREAD_BLOCCO_MINIMO 20000
+#define VOS_BOARD_THREAD_INGRESSO 1  // ingresso in una rete Thread con il codice di ingresso (joiner dello standard)
+#define VOS_BOARD_THREAD_FINESTRA 1  // finestra di ingresso lato rete (commissioner): la usa l'app thread-router, la stessa della C6 (serve CONFIG_OPENTHREAD_COMMISSIONER)
+#define VOS_BOARD_THREAD_RETE 1  // primitive della rete Thread per le app (vicini, nomi, ping): la stessa app della C6 (decisione del 27/11/2026); serve FTD
+#define VOS_BOARD_THREAD_RETE_NUOVA 1  // crea una rete Thread nuova (app thread-router, la stessa della C6): l'H2 e FTD
+#define VOS_BOARD_THREAD_MAPPA   0   // niente mappa della rete Thread
+#define VOS_BOARD_THREAD_CERCA   1   // ricerca delle reti Thread vicine (thread_cerca_reti)
+#define VOS_BOARD_THREAD_PONTE   0   // niente ponte verso il Wi-Fi: l H2 non ha il Wi-Fi (le funzioni thread_ponte_* rispondono con un errore chiaro)
+#define VOS_BOARD_ULP_SOGLIE     0   // niente coprocessore ULP
+#define VOS_BOARD_ELF            0   // moduli ELF: caricatore non ancora pronto per l H2
+#define VOS_BOARD_RISERVA_APP    0   // spenta: 40 KB fissi (stack 20 + pool 20) lascerebbero troppa poca RAM (H2: Thread vuole 45 KB liberi). Solo C6 (1.8.35)
+#define VOS_BTN_FABBRICA_2       0   // tasto BOOT, 2 click: nessuna azione (niente WPS senza Wi-Fi; decisione dell utente del 26/11/2026)
+#define VOS_BTN_FABBRICA_4       4   // tasto BOOT, 4 click: ingresso nella rete Thread (BA_THREAD di packages/vos_btn.h)
 
 // ---- LED e tasto ----
 #define VOS_PIN_LED_RGB    8            // LED WS2812 integrato (strapping: lo usa anche l'avvio)

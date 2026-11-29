@@ -97,14 +97,15 @@ void sectionHotspot(HeapBuf& h) {
 void sectionPorts(HeapBuf& h) {
   repHead(h, TRK("Servizi di rete aperti"));
   char v[64];
-  if (cfg.httpOn) snprintf(v, sizeof v, "%s, %s %u (TCP)", tr("aperto"), tr("porta"), (unsigned)cfg.httpPort);
+  const bool rete = VOS_HAS_WIFI;   // senza Wi-Fi (H2) nessun servizio di rete e aperto, qualunque cosa dica la configurazione
+  if (rete && cfg.httpOn) snprintf(v, sizeof v, "%s, %s %u (TCP)", tr("aperto"), tr("porta"), (unsigned)cfg.httpPort);
   else snprintf(v, sizeof v, "%s", tr("chiuso"));
   repRaw(h, "HTTP", v);
-  if (!cfg.https) snprintf(v, sizeof v, "%s", tr("chiuso"));
+  if (!rete || !cfg.https) snprintf(v, sizeof v, "%s", tr("chiuso"));
   else if (!webHttpsUp()) snprintf(v, sizeof v, "%s", tr("acceso ma non ancora in funzione"));
   else snprintf(v, sizeof v, "%s, %s %u (TCP)", tr("aperto"), tr("porta"), (unsigned)cfg.httpsPort);
   repRaw(h, "HTTPS", v);
-  if (cfg.mdnsOn) snprintf(v, sizeof v, "%s, %s 5353 (UDP)", tr("aperto"), tr("porta"));
+  if (rete && cfg.mdnsOn) snprintf(v, sizeof v, "%s, %s 5353 (UDP)", tr("aperto"), tr("porta"));
   else snprintf(v, sizeof v, "%s", tr("chiuso"));
   repRaw(h, "mDNS", v);
 }

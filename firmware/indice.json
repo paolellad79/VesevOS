@@ -1,8 +1,50 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-22",
+  "updated": "2026-11-29",
   "description": "Elenco dei firmware VesevOS pubblicati. 'official' e 'publisher' sono scritte non firmate: lo SHA-256 dice solo che il file non e rotto.",
   "items": [
+    {
+      "id": "firmware-C6-1.8.38",
+      "type": "firmware",
+      "version": "1.8.38",
+      "channel": "official",
+      "publisher": "Domenico Paolella",
+      "date": "2026-11-29",
+      "size": 2424016,
+      "sha256": "21e4fae8b100daa02d9fc2c0ed56d61c475af3cf9e1b7e33907f856a34775518",
+      "file": "1.8.38/VesevOS-C6-1.8.38.bin",
+      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-C6-1.8.38.bin",
+      "board": "ESP32-C6",
+      "notes": "Sonno profondo (la scheda riparte da zero alla riaccensione), grafica interna riscritta con un nuovo stile, file di risorse con versione e dipendenze nel file e impronta SHA-256 interna."
+    },
+    {
+      "id": "firmware-C3-1.8.38",
+      "type": "firmware",
+      "version": "1.8.38",
+      "channel": "official",
+      "publisher": "Domenico Paolella",
+      "date": "2026-11-29",
+      "size": 2099328,
+      "sha256": "cc16cff3cd6772e61ff451cf7f35c66d4add64606c43839acd204310bc71b7f0",
+      "file": "1.8.38/VesevOS-C3-1.8.38.bin",
+      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-C3-1.8.38.bin",
+      "board": "ESP32-C3",
+      "notes": "Prima versione pubblica per ESP32-C3: stesse funzioni della S3, con sonno profondo e file di risorse con versione e impronta interna."
+    },
+    {
+      "id": "firmware-S3-1.8.38",
+      "type": "firmware",
+      "version": "1.8.38",
+      "channel": "official",
+      "publisher": "Domenico Paolella",
+      "date": "2026-11-29",
+      "size": 2002048,
+      "sha256": "194baa43128ffbefa7bcbb113c8b4b941022ce385653a1fb2483c4630a46d823",
+      "file": "1.8.38/VesevOS-S3-1.8.38.bin",
+      "url": "https://raw.githubusercontent.com/paolellad79/VesevOS/main/firmware/1.8.38/VesevOS-S3-1.8.38.bin",
+      "board": "ESP32-S3",
+      "notes": "Sonno profondo (la scheda riparte da zero alla riaccensione), grafica interna riscritta con un nuovo stile, file di risorse con versione e dipendenze nel file e impronta SHA-256 interna."
+    },
     {
       "id": "firmware-S3-1.8.30k",
       "type": "firmware",

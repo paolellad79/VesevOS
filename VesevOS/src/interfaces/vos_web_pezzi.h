@@ -6,6 +6,7 @@
 // Risposta a un pezzo accettato: {"ok":true,"n":byte accettati}; fuori posto: 409 {"code":"pezzo","n":punto a cui e la scheda}.
 #pragma once
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: vedi vos_web_int.h
 
 namespace webx {
 
@@ -32,3 +33,5 @@ esp_err_t pezzoAccettato(Res* s, uint32_t n);        // {"ok":true,"n":n}
 esp_err_t pezzoFuoriPosto(Res* s, uint32_t n);      // 409 {"code":"pezzo","n":n}
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

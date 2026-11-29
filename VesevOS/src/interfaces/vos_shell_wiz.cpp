@@ -17,25 +17,47 @@ static char g_wzNets[WZ_NETS][WZ_SSID_MAX + 1];
 static int  g_wzN = 0;
 static char g_wzSsid[WZ_SSID_MAX + 1], g_wzPass[WZ_PASS_MAX + 1];
 static bool g_wzWifi = false;
+// Chi fa la guida: la seriale (di solito) o la shell via Bluetooth. Una console alla volta; l'altra non vede la guida.
+static bool g_wzBle = false;
+static void (*g_wzApriBle)(int idx) = nullptr;     // apre la sessione Bluetooth di chi sceglie la prima password
 
 static bool same(const char* a, const char* b) { return strcmp(a, b) == 0; }
 
-static void wzAsk(OutSink& o) {
+// Numero del passo mostrato all'utente: senza Wi-Fi (H2) hotspot e Wi-Fi di casa non ci sono, quindi i passi sono 6.
+static const int WZ_TOTALE = VOS_HAS_WIFI ? 8 : 6;
+
+static int wzNumero() {
   switch (g_wz) {
-    case WZ_LANG: o.println(trf("1/8 Lingua [%s] (it, en, ...):", cfg.lang.c_str())); break;
-    case WZ_COUNTRY: o.println(trf("2/8 Paese, codice di 2 lettere (es. IT) [%s]:", cfg.country.length() ? cfg.country.c_str() : "-")); break;
-    case WZ_NAME: o.println(trf("3/8 Nome della scheda [%s]:", cfg.hostname.c_str())); break;
-    case WZ_ANT: o.println(tr("4/8 Antenna: i = interna, e = esterna [i]:")); break;
+    case WZ_LANG: return 1;
+    case WZ_COUNTRY: return 2;
+    case WZ_NAME: return 3;
+    case WZ_ANT: return 4;
+    case WZ_AP: return 5;
+    case WZ_PASS: return VOS_HAS_WIFI ? 6 : 5;
+    case WZ_WIFI: return 7;
+    case WZ_TIME: return WZ_TOTALE;
+  }
+  return 0;   // domande di dettaglio (guadagno, rete, password Wi-Fi): senza numero
+}
+
+static void wzAsk(OutSink& o) {
+  int numero = wzNumero();
+  if (numero > 0) o.printf("%d/%d ", numero, WZ_TOTALE);
+  switch (g_wz) {
+    case WZ_LANG: o.println(trf("Lingua [%s] (it, en, ...):", cfg.lang.c_str())); break;
+    case WZ_COUNTRY: o.println(trf("Paese, codice di 2 lettere (es. IT) [%s]:", cfg.country.length() ? cfg.country.c_str() : "-")); break;
+    case WZ_NAME: o.println(trf("Nome della scheda [%s]:", cfg.hostname.c_str())); break;
+    case WZ_ANT: o.println(tr("Antenna: i = interna, e = esterna [i]:")); break;
     case WZ_ANTG: o.println(tr("Guadagno dell'antenna esterna in dBi (0-15) [0]:")); break;
-    case WZ_AP: cfgEnsureApPass(); o.println(trf("5/8 Hotspot: %s  password (vale a guida finita): %s", cfg.apSsid.c_str(), cfg.apPass.c_str())); o.println(tr("Invio = tieni, n = nuova password casuale:")); break;
+    case WZ_AP: cfgEnsureApPass(); o.println(trf("Hotspot: %s  password (vale a guida finita): %s", cfg.apSsid.c_str(), cfg.apPass.c_str())); o.println(tr("Invio = tieni, n = nuova password casuale:")); break;
     case WZ_PASS:
-      if (authIsSet()) o.println(tr("6/8 Amministratore gia impostato. Invio = tieni, oppure scrivi la nuova password:"));
-      else o.println(trf("6/8 Scegli la password dell'amministratore '%s' (almeno 6 caratteri; si vede mentre scrivi: fallo in un luogo sicuro):", cfg.users[authFirstAdmin() < 0 ? 0 : authFirstAdmin()].name.c_str()));
+      if (authIsSet()) o.println(tr("Amministratore gia impostato. Invio = tieni, oppure scrivi la nuova password:"));
+      else o.println(trf("Scegli la password dell'amministratore '%s' (almeno 6 caratteri; si vede mentre scrivi: fallo in un luogo sicuro):", cfg.users[authFirstAdmin() < 0 ? 0 : authFirstAdmin()].name.c_str()));
       break;
-    case WZ_WIFI: o.println(tr("7/8 Collegare la Wi-Fi di casa? s = si, Invio = no (hotspot e HTTP restano accesi):")); break;
+    case WZ_WIFI: o.println(tr("Collegare la Wi-Fi di casa? s = si, Invio = no (hotspot e HTTP restano accesi):")); break;
     case WZ_SCAN: o.println(tr("Numero della rete, oppure scrivi il nome:")); break;
     case WZ_WPASS: o.println(tr("Password della Wi-Fi (Invio = rete aperta):")); break;
-    case WZ_TIME: o.println(tr("8/8 Ora a mano, AAAA-MM-GG HH:MM (Invio = salta):")); break;
+    case WZ_TIME: o.println(tr("Ora a mano, AAAA-MM-GG HH:MM (Invio = salta):")); break;
   }
 }
 
@@ -57,7 +79,7 @@ static void wzFinish(OutSink& o) {
     o.println(trf("Mi collego a %s. L'hotspot resta spento: lo accendi dalla pagina (Servizi) o tenendo premuto il tasto BOOT per 8 secondi.", g_wzSsid));
     netReconfigure();
   }
-  else o.println(tr("Senza Wi-Fi di casa: hotspot e HTTP restano accesi, il server dell'ora e spento."));
+  else if (VOS_HAS_WIFI) o.println(tr("Senza Wi-Fi di casa: hotspot e HTTP restano accesi, il server dell'ora e spento."));
   wipeBytes(g_wzPass, sizeof g_wzPass);              // la password della Wi-Fi e gia in cfg: la copia della guida non serve piu
   o.println(tr("Per i servizi di rete e le porte: svc. Per tutto il resto: help."));
 }
@@ -87,10 +109,11 @@ static void wzNext(OutSink& o) {
     case WZ_LANG: g_wz = WZ_COUNTRY; break;
     case WZ_COUNTRY: g_wz = WZ_NAME; break;
     case WZ_NAME: g_wz = WZ_ANT; break;
-    case WZ_ANT: g_wz = WZ_AP; break;
-    case WZ_ANTG: g_wz = WZ_AP; break;
+    // Senza Wi-Fi (H2) si saltano hotspot e Wi-Fi di casa; paese e antenna restano: valgono anche per le altre radio.
+    case WZ_ANT: g_wz = VOS_HAS_WIFI ? WZ_AP : WZ_PASS; break;
+    case WZ_ANTG: g_wz = VOS_HAS_WIFI ? WZ_AP : WZ_PASS; break;
     case WZ_AP: g_wz = WZ_PASS; break;
-    case WZ_PASS: g_wz = WZ_WIFI; break;
+    case WZ_PASS: g_wz = VOS_HAS_WIFI ? WZ_WIFI : WZ_TIME; break;
     case WZ_WIFI: g_wz = g_wzWifi ? WZ_SCAN : WZ_TIME; break;
     case WZ_SCAN: g_wz = WZ_WPASS; break;
     case WZ_WPASS: g_wz = WZ_TIME; break;
@@ -107,10 +130,15 @@ static void wzNext(OutSink& o) {
   wzAsk(o);
 }
 
-void shx::wzStart(OutSink& o) {
-  if (!serIsOut(o)) { o.println(tr("La configurazione guidata si fa solo dalla seriale (USB).")); return; }
+static void wzParti(OutSink& o, bool ble) {
+  if (g_wz != WZ_OFF && g_wzBle != ble) {
+    o.println(ble ? tr("La configurazione guidata e gia in corso dalla seriale.") : tr("La configurazione guidata e gia in corso dal Bluetooth."));
+    return;
+  }
+  g_wzBle = ble;
   g_wz = WZ_LANG; g_wzWifi = false; g_wzSsid[0] = 0; g_wzPass[0] = 0;
-  o.println(tr("Configurazione guidata da seriale. Invio = tieni il valore proposto, skip = salta il passo, quit = esci."));
+  if (ble) o.println(tr("Configurazione guidata dal Bluetooth. Invio = tieni il valore proposto, skip = salta il passo, quit = esci."));
+  else o.println(tr("Configurazione guidata da seriale. Invio = tieni il valore proposto, skip = salta il passo, quit = esci."));
   wzAsk(o);
 }
 
@@ -148,7 +176,8 @@ void shx::wzLine(OutSink& o, char* l) {
         int a = authFirstAdmin();
         if (a < 0 || !userSetPassword(a, l, err)) { o.println(err.length() ? err.c_str() : tr("Errore")); wzAsk(o); return; }
         cfg.users[a].on = true; cfg.users[a].role = ROLE_ADMIN; cfgSave();
-        if (firstRun) serialOpen(a);          // primo avvio: chi ha scelto la prima password resta dentro, la guida non si interrompe
+        if (firstRun && g_wzBle && g_wzApriBle) g_wzApriBle(a);   // primo avvio dal Bluetooth: chi ha scelto la prima password resta dentro
+        else if (firstRun) serialOpen(a);     // primo avvio: chi ha scelto la prima password resta dentro, la guida non si interrompe
       } else if (!authIsSet()) { o.println(tr("Serve una password per l'amministratore.")); wzAsk(o); return; }
       break;
     case WZ_WIFI: g_wzWifi = (same(l, "s") || same(l, "S") || same(l, "si")); break;
@@ -173,9 +202,24 @@ void shx::wzLine(OutSink& o, char* l) {
   wzNext(o);
 }
 
-bool shx::wzActive() { return g_wz != WZ_OFF; }
+void shx::wzStart(OutSink& o) {
+  if (!serIsOut(o)) { o.println(tr("La configurazione guidata si fa solo dalla seriale (USB).")); return; }
+  wzParti(o, false);
+}
 
-void shx::wzAbort() {                       // la sessione seriale finisce: la guida si lascia e i dati scritti si cancellano
+void shx::wzStartBle(OutSink& o, void (*apri)(int idx)) {
+  g_wzApriBle = apri;
+  wzParti(o, true);
+}
+
+bool shx::wzActive() { return g_wz != WZ_OFF && !g_wzBle; }
+bool shx::wzActiveBle() { return g_wz != WZ_OFF && g_wzBle; }
+
+static void wzLascia() {                    // la sessione finisce: la guida si lascia e i dati scritti si cancellano
   g_wz = WZ_OFF;
+  g_wzBle = false;
   wipeBytes(g_wzPass, sizeof g_wzPass);
 }
+
+void shx::wzAbort() { if (wzActive()) wzLascia(); }
+void shx::wzAbortBle() { if (wzActiveBle()) wzLascia(); }

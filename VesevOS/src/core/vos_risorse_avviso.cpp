@@ -33,6 +33,7 @@ void avvisa(const char* nome, RisStato s) {
 // Avvisi nuovi: guarda gli stati (pochi byte) e avvisa una volta per ogni problema nuovo.
 void segnala() {
   for (int i = 0; i < RF_N; i++) {
+    if (!risFileServe((RisFile)i)) continue;               // file della pagina su una scheda senza pagina: nessun avviso
     RisStato s = risFileStato((RisFile)i);
     uint8_t bit = (uint8_t)(1u << i);
     if (problema(s) && !(g_dati & bit)) {
@@ -54,7 +55,7 @@ void segnala() {
 // Il prossimo file ancora da controllare (RF_N = nessuno).
 RisFile prossimo() {
   for (int i = 0; i < RF_N; i++)
-    if (risFileStato((RisFile)i) == RS_NON_CONTROLLATO) return (RisFile)i;
+    if (risFileServe((RisFile)i) && risFileStato((RisFile)i) == RS_NON_CONTROLLATO) return (RisFile)i;
   return RF_N;
 }
 
@@ -72,6 +73,7 @@ void riassunto(uint32_t gen) {
   detto = gen;
   int ok = 0, no = 0;
   for (int i = 0; i < RF_N; i++) {
+    if (!risFileServe((RisFile)i)) continue;
     if (risFileStato((RisFile)i) == RS_OK) ok++;
     else no++;
   }
@@ -157,6 +159,7 @@ bool risorseProblema(char* nome, size_t cap, RisStato& stato, int& quanti) {
     primo = true;
   }
   for (int i = 0; i < RF_N; i++) {
+    if (!risFileServe((RisFile)i)) continue;
     RisStato s = risFileStato((RisFile)i);
     if (!problema(s)) continue;
     quanti++;

@@ -4,6 +4,7 @@
 // Invia al browser un file della memoria interna (lingue, scaricamento dalla pagina File).
 // Lo facevamo con PsychicFileResponse, che vuole il tipo FS di Arduino: qui si legge con VosFile.
 #include "vos_web_int.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 #include "../core/vos_risorse.h"
 
 namespace webx {
@@ -75,3 +76,5 @@ bool sendRisFile(Res* s, RisFile rf, const char* contentType, bool gzip, const c
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

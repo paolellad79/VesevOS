@@ -63,8 +63,11 @@ namespace shx {
 int    roleArg(const Word& r);
 void   wzStart(OutSink& o);                        // configurazione guidata da seriale (vos_shell_wiz.cpp)
 void   wzLine(OutSink& o, char* line);             // una risposta della guida (la riga viene modificata)
-bool   wzActive();                               // la guida e in corso?
+bool   wzActive();                               // la guida e in corso dalla seriale?
 void   wzAbort();                                // la guida si lascia (logout della seriale)
+void   wzStartBle(OutSink& o, void (*apri)(int idx));   // la guida dalla shell via Bluetooth (apri: sessione di chi sceglie la prima password)
+bool   wzActiveBle();                            // la guida e in corso dal Bluetooth?
+void   wzAbortBle();                             // la guida si lascia (fine della sessione Bluetooth)
 bool   scanRunning();                            // la scansione Wi-Fi sta ancora lavorando?
 // Le funzioni "...Apply" (cosa fare quando la password c e) sono in vos_shell_apply.h
 uint32_t shellClientIp();                                                               // vos_shell.cpp: IP del computer che usa la shell della pagina (0 = seriale o sconosciuto)
@@ -82,10 +85,13 @@ void shTar(const char* line, OutSink& o, const ShellSess& ss, uint32_t sess);   
 bool shCmdRun(const Word& c, const char* line, OutSink& o, const ShellSess& ss, int role);              // vos_shell_run.cpp  : run, which (programmi .vsb e .vab per nome o percorso)
 bool shRunDirect(const char* line, OutSink& o, const ShellSess& ss, int role);                        // vos_shell_run.cpp  : lancio diretto stile DOS (false = nessun programma con quel nome)
 bool shStartScript(const char* name, OutSink& o);                                                     // vos_shell_run.cpp  : avvia /sbin/<nome>.vsb e lo dice (usata da "script run" e da "run")
-bool shStartApp(const char* name, OutSink& o, int role);                                              // vos_shell_run.cpp  : avvia /bin/<nome>.vab e lo dice (usata da "app start" e da "run")
+void shAppLimit(const char* valore, OutSink& o);                                                         // vos_shell_run.cpp  : "app limit [N]" (solo Admin), app avviate insieme
+bool shStartApp(const char* name, OutSink& o, int role);                                             // vos_shell_run.cpp  : avvia /bin/<nome>.vab e lo dice (usata da "app start" e da "run")
 bool shCmdBasic(const Word& c, const Word& a1, const char* line, OutSink& o, int role, uint32_t sess);   // vos_shell_basic.cpp: help man whoami id echo df uname exit time
 bool shCmdSys(const Word& c, const Word& a1, const char* line, OutSink& o, int role);     // vos_shell_sys.cpp  : help ... ntp (stato, memoria, ora)
 bool shCmdCpu(const Word& c, const Word& a1, const char* line, OutSink& o, int role);     // vos_shell_cpu.cpp : cpu, lscpu, vesevos-cpuinfo
+bool shCmdBluetooth(const Word& c, const Word& a1, const char* line, OutSink& o, int role);   // vos_shell_bt.cpp : vesevos-bluetooth (shell via Bluetooth, solo Admin)
+bool shCmdRfkill(const Word& c, const Word& a1, const char* line, OutSink& o, int role);      // vos_shell_rfkill.cpp : rfkill (blocco di ogni radio)
 bool shServicesActive(HeapBuf& out);                                              // vos_shell_services.cpp: nomi dei servizi non fermi, separati da virgola
 void shBugreport(const char* line, OutSink& o, int role);                         // vos_shell_bugreport.cpp: vesevos-bugreport
 namespace shx {
@@ -95,6 +101,7 @@ void shNetwork(const char* line, OutSink& o, int role, uint32_t sess);          
 void shNetworkSummary(OutSink& o, bool full);                                     // vos_shell_network.cpp: il riepilogo di rete (full = MAC intero)
 void shNetBrief(HeapBuf& h);                                                      // vos_shell_network.cpp: righe Modo, Rete Wi-Fi, IP
 void shCleaner(const char* line, OutSink& o, int role);                           // vos_shell_cleaner.cpp: vesevos-cleaner (pulizia sicura, prova a secco, solo Admin)
+void shThread(const char* line, OutSink& o, int role);                            // vos_shell_thread.cpp: vesevos-thread (modalita Thread client e ponte, solo Admin, solo C6)
 void shDriveManager(const char* line, OutSink& o, int role, uint32_t sess);       // vos_shell_drive.cpp  : vesevos-drive_manager (volumi; mount/unmount/test inoltrati a "sd")
 void shBackup(const char* line, OutSink& o, int role);                            // vos_shell_backup.cpp : vesevos-backup (backup cifrato della configurazione in /backup, solo Admin)
 void shUpdate(const char* line, OutSink& o, int role);                            // vos_shell_update.cpp : vesevos-update (stato e ordini di aggiornamento tramite recovery, solo Admin)

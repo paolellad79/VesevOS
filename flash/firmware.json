@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "aggiornato": "2026-11-22",
+  "aggiornato": "2026-11-29",
   "note": "Elenco dei file ufficiali. La pagina scrive SOLO i file elencati qui, dopo aver controllato lo SHA-256. Recovery e firmware sono gli stessi file di ../firmware/ (stessi SHA-256 di ../firmware/indice.json). 'channel' e 'publisher' sono scritte non firmate. 'risorse' e l'immagine corta del file system (file di /usr/share/vesevos): solo nel pacchetto 'completa' (scheda nuova), mai negli aggiornamenti.",
   "parti": {
     "bootloader-1.8.16": {
@@ -45,31 +45,46 @@
       "dimensione": 1978336,
       "sha256": "944678a392649ad7b51bfdef6ec203bded09cf383eef167c275f0801fe470338"
     },
-    "risorse-1.8.30k": {
+    "firmware-1.8.38": {
+      "tipo": "firmware",
+      "file": "../firmware/1.8.38/VesevOS-S3-1.8.38.bin",
+      "indirizzo": 1114112,
+      "dimensione": 2002048,
+      "sha256": "194baa43128ffbefa7bcbb113c8b4b941022ce385653a1fb2483c4630a46d823"
+    },
+    "risorse-1.8.38": {
       "tipo": "risorse",
-      "file": "../firmware/risorse/1.8.30k/VesevOS-Risorse-1.8.30k.bin",
+      "file": "../firmware/risorse/1.8.38/VesevOS-Risorse-1.8.38.bin",
       "indirizzo": 3538944,
-      "dimensione": 274432,
-      "sha256": "7cf7a7c5d70c3ef6f546a181ffa4cec5ac3eb0e399f21498650879cedb23ad9d"
+      "dimensione": 278528,
+      "sha256": "07e478330c2080c7e43fde0b5c9501e8989a0f96479c1a55663490363eb915ea"
     }
   },
   "pacchetti": [
     {
-      "id": "aggiorna-1.8.30k",
+      "id": "solo-recovery-0.5.4f",
+      "tipo": "solo-recovery",
+      "versione": "0.5.4f",
+      "parti": [
+        "recovery-0.5.4f"
+      ]
+    },
+    {
+      "id": "aggiorna-1.8.38",
       "tipo": "aggiorna",
-      "versione": "1.8.30k",
+      "versione": "1.8.38",
       "recovery": "0.5.4f",
       "parti": [
         "bootloader-1.8.16",
         "tabella-1.8.16",
         "recovery-0.5.4f",
-        "firmware-1.8.30k"
+        "firmware-1.8.38"
       ]
     },
     {
-      "id": "completa-1.8.30k",
+      "id": "completa-1.8.38",
       "tipo": "completa",
-      "versione": "1.8.30k",
+      "versione": "1.8.38",
       "recovery": "0.5.4f",
       "parti": [
         "bootloader-1.8.16",
@@ -77,24 +92,16 @@
         "nvs-vuoto",
         "otadata-app0",
         "recovery-0.5.4f",
-        "firmware-1.8.30k",
-        "risorse-1.8.30k"
+        "firmware-1.8.38",
+        "risorse-1.8.38"
       ]
     },
     {
-      "id": "solo-firmware-1.8.30k",
+      "id": "solo-firmware-1.8.38",
       "tipo": "solo-firmware",
-      "versione": "1.8.30k",
+      "versione": "1.8.38",
       "parti": [
-        "firmware-1.8.30k"
-      ]
-    },
-    {
-      "id": "solo-recovery-0.5.4f",
-      "tipo": "solo-recovery",
-      "versione": "0.5.4f",
-      "parti": [
-        "recovery-0.5.4f"
+        "firmware-1.8.38"
       ]
     }
   ]

@@ -62,6 +62,12 @@ $ run prova.vsb
 $ run /sbin/prova
 $ prova
 $ run prova ?
+@app
+Piu app restano avviate insieme e girano a turno; le reti lavorano anche mentre un'app aspetta.
+sleep o calcoli lunghi in un'app fermano anche le altre; senza pause per 3 s l'app e fermata.
+Senza RAM l'app non parte. app limit N: al massimo N insieme, 0 = senza limite (Admin).
+$ app start luce
+$ app limit 3
 @which
 Dice cosa partirebbe scrivendo quel nome, senza avviare niente: un comando interno oppure il percorso del file (script o app).
 Cerca come 'run'. Un comando interno vince sempre su un file con lo stesso nome. Solo Admin.
@@ -128,6 +134,13 @@ Il paese fissa canali e potenza ammessi dalla legge: la scheda non va oltre. 'lo
 $ region
 $ region country IT
 $ region antenna ext 3
+@rfkill
+Blocca o sblocca ogni radio da sola: wifi (anche wlan), hotspot, bluetooth, thread, espnow.
+La scelta resta al riavvio. all = tutte, come il modo aereo. Bloccare e solo per l'Admin.
+Wi-Fi e hotspot bloccati: 1 click del tasto BOOT li sblocca.
+$ rfkill list
+$ rfkill block hotspot
+$ rfkill unblock all
 @vesevos-config
 Fronte unico di configurazione per aree: system, network, region, time, services, users, security, led, cpu. Senza argomenti scrive un riepilogo di tutto (mai password, hash o chiavi).
 vesevos-config <area> mostra i valori dell'area e i comandi che li cambiano. vesevos-config <area> <comando ...> esegue quel comando (per esempio region country IT).
@@ -212,10 +225,21 @@ $ vesevos-elf kill sensore
 $ vesevos-elf install /media/sd/sensore.vae
 $ vesevos-elf test -t 10 -u log prova.vae uno due
 @btn
-Mostra o cambia l'azione di 1, 2 o 3 click sul tasto fisico: none (niente), airplane (modo aereo), wps, find (trova la scheda).
+Mostra o cambia l'azione da 1 a 4 click sul tasto fisico: none, airplane (modo aereo), wps, find (trova la scheda), thread-join (entra nella rete Thread, C6 e H2).
 I vecchi nomi niente, aereo, wps e trova restano validi. Cambiare e solo per l'Admin.
 $ btn
 $ btn 2 airplane
+@tasto
+1 click: esce dal modo aereo. 2 click: WPS dove c'e il Wi-Fi, altrimenti libero. Si cambiano con btn.
+3 click: finestra Bluetooth per 2 minuti (fisso). 4 click: ingresso Thread (C6, H2).
+In modo aereo le radio sono spente: 3 e 4 click rifiutati.
+Un gesto finisce dopo mezzo secondo senza premere.
+$ btn
+@tasto-lungo
+Prima accensione con Wi-Fi: una pressione breve accende l'hotspot aperto per 10 minuti.
+2-7 s (LED azzurro): spegne il filtro IP.
+8-19 s (LED giallo): azzera password degli amministratori e codice Bluetooth.
+20 s o piu (LED rosso): ripristino di fabbrica.
 @diag
 Diagnosi della scheda, solo Admin. Senza argomenti mostra guida, rete, servizi, RAM e flash. "diag codici" elenca i codici dei lampi del LED (classe, pausa, dettaglio); "diag led <classe> <dettaglio>" ne prova uno.
 $ diag

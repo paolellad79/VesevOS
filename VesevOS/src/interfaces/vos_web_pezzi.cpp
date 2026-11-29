@@ -3,6 +3,7 @@
 // VesevOS - vos_web_pezzi.cpp
 // Risposte comuni dei caricamenti a pezzi (vedi vos_web_pezzi.h).
 #include "vos_web_pezzi.h"
+#if VOS_WITH_WEB   // senza rete (H2) niente server web: corpi vuoti in vos_web_assente.cpp
 
 namespace webx {
 
@@ -19,3 +20,5 @@ esp_err_t pezzoFuoriPosto(Res* s, uint32_t n) {
 }
 
 }  // namespace webx
+
+#endif  // VOS_WITH_WEB

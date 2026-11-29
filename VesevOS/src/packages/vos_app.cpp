@@ -50,6 +50,8 @@ static bool pageLine(std::string_view t, AppCtl& c, const char*& why) {
   std::string_view kind = t.substr(0, p);
   if (kind == "switch") c.k = 's'; else if (kind == "slider") c.k = 'l'; else if (kind == "color") c.k = 'c';
   else if (kind == "text") c.k = 't'; else if (kind == "button") c.k = 'b'; else if (kind == "chart") c.k = 'g';
+  else if (kind == "info") c.k = 'i';                                // testo in sola lettura: lo scrive solo l'app (dev_set)
+  else if (kind == "radar") c.k = 'r';                               // nodi intorno alla scheda, sola lettura (vos_app_rt.h)
   else { why = "k"; return false; }
   c.mn = 0; c.mx = 100; c.pts = 60;
   bool hasId = false, hasLabel = false, hasMn = false, hasMx = false, hasPts = false;
@@ -98,6 +100,9 @@ static bool usePermOk(std::string_view u, char* norm, size_t cap) {
     if (p.empty()) { if (u.empty()) break; return false; }
     char gp[16];                                                     // "gpio:N" riscritto senza zeri davanti
     bool ok = (p == "led_rgb1" || p == "led" || p == "led2" || p == "time" || p == "temp" || p == "log" || p == "act" || p == "btn" || p == "mqtt" || p == "logread" || p == "ble" || p == "files" || p == "sd" || p == "https");
+#if VOS_WITH_THREAD
+    ok = ok || p == "thread";                                        // rete Thread (H2, C6): funzioni thread_* delle app
+#endif
     bool isGpio = p.substr(0, 4) == "gpio";
     if (!ok && p.size() >= 2 && p.size() <= 11 && !isGpio) {          // nome di una periferica a classi (rele1, led1...)
       ok = true;
@@ -173,12 +178,15 @@ bool appParse(std::string_view text, const char* fileName, AppInfo& a, ErrBuf& e
       if (a.nctl >= APP_CTL_MAX) return utilLineErr(err, line, tr("Troppi controlli (massimo 12)"));
       const char* why = "p";
       if (!pageLine(t, a.ctl[a.nctl], why)) {
-        if (!strcmp(why, "k")) return utilLineErr(err, line, tr("Controllo non valido (switch, slider, color, text, button, chart)"));
+        if (!strcmp(why, "k")) return utilLineErr(err, line, tr("Controllo non valido (switch, slider, color, text, info, radar, button, chart)"));
         if (!strcmp(why, "i")) return utilLineErr(err, line, tr("Serve id (a-z, 0-9, _ massimo 12)"));
         if (!strcmp(why, "t")) return utilLineErr(err, line, tr("Testo non valido (1-24 caratteri, niente caratteri di controllo)"));
         return utilLineErr(err, line, tr("Parametro non valido per questo controllo"));
       }
-      for (int i = 0; i < a.nctl; i++) if (strcmp(a.ctl[i].id, a.ctl[a.nctl].id) == 0) return utilLineErr(err, line, tr("Id ripetuto"));
+      for (int i = 0; i < a.nctl; i++) {
+        if (strcmp(a.ctl[i].id, a.ctl[a.nctl].id) == 0) return utilLineErr(err, line, tr("Id ripetuto"));
+        if (a.ctl[i].k == 'r' && a.ctl[a.nctl].k == 'r') return utilLineErr(err, line, tr("Al massimo un radar per app"));
+      }
       a.nctl++; continue;
     }
     // manifest e data: chiave=valore
@@ -256,7 +264,7 @@ static bool loadApp(const char* name, AppInfo& a, ErrBuf& err) {
 }
 
 static const char* kindName(char k) {
-  switch (k) { case 's': return "switch"; case 'l': return "slider"; case 'c': return "color"; case 't': return "text"; case 'b': return "button"; default: return "chart"; }
+  switch (k) { case 's': return "switch"; case 'l': return "slider"; case 'c': return "color"; case 't': return "text"; case 'i': return "info"; case 'r': return "radar"; case 'b': return "button"; default: return "chart"; }
 }
 
 // Primi nomi dell'elenco (i file piu lunghi si tagliano: restano comunque nomi non validi, e si mostrano come errore)
@@ -389,13 +397,10 @@ bool appStart(const char* nameIn, ErrBuf& err, uint8_t role, const char* who) {
   AppInfo* a = new AppInfo();
   if (!loadApp(n, *a, err)) { delete a; return false; }
   if (!roleCan(*a, role)) { err = tr("Il tuo ruolo non permette questa operazione"); delete a; return false; }
-  char cur[32];
-  if (funzioniAppInEsecuzione(cur, sizeof cur)) { err = !strcmp(n, cur) ? tr("App gia in esecuzione") : tr("Un altro script e gia in esecuzione"); delete a; return false; }
-  if (funzioniInEsecuzione()) { err = tr("Un altro script e gia in esecuzione"); delete a; return false; }
+  if (funzioniAppAvviata(n)) { err = tr("App gia in esecuzione"); delete a; return false; }
   if (const char* off = funcMissing(a->use)) { err = trf("L'app chiede la funzionalita %s, che e spenta (Sistema > Funzionalita)", off); delete a; return false; }
   if (!progDataReady(PK_APP_B, a->name, err)) { delete a; return false; }   // dati sulla microSD scelta e la scheda non c'e: l'app non parte
-  rtInit(*a);
-  if (!funzioniAvviaApp(a->name, a->code, a->use, err, !strcmp(a->who, "admin"))) { rtFree(); delete a; return false; }
+  if (!funzioniAvviaApp(*a, err)) { delete a; return false; }        // RAM, limite, risorse esclusive, script in corso: li controlla il motore
   vlog("APP: %s avviata da %s", a->name, who ? who : "?");
   delete a;
   return true;
@@ -432,22 +437,22 @@ int appRequiredList(char names[][25], int max) {
 
 bool appStop(const char* nameIn, ErrBuf& err, uint8_t role) {
   err = "";
-  char n[APP_CLEAN_BUF] = "", cur[32];
+  char n[APP_CLEAN_BUF] = "";
   cleanAppName(nameIn, n, sizeof n);
   if (!appNameValid(n)) { err = tr("Nome app non valido"); return false; }
-  if (!funzioniAppInEsecuzione(cur, sizeof cur) || strcmp(n, cur)) { err = tr("L'app non e in esecuzione"); return false; }
+  if (!funzioniAppAvviata(n)) { err = tr("L'app non e in esecuzione"); return false; }
   AppInfo* a = new AppInfo(); ErrBuf e2;
   bool okl = loadApp(n, *a, e2); bool can = !okl || roleCan(*a, role);
   delete a;
   if (!can) { err = tr("Il tuo ruolo non permette questa operazione"); return false; }
-  if (!funzioniFerma(err)) return false;
+  if (!funzioniFermaApp(n, err)) return false;
   vlog("APP: %s fermata", n);
   return true;
 }
 
 bool appSet(const char* nameIn, const char* id, const char* value, ErrBuf& err, uint8_t role) {
   err = "";
-  char n[APP_CLEAN_BUF] = "", cur[32];
+  char n[APP_CLEAN_BUF] = "";
   cleanAppName(nameIn, n, sizeof n);
   if (!appNameValid(n)) { err = tr("Nome app non valido"); return false; }
   AppInfo* a = new AppInfo(); ErrBuf e2;
@@ -455,8 +460,8 @@ bool appSet(const char* nameIn, const char* id, const char* value, ErrBuf& err, 
   delete a;
   if (!okl) { err = e2.c_str(); return false; }
   if (!can) { err = tr("Il tuo ruolo non permette questa operazione"); return false; }
-  if (!funzioniAppInEsecuzione(cur, sizeof cur) || strcmp(n, cur)) { err = tr("L'app non e in esecuzione"); return false; }
-  return rtSetWeb(id, value, err);
+  if (!funzioniAppAvviata(n)) { err = tr("L'app non e in esecuzione"); return false; }
+  return rtSetWeb(n, id, value, err);
 }
 
 bool appStateJson(const char* nameIn, HeapBuf& out, uint8_t role) {
@@ -468,16 +473,28 @@ bool appStateJson(const char* nameIn, HeapBuf& out, uint8_t role) {
   delete a;
   if (!okl) return errJson(out, err.c_str(), "error");
   if (!can) return errJson(out, tr("Il tuo ruolo non permette questa operazione"), "forbidden");
-  char cur[32]; bool run = funzioniAppInEsecuzione(cur, sizeof cur) && !strcmp(n, cur);
+  bool run = funzioniAppAvviata(n);
   bool mine = funzioniUltimaEApp(n);
-  heapAddf(out, "{\"ok\":true,\"n\":\"%s\",\"run\":%s,\"busy\":%s,", n, run ? "true" : "false", funzioniInEsecuzione() ? "true" : "false");
+  bool busy = funzioniInEsecuzione() && funzioniAppAvviate() == 0;       // occupato = uno script o un comando (le altre app non contano)
+  heapAddf(out, "{\"ok\":true,\"n\":\"%s\",\"run\":%s,\"busy\":%s,", n, run ? "true" : "false", busy ? "true" : "false");
   HeapBuf ob(FUNZIONI_STATO_MAX);                                         // uscita dell'app: heap, non stack
-  out.add((mine && funzioniUscitaAppJson(ob)) ? ob.c_str() : "\"out\":\"\",\"err\":\"\",\"ms\":0,\"last\":-1");
+  out.add((mine && funzioniUscitaAppJson(n, ob)) ? ob.c_str() : "\"out\":\"\",\"err\":\"\",\"ms\":0,\"last\":-1");
   out.add(",\"vals\":");
-  if (rtLoaded() && rtNameIs(n)) rtValuesJson(out); else out.add("[]");
+  rtValuesJson(n, out);                                                    // [] se l'app non ha (piu) i valori
   out.add('}');
   return !full(out);
 }
 
-void appRunText(HeapBuf& out) { funzioniTestoUscita(out); }
+// Uscita dell'app e i valori dei suoi controlli (anche "info"): servono sulle schede senza pagina web. Senza nome: tutte le app avviate.
+void appRunText(const char* name, HeapBuf& out) {
+  char nomi[FUNZIONI_APP_ELENCO][25];
+  int n = 1;
+  if (name && name[0]) cleanAppName(name, nomi[0], sizeof nomi[0]);
+  else n = funzioniAppElenco(nomi, FUNZIONI_APP_ELENCO);
+  if (n == 0) { out.add(tr("Nessuna app avviata")); out.add('\n'); }
+  for (int i = 0; i < n; i++) {
+    funzioniTestoUscitaApp(nomi[i], out);
+    rtValuesText(nomi[i], out);
+  }
+}
 #endif
